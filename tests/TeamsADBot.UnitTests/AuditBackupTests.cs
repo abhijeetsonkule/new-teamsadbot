@@ -76,5 +76,24 @@ public sealed class AuditBackupTests:IDisposable
         Assert.Throws<SqliteException>(()=>new OperationLedger(Db).PrepareEncryptedAuditBackup(()=>Sid,()=>true,Now));
         Assert.False(File.Exists(Db));
     }
+    [Fact]
+    public void BackupIncludesCommittedWalPagesWithoutChangingSourceJournalMode()
+    {
+        var ledger=Open();
+        using var keeper=new SqliteConnection(new SqliteConnectionStringBuilder{DataSource=Db,Pooling=false}.ToString());
+        keeper.Open();
+        using var pragma=keeper.CreateCommand();
+        pragma.CommandText="PRAGMA journal_mode;";
+        Assert.Equal("wal",pragma.ExecuteScalar() as string);
+        Assert.NotNull(ledger.CreateConfirmation(Bind(),"one",Now));
+        Assert.NotNull(ledger.CreateConfirmation(Bind(),"two",Now));
+        Assert.True(File.Exists(Db+"-wal"));
+        Assert.True(new FileInfo(Db+"-wal").Length>32);
+        var backup=ledger.PrepareEncryptedAuditBackup(()=>Sid,()=>true,Now);
+        Assert.Equal(new AuditBackupSummary(2,2,2),backup.Summary);
+        Assert.Equal(backup.Summary,ledger.RehearseEncryptedAuditBackup(backup.EncryptedImage,()=>Sid,()=>true,Now).Summary);
+        Assert.Equal("wal",pragma.ExecuteScalar() as string);
+        Assert.Equal(2L,Count("SELECT count(*) FROM operations"));
+    }
     public void Dispose(){if(System.IO.Directory.Exists(folder))System.IO.Directory.Delete(folder,true);}
 }

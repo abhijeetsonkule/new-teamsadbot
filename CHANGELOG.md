@@ -161,3 +161,6 @@
 
 ## 2026-12-14 — P4 backup test analyzer recovery
 - Record run #45 failure and correct Assert.Single predicate usage without changing test semantics. Six backup tests await corrective CI; run #44 remains verified.
+
+## 2026-12-14 — P4 WAL snapshot format recovery
+- Run #46 compiled but three backup tests failed at WAL image check. Normalize only the private SQLite snapshot header as documented; add committed WAL regression. Corrective CI pending.

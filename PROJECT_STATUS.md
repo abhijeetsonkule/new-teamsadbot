@@ -8,11 +8,11 @@ Specification: v2.1. Time-box limit: 300 minutes; no claim that 300 minutes were
 | P1 | PASS — development gate | Run #15: 110 tests, locked Windows compile and inactive EXE; core status/unlock/reset primitives and synthetic workflows pass. Native execution remains unregistered; actual AD lab acceptance and P3 secure handover pending. |
 | P2 | PASS — development gate | Run #19: 144 tests, signed synthetic SDK HTTP help/status/unlock/reset initiation and cards pass. Actual tenant/client acceptance pending. |
 | P3 | PASS — development gate | Run #29: 174 tests; joined signed SDK/HTTPS synthetic reset, one-time reveal, sanitized handover result, scheme isolation and replay denial passed. Real OIDC, AD and G09 pending. |
-| P4 | IN PROGRESS — run #45 analyzer FAIL; corrective candidate | Run #44 remains verified (310 tests). Backup test assertion corrected; corrective CI pending. Protected storage, manager/IPC, installer and live acceptance pending. |
+| P4 | IN PROGRESS — run #46 runtime FAIL; corrective snapshot candidate | Run #44 remains verified (310 tests). Run #46 compiled, 313/316 tests passed. Corrected private snapshot header; CI pending. |
 | P5 | PENDING | Development CI includes 310 passing tests; full integration, clean Windows 11 and approved lab acceptance pending. |
 | P6 | BLOCKED — release incomplete | Run #44 inactive development EXE exists; final application and production acceptance incomplete. |
 
-Current evidence: Run #44 passed 310 tests, zero warnings/errors, locked restore and inactive EXE smoke. Run #45 failed build (xUnit2031, 1 error, tests not executed). See evidence/p4-ci-run-44.md and evidence/p4-ci-run-45.md. No live AD or production approval.
+Current evidence: Run #44 passed 310 tests and inactive EXE smoke. Run #46 compiled with zero warnings/errors but three runtime failures (313/316). See evidence/p4-ci-run-44.md and evidence/p4-ci-run-46.md. No live AD or production approval.
 
 Remote: designated private repository on main. P0–P3 development gates passed; P4 in progress. Historical observations below are not current.
 
@@ -428,3 +428,8 @@ Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt.
 
 ### P4 backup test analyzer correction CI run #46
 - [Run 49171913826](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49171913826), source `cd946e49bd3491c80cfec7743abcd5b12b466394`; observed `in_progress`, conclusion pending. Six backup tests await runtime verification (316 expected total). Run #44 remains verified with 310 tests; run #45 failed test compilation, no tests executed. No actual backup persistence, restore, P4 exit or production changes. Tracking-only commit does not trigger another build.
+
+## P4 corrective continuation — WAL snapshot format compatibility
+- Run #46 compiled cleanly; three backup tests failed at private serialized snapshot header check (313 passed/316 total). Evidence `evidence/p4-ci-run-46.md`.
+- Correct only the copied coherent SQLite BackupDatabase image: check SQLite magic, accept known matched WAL version bytes 2/2 and normalize to rollback 1/1 before deserialize as documented by SQLite; reject mixed/unknown bytes. Existing read-only rehearsal, integrity, FK, schema, size, authorization, DPAPI and receipts remain intact. No journal mode change on the source. Add one regression case holding a source WAL connection open, testing committed WAL content and unchanged source mode. Seven backup tests / 317 total expected; no tests removed. Corrective CI pending; no next feature until gate clears.
+- Source of Truth §24 still requires approved backup key handling and actual tested restore. Protected persistence and true restore not implemented. No production changes or original deadline reset.

@@ -9,7 +9,7 @@ Authoritative requirements: [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md), v2.1. Phas
 - [Run #44](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49171144939): 310 passing tests, no failures/skips, zero compiler warnings/errors, locked restore, inactive EXE and smoke passed. Run #43 CSV compile failure recovered.
 - [Run #44 EXE artifact](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49171144939/artifacts/16700017438) (CI retention applies); SHA-256 reported by CI: `950EE416A7B7001FD1335D010A0148F85530CA59C3D7AB2CA8C85A3F87FD8117`. Inactive development artifact only.
 
-Run #45 failed the backup test analyzer (xUnit2031); no new executable. Corrective build pending; run #44 remains verified.
+Run #45 failed the test analyzer; run #46 corrected compilation but failed three backup runtime cases (313/316 passed). Private WAL snapshot format correction awaiting CI; run #44 remains the latest verified executable.
 
 ## Locked development build
 

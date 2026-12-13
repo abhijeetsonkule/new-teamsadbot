@@ -108,8 +108,15 @@ VALUES($id,$id,$now,$local,$type,$sid,$outcome,'{}',$version);
         {
             if(size<100||size>MaxBackupBytes)throw new InvalidDataException("AUDIT_BACKUP_SIZE");
             image=new byte[(int)size];Marshal.Copy(ptr,image,0,image.Length);
-            // A serialized memory image must not depend on a WAL file.
-            if(image[18]!=1||image[19]!=1)throw new InvalidDataException("AUDIT_BACKUP_WAL_IMAGE");
+            // BackupDatabase copied a coherent snapshot, including committed WAL
+            // pages. sqlite3_deserialize requires rollback-mode header bytes.
+            // https://www.sqlite.org/c3ref/deserialize.html
+            // Normalize ONLY the private copied image, never the source DB.
+            if(!image.AsSpan().StartsWith("SQLite format 3\0"u8))
+                throw new InvalidDataException("AUDIT_BACKUP_IMAGE");
+            if(image[18]==2&&image[19]==2){image[18]=1;image[19]=1;}
+            else if(image[18]!=1||image[19]!=1)
+                throw new InvalidDataException("AUDIT_BACKUP_WAL_IMAGE");
             var result=image;image=null;return result;
         }
         finally

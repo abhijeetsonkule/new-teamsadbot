@@ -93,3 +93,5 @@
 - P4 backup candidate: 16 MiB image limit; use supported SQLite backup in memory, read-only rehearsal and purpose-bound machine DPAPI. No plaintext snapshot file or live restore. Same-host only, not approved DR/key policy; protected persistence, manifest, archives, actual role/maintenance boundary and recovery remain pending.
 
 - P4: retain xUnit analyzer enforcement; fix assertion overload instead of suppressing analyzer or removing test. Advance only after corrective CI.
+
+- P4: SQLite deserialize requires rollback-mode header on copied image. Use documented normalization only after supported BackupDatabase, known header and magic validation; live WAL unchanged and full read-only integrity rehearsal remains mandatory. No bypass or live restore.

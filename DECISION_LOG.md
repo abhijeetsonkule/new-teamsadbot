@@ -19,3 +19,5 @@
 - P1: keep native reset dispatch explicitly denied until real same-actor browser handover exists; do not wire synthetic reset into live AD. Native unlock candidate requires current approval and committed intent proof. Domain default only when resultant PSO read rights independently verified; no fallback to guessed policy. No live activation.
 
 - P1: count persisted intents including failed/uncertain attempts; fixed initial quotas and pending-outbox cap. Exporter preserves truncated evidence instead of silent repair. Backoff scheduling, ACLs and full event detail pending. No production permission.
+
+- Bind reset options to the original operation, default missing legacy flags to false/false only. Reject unsupported optional reset effects rather than ignore them. Persist only typed status data, never password or raw LDAP details. Native reset remains disabled.

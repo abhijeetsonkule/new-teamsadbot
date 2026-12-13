@@ -5,14 +5,14 @@ Specification: v2.1. Time-box limit: 300 minutes; no claim that 300 minutes were
 | Phase | Status | Evidence / next step |
 |---|---|---|
 | P0 | PASS — development gate | Run #3: locked build, 11 tests, authenticated synthetic SDK HTTP fixture and single EXE smoke passed. Live Microsoft/SCM acceptance deferred to applicable later gates. |
-| P1 | IN PROGRESS — 66 tests passed; audit lifecycle pending CI | Native unlock/policy compiled and fixtures passed. Durable cancellation/expiry, quotas and JSONL export authored; native reset blocked, protected config and remaining audit integration pending. |
+| P1 | IN PROGRESS — 72 tests verified; audit binding candidate | Typed operation flags and pre/post audit snapshots added; CI pending. Native reset disabled, protected configuration and secure handover pending. |
 | P2 | PENDING | No live Teams auth/RBAC/commands. |
 | P3 | PENDING | No browser OIDC or password handover. |
 | P4 | PENDING | No full wizard, SCM installation, ngrok or Teams ZIP. |
 | P5 | PENDING | P0 C# fixture/smoke tests pass; full integration and approved lab acceptance pending. |
 | P6 | BLOCKED — release incomplete | Inactive P0 EXE exists, but final platform and production release are not complete. |
 
-Current evidence: run #8 passed 66 tests, zero warnings/errors, locked restore, single inactive EXE smoke. See evidence/p1-ci-run-8.md. No live AD or production approval.
+Current evidence: run #9 passed 72 tests; see evidence/p1-ci-run-9.md. No live AD or production approval.
 
 Remote: designated private repository on main. P0 development gate passed; P1 in progress. Historical local-only observations below are not current.
 
@@ -125,3 +125,8 @@ Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt.
 
 ### P1 audit lifecycle CI run #9
 - [Run 49110044412](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49110044412), source `b27494806c71336ef0ed5080fe85259932636f70`; observed status `in_progress`, conclusion `pending`. Six new tests and locked rebuild require actual CI evidence. Run #8 remains last verified successful build at this checkpoint. No live AD operation or phase exit claimed.
+
+## P1 continuation — typed operation flags and audit snapshots
+- Run #9 observed completed / success at this checkpoint. 72 tests verified, evidence in `evidence/p1-ci-run-9.md`.
+- Bind auto-unlock and force-change flags in the confirmation and exact state transition, reject reset flags on unlock, persist typed allowlisted pre/post snapshots and verification classification. Existing default-only fixture reset rejects optional flags rather than silently ignoring them. Four additional tests authored; CI not yet verified. No new dependencies or production activation.
+- Protected configuration, full event detail/JSONL integration, confirmation/cancel activity receipt coverage and native reset/handover remain pending. P1 not complete. Original deadline elapsed; requested continuation only.

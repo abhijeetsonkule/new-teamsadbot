@@ -50,3 +50,6 @@
 
 ## 2026-12-13 — P1 durable lifecycle and audit export
 - Verified run #8 (66 tests, zero warnings/errors). Add cancellation/expiry, persistent write/confirmation quotas and bounded UTC JSONL export with flush-before-ack and truncated-tail preservation. Six tests authored; CI pending.
+
+## 2026-12-13 — P1 typed audit snapshots and flag binding
+- Add immutable confirmation flag binding, typed pre/post status snapshots and verification classification, four fixture tests. Optional reset flags remain unsupported by fixture execution; no production writes. Run #9 completed; subsequent CI pending.

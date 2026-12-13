@@ -10,7 +10,7 @@ public enum MutationKind { Unlock, ResetPassword }
 public enum MutationOutcome { SuccessVerified, SuccessUnverified, PartialSuccess, OutcomeUnknown, Failed, Blocked, NoOp }
 
 public sealed record OperationBinding(Guid TenantId, Guid ActorId, string ConversationKey,
-    Guid TargetId, string TargetSid, string DcFqdn, long ConfigRevision, MutationKind Action);
+    Guid TargetId, string TargetSid, string DcFqdn, long ConfigRevision, MutationKind Action, bool AutoUnlock = false, bool ForceChange = false);
 
 // Local ledger foundation. The service must establish the protected path/ACL,
 // authenticated actor and current authorization before using it. No live dispatch
@@ -161,6 +161,7 @@ CREATE INDEX idx_outbox_pending ON audit_export_outbox(exported_utc,created_utc)
     {
         if (b.TenantId == Guid.Empty || b.ActorId == Guid.Empty || b.TargetId == Guid.Empty ||
             b.ConfigRevision < 1 || !Enum.IsDefined(b.Action) ||
+            (b.Action == MutationKind.Unlock && (b.AutoUnlock || b.ForceChange)) ||
             string.IsNullOrWhiteSpace(b.ConversationKey) || b.ConversationKey.Length > 256 ||
             b.ConversationKey.Any(char.IsControl) || string.IsNullOrWhiteSpace(b.TargetSid) ||
             b.TargetSid.Length > 184 || !b.TargetSid.StartsWith("S-1-5-21-", StringComparison.Ordinal) ||
@@ -175,12 +176,15 @@ CREATE INDEX idx_outbox_pending ON audit_export_outbox(exported_utc,created_utc)
         ("$tenant", b.TenantId.ToString("D")), ("$actor", b.ActorId.ToString("D")),
         ("$conversation", b.ConversationKey), ("$target", b.TargetId.ToString("D")),
         ("$sid", b.TargetSid), ("$dc", b.DcFqdn.ToLowerInvariant()),
-        ("$revision", b.ConfigRevision), ("$action", Action(b.Action))
+        ("$revision", b.ConfigRevision), ("$action", Action(b.Action)), ("$flags", Flags(b))
     ];
+
+    private static string Flags(OperationBinding b) => JsonSerializer.Serialize(new { autoUnlock=b.AutoUnlock, forceChange=b.ForceChange });
 
     private const string Match = """
 actor_tenant_id=$tenant AND actor_oid=$actor AND conversation_key=$conversation
 AND target_guid=$target AND target_sid=$sid AND dc_fqdn=$dc AND config_revision=$revision AND action_type=$action
+AND coalesce(requested_flags_json,'{"autoUnlock":false,"forceChange":false}')=$flags
 """;
 
     // Unique provider key is scoped by authenticated tenant/channel/conversation/activity.
@@ -210,8 +214,8 @@ AND target_guid=$target AND target_sid=$sid AND dc_fqdn=$dc AND config_revision=
         {tx.Commit();return null;}
         using var insert = Command(db, tx, """
 INSERT INTO operations(operation_id,correlation_id,provider_activity_key,created_utc,updated_utc,expires_utc,
- actor_tenant_id,actor_oid,conversation_key,target_guid,target_sid,dc_fqdn,action_type,state,config_revision,app_version)
-VALUES($id,$id,$key,$now,$now,$expiry,$tenant,$actor,$conversation,$target,$sid,$dc,$action,'AWAITING_CONFIRMATION',$revision,$version)
+ actor_tenant_id,actor_oid,conversation_key,target_guid,target_sid,dc_fqdn,action_type,state,config_revision,app_version,requested_flags_json)
+VALUES($id,$id,$key,$now,$now,$expiry,$tenant,$actor,$conversation,$target,$sid,$dc,$action,'AWAITING_CONFIRMATION',$revision,$version,$flags)
 ON CONFLICT(provider_activity_key) DO NOTHING;
 """, [.. Binding(binding), ("$id",id),("$key",key),("$now",Utc(now)),("$expiry",Utc(now.AddMinutes(5))),("$version",Version)]);
         if (insert.ExecuteNonQuery() == 0)
@@ -235,21 +239,23 @@ ON CONFLICT(provider_activity_key) DO NOTHING;
 
     // Must only be called after fresh target guard and live feature checks; a true
     // result means intent AND audit outbox committed, not that AD was changed.
-    public bool BeginExecution(string id, OperationBinding binding, DateTimeOffset now) =>
-        Transition(id, binding, now, "CONFIRMED", "EXECUTING", "WRITE_INTENT", true);
+    public bool BeginExecution(string id, OperationBinding binding, DateTimeOffset now, AuditStatusSnapshot? pre = null) =>
+        Transition(id, binding, now, "CONFIRMED", "EXECUTING", "WRITE_INTENT", true, pre);
 
     private bool Transition(string id, OperationBinding binding, DateTimeOffset now, string from,
-        string to, string eventType, bool dispatch)
+        string to, string eventType, bool dispatch, AuditStatusSnapshot? pre = null)
     {
         Validate(binding);
         using var db = Open();
         using var tx = db.BeginTransaction();
         if (dispatch && !CanDispatch(db,tx,binding,now)) { tx.Commit(); return false; }
         var sql = "UPDATE operations SET state=$to,updated_utc=$now" +
+            (pre is not null ? ",pre_status_json=$pre" : "") +
             (dispatch ? ",started_utc=$now" : to is "NO_OP" or "BLOCKED" or "CANCELLED" ? ",completed_utc=$now" : "") +
             " WHERE operation_id=$id AND state=$from AND expires_utc>$now AND " + Match +
             (dispatch ? " AND NOT EXISTS (SELECT 1 FROM operations AS active WHERE active.target_guid=$target AND active.state IN ('EXECUTING','OUTCOME_UNKNOWN'))" : "");
         using var cmd = Command(db, tx, sql, [.. Binding(binding),("$to",to),("$now",Utc(now)),("$id",id),("$from",from)]);
+        if(pre is not null) cmd.Parameters.AddWithValue("$pre",JsonSerializer.Serialize(pre));
         if (cmd.ExecuteNonQuery() != 1) { tx.Commit(); return false; }
         Append(db, tx, id, eventType, to, now);
         tx.Commit();
@@ -308,11 +314,11 @@ ON CONFLICT(provider_activity_key) DO NOTHING;
     }
 
     // No dispatch occurred; consume an already claimed confirmation with a durable result.
-    public bool FinishWithoutDispatch(string id, OperationBinding binding, bool noOp, DateTimeOffset now) =>
+    public bool FinishWithoutDispatch(string id, OperationBinding binding, bool noOp, DateTimeOffset now, AuditStatusSnapshot? pre = null) =>
         Transition(id, binding, now, "CONFIRMED", noOp ? "NO_OP" : "BLOCKED",
-            noOp ? "NO_ACTION_ALREADY_UNLOCKED" : "GUARD_BLOCKED", false);
+            noOp ? "NO_ACTION_ALREADY_UNLOCKED" : "GUARD_BLOCKED", false, pre);
 
-    public bool Complete(string id, MutationOutcome outcome, DateTimeOffset now)
+    public bool Complete(string id, MutationOutcome outcome, DateTimeOffset now, AuditStatusSnapshot? post = null)
     {
         string state = outcome switch
         {
@@ -328,9 +334,11 @@ ON CONFLICT(provider_activity_key) DO NOTHING;
         using var db = Open();
         using var tx = db.BeginTransaction();
         using var cmd = Command(db, tx, """
-UPDATE operations SET state=$state,updated_utc=$now,completed_utc=$now
+UPDATE operations SET state=$state,updated_utc=$now,completed_utc=$now,post_status_json=$post,verification_status=$verification
 WHERE operation_id=$id AND state='EXECUTING';
-""",("$state",state),("$now",Utc(now)),("$id",id));
+""",("$state",state),("$now",Utc(now)),("$id",id),
+            ("$post",post is null?DBNull.Value:(object)JsonSerializer.Serialize(post)),
+            ("$verification",outcome==MutationOutcome.SuccessVerified?"VERIFIED":outcome==MutationOutcome.SuccessUnverified?"UNVERIFIED":"NOT_ESTABLISHED"));
         if (cmd.ExecuteNonQuery() != 1) { tx.Commit(); return false; }
         Append(db,tx,id,"WRITE_RESULT",state,now);
         tx.Commit();

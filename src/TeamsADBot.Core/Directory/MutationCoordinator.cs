@@ -35,9 +35,10 @@ public sealed class MutationCoordinator(OperationLedger ledger, IDirectoryMutati
             a.ObjectId == binding.TargetId && a.Sid.Equals(binding.TargetSid, StringComparison.OrdinalIgnoreCase) &&
             a.DcFqdn.Equals(binding.DcFqdn, StringComparison.OrdinalIgnoreCase) &&
             TargetGuard.Allows(a, actor, policy, action, clock.GetUtcNow());
+        AuditStatusSnapshot? preSnapshot = null;
         CoreExecutionResult Block(bool noOp = false)
         {
-            if (!ledger.FinishWithoutDispatch(operationId, binding, noOp, clock.GetUtcNow()))
+            if (!ledger.FinishWithoutDispatch(operationId, binding, noOp, clock.GetUtcNow(),preSnapshot))
                 return CoreExecutionResult.DuplicateOrExpired;
             return noOp ? CoreExecutionResult.NoOp : CoreExecutionResult.Blocked;
         }
@@ -47,18 +48,20 @@ public sealed class MutationCoordinator(OperationLedger ledger, IDirectoryMutati
         catch { return Block(); }
         if (!Eligible(before) || before is null || cancellationToken.IsCancellationRequested)
             return Block();
+        preSnapshot=AuditStatusSnapshot.From(before,clock.GetUtcNow());
         if (action == DirectoryAction.Unlock && AccountStatus.From(before, clock.GetUtcNow()).Locked == false)
             return Block(true);
-        if (action == DirectoryAction.Reset && (!fixtureHandoverReady || effectiveMinimum is null ||
+        if (action == DirectoryAction.Reset && (!fixtureHandoverReady || binding.AutoUnlock || binding.ForceChange || effectiveMinimum is null ||
             effectiveMinimum < 1 || passwordLength < 16 || passwordLength > 64 || passwordLength < effectiveMinimum))
             return Block();
 
         // The ledger commits WRITE_INTENT and the audit outbox before dispatch.
         // A database exception propagates; no call to the mutation session follows.
-        if (!ledger.BeginExecution(operationId, binding, clock.GetUtcNow()))
+        if (!ledger.BeginExecution(operationId, binding, clock.GetUtcNow(),preSnapshot))
             return CoreExecutionResult.DuplicateOrExpired;
 
         CoreExecutionResult result;
+        AuditStatusSnapshot? postSnapshot = null;
         char[]? password = null;
         try
         {
@@ -86,7 +89,7 @@ public sealed class MutationCoordinator(OperationLedger ledger, IDirectoryMutati
                     result = dispatch switch
                     {
                         DispatchResult.Rejected => CoreExecutionResult.Failed,
-                        DispatchResult.Accepted => Verify(fresh, binding, action),
+                        DispatchResult.Accepted => Verify(fresh, binding, action, out postSnapshot),
                         _ => CoreExecutionResult.Unknown
                     };
                 }
@@ -104,13 +107,14 @@ public sealed class MutationCoordinator(OperationLedger ledger, IDirectoryMutati
             _ => MutationOutcome.OutcomeUnknown
         };
         // If this fails, EXECUTING remains durable and startup reconciliation blocks retries.
-        if (!ledger.Complete(operationId, outcome, clock.GetUtcNow()))
+        if (!ledger.Complete(operationId, outcome, clock.GetUtcNow(),postSnapshot))
             throw new InvalidOperationException("AUDIT_OUTCOME_NOT_COMMITTED");
         return result;
     }
 
-    private CoreExecutionResult Verify(DirectoryAccount before, OperationBinding binding, DirectoryAction action)
+    private CoreExecutionResult Verify(DirectoryAccount before, OperationBinding binding, DirectoryAction action, out AuditStatusSnapshot? snapshot)
     {
+        snapshot=null;
         DirectoryAccount? after;
         try { after = session.ReadById(binding.TargetId); }
         catch { return CoreExecutionResult.Unverified; }
@@ -118,6 +122,7 @@ public sealed class MutationCoordinator(OperationLedger ledger, IDirectoryMutati
             !after.Sid.Equals(before.Sid, StringComparison.OrdinalIgnoreCase) ||
             !after.DcFqdn.Equals(before.DcFqdn, StringComparison.OrdinalIgnoreCase))
             return CoreExecutionResult.Unverified;
+        snapshot=AuditStatusSnapshot.From(after,clock.GetUtcNow());
         var state = AccountStatus.From(after, clock.GetUtcNow());
         bool verified = action == DirectoryAction.Unlock
             ? after.LockoutTime == 0 && state.Locked == false

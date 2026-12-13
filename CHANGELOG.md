@@ -83,3 +83,6 @@
 
 ## 2026-12-13 — P2 development exit and P3 browser ownership
 - Verify Run #19 (144 tests); P2 signed synthetic SDK integration passed. Add browser ownership and authorization, atomic one-time reset claim with selected flags, separate handover receipt and eight fixture cases. OIDC/HTTP and actual secret delivery pending.
+
+## 2026-12-13 — P3 guarded reset coordinator
+- Verify Run #20 (152 tests); add synthetic browser reset coordinator and one-time response callback after durable verified outcome, transient password clearing, separate delivery audit, known export-error write denial and eight fixture cases. HTTP/OIDC/native wiring pending.

@@ -7,12 +7,12 @@ Specification: v2.1. Time-box limit: 300 minutes; no claim that 300 minutes were
 | P0 | PASS — development gate | Run #3: locked build, 11 tests, authenticated synthetic SDK HTTP fixture and single EXE smoke passed. Live Microsoft/SCM acceptance deferred to applicable later gates. |
 | P1 | PASS — development gate | Run #15: 110 tests, locked Windows compile and inactive EXE; core status/unlock/reset primitives and synthetic workflows pass. Native execution remains unregistered; actual AD lab acceptance and P3 secure handover pending. |
 | P2 | PASS — development gate | Run #19: 144 tests, signed synthetic SDK HTTP help/status/unlock/reset initiation and cards pass. Actual tenant/client acceptance pending. |
-| P3 | IN PROGRESS — browser binding and claim candidate | Same-actor browser authorization, atomic selected flags and separate handover receipt authored; OIDC/HTTP, coordinator and one-time reveal pending. |
+| P3 | IN PROGRESS — 152 tests verified; guarded reset coordinator pending CI | Browser claim fixtures passed. Same-response coordinator, verification, buffer clearing and separate delivery result authored; OIDC/HTTP and live adapter wiring pending. |
 | P4 | PENDING | No full wizard, SCM installation, ngrok or Teams ZIP. |
 | P5 | PENDING | P0 C# fixture/smoke tests pass; full integration and approved lab acceptance pending. |
 | P6 | BLOCKED — release incomplete | Inactive P0 EXE exists, but final platform and production release are not complete. |
 
-Current evidence: Run #19 passed 144 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p2-ci-run-19.md. P2 development exit passed; no live AD/Teams or production approval.
+Current evidence: Run #20 passed 152 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p3-ci-run-20.md. No live AD or production approval.
 
 Remote: designated private repository on main. P0/P1/P2 development gates passed; P3 in progress. Historical local-only observations below are not current.
 
@@ -212,3 +212,8 @@ Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt.
 
 ### P3 browser reset binding CI run #20
 - [Run 49115300022](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49115300022), source `2cdaf523e56237c40f82feb89d69a62ea3d798c3`; observed status `in_progress`, conclusion `pending`. Eight new cases and locked build await evidence. Run #19 is last verified successful build (144 tests). EXE artifact 16676806276; evidence artifact 16676831243; CI EXE SHA-256 06FE8A7233C6DEE80A53DA3284111D7FD50ADA19D5043D7A9BED4D30429F0499. No live AD/Teams, browser credential disclosure, independent binary rehash or production activation.
+
+## P3 continuation — guarded synthetic reset and same-response handover
+- Run #20 verified 152 tests, zero warnings/errors, locked build and inactive EXE smoke.
+- Add browser reset coordinator behind a trusted synthetic session factory: current engineer/tenant/revision/provider approval, atomic POST claim, original status and fresh target/guard/policy checks, durable intent before generation/dispatch, single dispatch, same-DC metadata verification, durable AD outcome then final authorization and one original response callback. Clear password buffer in finally; no credential-bearing result or retrieval endpoint. Response failure/revocation independent of AD outcome; unknown/unverified/failed results never disclose. Known pending outbox export error now blocks new write intent and native dispatch. Eight new fixture cases authored, CI pending.
+- This is not an HTTP reveal page or real OIDC; callback is trusted in-process only and must not retain the buffer. No native session factory registered, no live AD, no credential disclosure outside synthetic tests. Actual native adapter orchestration, protected OIDC/cookie/CSRF middleware, no-cache masked browser page, receipt recovery, sanitized Teams follow-up and G09 approval pending. Original deadline elapsed; requested continuation only.

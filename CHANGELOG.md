@@ -140,3 +140,6 @@
 
 ## 2026-12-13 — P4 local Teams app package candidate
 - Verify Run #38 (259 tests); add public-only Teams schema 1.25 candidate generator, personal bot, fixed root ZIP/icons, metadata/version checks and wizard export. Fourteen synthetic cases; CI pending. Official full-schema validation and tenant acceptance pending. No actual SCM registration or upload.
+
+## 2026-12-13 — P4 read-only manager and local preflight candidate
+- Verify Run #39 (273 tests); add same-EXE manager/preflight WPF modes, observed local SCM state, host/path checks, typed redacted report UTC/IST and pending G01–G12. Eight report cases; CI pending. No service controls, secret/audit access or production approval.

@@ -1,0 +1,58 @@
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using TeamsADBot.Core.Configuration;
+
+namespace TeamsADBot.App.Setup;
+
+// Read-only manager candidate. No start/stop, emergency switch, protected
+// data access or audit export until a verified local IPC/control boundary exists.
+internal sealed class ManagerWindow:Window
+{
+    private readonly StackPanel results=new(){Margin=new Thickness(0,8,0,8)};
+    private readonly TextBlock summary=new(){TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,8,0,8)};
+    private readonly Button refresh=new(){Content="Refresh local preflight",Padding=new Thickness(12,6,12,6),HorizontalAlignment=HorizontalAlignment.Left};
+    private bool closed;
+    internal ManagerWindow()
+    {
+        Title="Teams AD Bot — Manager / Preflight (development)";
+        Width=960;Height=760;MinWidth=600;MinHeight=460;WindowStartupLocation=WindowStartupLocation.CenterScreen;
+        var panel=new DockPanel{Margin=new Thickness(24)};
+        var top=new StackPanel();
+        top.Children.Add(new TextBlock{Text="Teams AD Bot — local management",FontSize=24,FontWeight=FontWeights.SemiBold});
+        top.Children.Add(new TextBlock{Text="Inactive development build. No live operations enabled. Local checks are not deployment approvals.",
+            TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,6,0,6)});
+        top.Children.Add(refresh);top.Children.Add(summary);
+        DockPanel.SetDock(top,Dock.Top);panel.Children.Add(top);
+        panel.Children.Add(new ScrollViewer{Content=results,VerticalScrollBarVisibility=ScrollBarVisibility.Auto});
+        Content=panel;refresh.Click+=async (_,_)=>await RefreshAsync();
+        Loaded+=async (_,_)=>await RefreshAsync();Closed+=(_,_)=>closed=true;
+    }
+    private async Task RefreshAsync()
+    {
+        if(!refresh.IsEnabled||closed)return;
+        refresh.IsEnabled=false;results.Children.Clear();summary.Text="Running read-only local checks...";
+        try
+        {
+            var report=await Task.Run(LocalPreflight.Collect);
+            if(closed)return;
+            summary.Text=$"Diagnostic v{LocalPreflightReport.DiagnosticVersion} | UTC {report.ObservedUtc:yyyy-MM-dd HH:mm:ss} | IST {report.ObservedIst:yyyy-MM-dd HH:mm:ss}\n"+
+                report.IdentityScope+"\nActivation: BLOCKED. Administrative actions, audit and operator management pending.";
+            Header("Local observations");foreach(var check in report.Checks)Show(check);
+            Header("Readiness gates G01–G12 — approval not established");foreach(var gate in report.Gates)Show(gate);
+        }
+        catch{if(!closed)summary.Text="BLOCKED: local diagnostic unavailable. Contact host administrator. No action attempted.";}
+        finally{if(!closed)refresh.IsEnabled=true;}
+    }
+    private void Header(string title)=>results.Children.Add(new TextBlock
+    {Text=title,FontSize=18,FontWeight=FontWeights.SemiBold,Margin=new Thickness(0,12,0,4)});
+    private void Show(DiagnosticCheck check)
+    {
+        var block=new StackPanel{Margin=new Thickness(0,3,0,8)};
+        block.Children.Add(new TextBlock{Text=$"{check.Id} — {check.Title} — {check.State.ToString().ToUpperInvariant()}",
+            FontWeight=FontWeights.SemiBold,TextWrapping=TextWrapping.Wrap});
+        block.Children.Add(new TextBlock{Text=$"Observed: {check.Observed}\nExpected: {check.Expected}\nOwner: {check.Owner}",
+            TextWrapping=TextWrapping.Wrap});
+        results.Children.Add(block);
+    }
+}

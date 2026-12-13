@@ -8,11 +8,11 @@ Specification: v2.1. Time-box limit: 300 minutes; no claim that 300 minutes were
 | P1 | PASS — development gate | Run #15: 110 tests, locked Windows compile and inactive EXE; core status/unlock/reset primitives and synthetic workflows pass. Native execution remains unregistered; actual AD lab acceptance and P3 secure handover pending. |
 | P2 | PASS — development gate | Run #19: 144 tests, signed synthetic SDK HTTP help/status/unlock/reset initiation and cards pass. Actual tenant/client acceptance pending. |
 | P3 | PASS — development gate | Run #29: 174 tests; joined signed SDK/HTTPS synthetic reset, one-time reveal, sanitized handover result, scheme isolation and replay denial passed. Real OIDC, AD and G09 pending. |
-| P4 | IN PROGRESS — 259 tests verified; Teams package candidate | Native SCM registration compiled, plan/gate tests passed. Local personal-bot ZIP generator, original icons and wizard export authored; CI pending. Actual SCM/audit/tenant acceptance pending. |
+| P4 | IN PROGRESS — 273 tests verified; read-only manager/preflight candidate | Teams package fixtures passed. Same EXE manager and local preflight with typed checks/G01–G12 pending authored; CI pending. Control/IPC/audit/installer and tenant acceptance pending. |
 | P5 | PENDING | P0 C# fixture/smoke tests pass; full integration and approved lab acceptance pending. |
 | P6 | BLOCKED — release incomplete | Inactive P0 EXE exists, but final platform and production release are not complete. |
 
-Current evidence: Run #38 passed 259 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p4-ci-run-38.md. No live AD or production approval.
+Current evidence: Run #39 passed 273 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p4-ci-run-39.md. No live AD or production approval.
 
 Remote: designated private repository on main. P0/P1/P2 development gates passed; P3 in progress. Historical local-only observations below are not current.
 
@@ -366,3 +366,8 @@ Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt.
 
 ### P4 Teams package candidate CI run #39
 - [Run 49168415286](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49168415286), source `51c5610dd614521fe5c654ff0552d8c791191112`; observed status `in_progress`, conclusion `pending`. Fourteen package cases and WPF export compilation await verification. Run #38 remains last successful locked build (259 tests); EXE artifact 16699081741, evidence 16698912476; CI EXE SHA-256 6A16F7E7FD28FFCD9F8C82BDED6CF64DD92AFDF8DC98DD254DE8BFD570F5C31E. Official full schema validation, interactive export, tenant acceptance, actual SCM/audit permissions and installer integration remain pending. No live tunnel, AD mutation, production activation or P4 exit.
+
+## P4 continuation — read-only WPF manager and local preflight
+- Run #39 verified 273 tests including fourteen Teams package cases, WPF export compilation, committed-lock restore and inactive EXE smoke. Full official schema validation, interactive export and tenant acceptance remain pending.
+- Reopened plan P4 and SOT §§21–22. Add same-EXE --manager and --preflight modes (WPF read-only report), automatic manager on detected expected directory footprint, no silent overwrite or ownership inference. Asynchronous local observations, explicit UTC/IST and diagnostic version, interactive identity scope, state/observed/expected/owner per check; platform, local elevation, expected footprint, named SCM service QUERY_STATUS and private cache path presence only. Non-elevated UI withholds protected checks; no decrypted config/audit/secret access. No network/AD calls or SCM changes. A running named service or present directory never passes service/host readiness. All G01–G12 remain pending; activation always blocked; audit sidecar issue explicit. Eight report fixtures authored; WPF/native query compilation and CI pending. Actual Windows interaction and real SCM service checks not exercised. No local IPC/role-filtered audit data, start/stop/restart/emergency switch, operator management or maintenance actions yet. The --preflight mode is GUI only, no headless report export yet.
+- P4 still requires installer transaction, audit WAL/SHM protected access, actual SCM startup/identity/cache, ngrok acquisition and real probe, official schema/tenant acceptance, management control IPC and audit export/backup/restore. No production activation, AD mutation or deadline reset. SOT unchanged.

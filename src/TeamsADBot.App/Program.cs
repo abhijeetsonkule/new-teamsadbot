@@ -21,9 +21,14 @@ internal static class Program
                 MessageBox.Show("TeamsADBot 0.1.0 — Development build, not a release.\nNo live operations available.", "TeamsADBot");
                 return 0;
             }
+            if (args is ["--manager"] or ["--preflight"])
+                return new Application().Run(new ManagerWindow());
             if (args.Length != 0)
                 return 2; // Pending maintenance modes are not simulated as successful.
-            return new Application().Run(new SetupWizardWindow());
+            // A footprint is not proof of installation or ownership. Show
+            // diagnostics rather than attempting first-run overwrite.
+            Window window=LocalPreflight.HasInstallFootprint()?new ManagerWindow():new SetupWizardWindow();
+            return new Application().Run(window);
         }
         catch
         {

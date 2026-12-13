@@ -128,3 +128,6 @@
 
 ## 2026-12-13 — P4 Windows Job Object ownership candidate
 - Verify Run #34 (218 tests); add creation-time job assignment, suspended membership check, kill-on-close and bounded termination verification, no shell/handle inheritance or raw child output. Four native Windows fixture cases authored; CI pending. Actual ngrok factory and exclusive lease not implemented.
+
+## 2026-12-13 — P4 ngrok owned factory and durable lease
+- Verify Run #35 (222 tests); add protected exclusive dirty marker, pinned executable/exact config input guard and Windows-owned ngrok factory candidate with approval rechecks and inspector-listener denial. Eight synthetic tests; CI pending. No real endpoint probe, state provisioning or host activation.

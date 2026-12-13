@@ -104,5 +104,29 @@ public sealed class TeamsRouterTests:IDisposable
         Assert.Equal(TeamsReplyKind.Status,(await f.Router.HandleAsync(Context("status"),"status fixture-user")).Kind);
         Assert.Equal(0,f.Directory.Writes);
     }
+    [Fact]
+    public async Task CompletedBrowserResetCardReturnsSeparateHandoverReceiptOnlyToOwner()
+    {
+        var f=Setup();
+        var initial=await f.Router.HandleAsync(Context("browser-reset"),"reset fixture-user");
+        Assert.Equal(TeamsReplyKind.ResetInitiated,initial.Kind);
+        string id=Assert.IsType<string>(initial.Reference);
+        var owned=Assert.IsType<OwnedConfirmation>(f.Ledger.ReadOwnedConfirmation(id,Tenant,Actor,"fixture-chat",1));
+        var identity=new TeamsADBot.Core.Handover.BrowserIdentity(true,Tenant,Actor,Now.AddMinutes(10));
+        var approval=new TeamsADBot.Core.Handover.BrowserResetApproval(true,true,true,true,true,true);
+        var binding=Assert.IsType<OperationBinding>(f.Ledger.ClaimBrowserReset(id,owned.Binding,identity,approval,true,false,false,Now));
+        Assert.True(f.Ledger.BeginExecution(id,binding,Now));
+        Assert.True(f.Ledger.Complete(id,MutationOutcome.SuccessVerified,Now));
+        Assert.True(f.Ledger.RecordHandover(id,binding,HandoverDisposition.ResponseSent,Now));
+        var action=new TeamsCardAction(CardActionKind.Cancel,id);
+        var result=f.Router.HandleSubmit(Context("browser-result"),action);
+        Assert.Equal("SUCCESS_VERIFIED",result.Outcome);
+        Assert.Equal("RESPONSE_SENT",result.HandoverStatus);
+        var rendered=TeamsReplyRenderer.Render(result);
+        Assert.Contains("Browser response sent; human receipt not established.",rendered.Text);
+        Assert.Equal(TeamsReplyKind.Denied,f.Router.HandleSubmit(Context("other") with{ConversationId="other"},action).Kind);
+        Assert.Equal(TeamsReplyKind.Denied,f.Router.HandleSubmit(Context("wrong") with{ActorOid=Guid.NewGuid()},action).Kind);
+        Assert.Equal(0,f.Directory.Writes);
+    }
     public void Dispose(){if(System.IO.Directory.Exists(folder))System.IO.Directory.Delete(folder,true);}
 }

@@ -107,3 +107,6 @@
 
 ## 2026-12-13 — P3 Teams-to-browser handover integration
 - Verify Run #27 (172 tests); require approved reset origin in router, carry through SDK card, recheck authorization after lookup, render separate handover receipt on owned terminal response. Extend existing HTTPS fixture to start through signed SDK and verify scheme isolation, one-time reveal and sanitized Teams fallback; add one origin-gate case. CI pending.
+
+## 2026-12-13 — P3 terminal handover receipt correction
+- Run #28 compiled but joined integration failed on omitted browser handover status (172/173 passed). Propagate owned receipt through terminal card response and add regression case; preserve all existing tests and locked restore. Corrective CI pending; Run #27 remains last verified EXE.

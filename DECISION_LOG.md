@@ -57,3 +57,5 @@
 - Use exact CI-generated reviewed lock candidates, no force-evaluate on subsequent builds. Native browser interface verifies matching modification plan; generic Teams reset remains rejected. Startup recovery assumes exclusive process ownership and never resumes pending confirmations or retrieves a lost secret. Pending handover becomes unknown/expired while known AD result is preserved. No live activation or all-vulnerability clearance implied.
 
 - P3: reset must be enabled and have fixed approved HTTPS origin before lookup; only server-owned policy supplies card URL. No proactive Teams delivery available in inactive host; use SOT §15 sanctioned status command fallback and owned terminal card outcome, no password in Teams. Joined fixture uses synthetic sign-in only, not proof of real OIDC or provider acceptance. Keep release host closed.
+
+- P3: fix terminal owned-operation response by projecting existing durable handover state, not inferring human receipt or changing AD result. Preserve actor/conversation/revision checks and no retry. Add targeted regression; keep full HTTPS fixture mandatory. Do not start P4 until synthetic P3 gate verified.

@@ -7,12 +7,12 @@ Specification: v2.1. Time-box limit: 300 minutes; no claim that 300 minutes were
 | P0 | PASS — development gate | Run #3: locked build, 11 tests, authenticated synthetic SDK HTTP fixture and single EXE smoke passed. Live Microsoft/SCM acceptance deferred to applicable later gates. |
 | P1 | PASS — development gate | Run #15: 110 tests, locked Windows compile and inactive EXE; core status/unlock/reset primitives and synthetic workflows pass. Native execution remains unregistered; actual AD lab acceptance and P3 secure handover pending. |
 | P2 | PASS — development gate | Run #19: 144 tests, signed synthetic SDK HTTP help/status/unlock/reset initiation and cards pass. Actual tenant/client acceptance pending. |
-| P3 | IN PROGRESS — 172 tests verified; joined Teams/browser fixture pending CI | Locked native interface/recovery passed. Approved origin gate and signed SDK-to-HTTPS handover with sanitized Teams status authored; integration validation pending. |
+| P3 | IN PROGRESS — Run #28 compiled; 172/173 tests passed | Joined SDK/HTTPS fixture reached verified reset and replay rejection; terminal Teams handover receipt assertion failed. Corrected propagation and owner-only regression test committed, CI pending. |
 | P4 | PENDING | No full wizard, SCM installation, ngrok or Teams ZIP. |
 | P5 | PENDING | P0 C# fixture/smoke tests pass; full integration and approved lab acceptance pending. |
 | P6 | BLOCKED — release incomplete | Inactive P0 EXE exists, but final platform and production release are not complete. |
 
-Current evidence: Run #27 passed 172 tests, zero warnings/errors, committed locks and inactive EXE smoke. See evidence/p3-ci-run-27.md. No live AD or production approval.
+Current evidence: Run #28 compiled with zero warnings/errors, 172 passed, 1 failed; no new EXE. Run #27 remains last successful locked build. See evidence/p3-ci-run-28.md. No live AD or production approval.
 
 Remote: designated private repository on main. P0/P1/P2 development gates passed; P3 in progress. Historical local-only observations below are not current.
 
@@ -276,3 +276,8 @@ Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt.
 
 ### P3 joined Teams-to-browser handover CI run #28
 - [Run 49123628948](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49123628948), source `ebf8e0447c231e315deb147dd8c8807cc08bf23e`; observed status `in_progress`, conclusion `pending`. New origin denial case and expanded signed SDK/HTTPS end-to-end fixture await verification. Run #27 remains last verified successful locked build (172 tests), EXE artifact 16679128943; evidence 16680050868; CI EXE SHA-256 35AC86678BF87D6C7E43129AC9BCEA40B05C88FD24D23460E384AC6F5BF85AB6. No real OIDC sign-in, actual LDAP, production registration, runtime patch verification or independent binary rehash.
+
+## P3 corrective checkpoint — terminal handover receipt propagation
+- Run #28 `49123628948`, job `151110328024`, source `ebf8e0447c231e315deb147dd8c8807cc08bf23e`, completed 2026-12-13T14:49:18Z with failure. Build zero warnings/errors; 172 passed, 1 failed, 0 skipped. Joined HTTPS fixture reached signed SDK initiation, scheme isolation, CSRF checks, one-time reveal, duplicate/refresh denial and verified AD effect response; line 196 assertion on `Browser response sent` failed. Later status and password non-disclosure assertions were not reached. No new EXE publish/smoke.
+- Root cause: HandleSubmit's terminal owned-operation return omitted HandoverStatus, despite ledger reading it and renderer supporting it. Propagate stored status on both terminal return paths, with existing tenant/actor/conversation/revision and permission checks unchanged. Add regression test for verified receipt, denied other conversation/actor and no dispatch from terminal card. Keep joined fixture intact; no test weakening or dependency changes.
+- Exact plan §5 and SOT §15/16 reopened. P3 exit pending until joined fixture passes; P4 not started. No proactive Teams delivery, live OIDC, native AD, ngrok approval, runtime security review or independent EXE rehash. Original deadline elapsed, requested continuation only.

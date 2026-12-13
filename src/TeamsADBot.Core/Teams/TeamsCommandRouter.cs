@@ -90,7 +90,7 @@ public sealed class TeamsCommandRouter(OperationLedger ledger,IDirectoryReader r
             var kind=b.Action==MutationKind.Unlock?CommandKind.Unlock:CommandKind.Reset;
             if(!EngineerAuthorization.Allows(e,kind)||
                 (action.Kind==CardActionKind.ConfirmUnlock&&b.Action!=MutationKind.Unlock))return Denied();
-            if(owned.State!="AWAITING_CONFIRMATION")return new(TeamsReplyKind.Outcome,action.OperationId,Outcome:owned.State);
+            if(owned.State!="AWAITING_CONFIRMATION")return new(TeamsReplyKind.Outcome,action.OperationId,Outcome:owned.State,HandoverStatus:owned.HandoverStatus);
             var now=clock.GetUtcNow();
             if(owned.ExpiresUtc<=now){ledger.ExpireConfirmations(now);return new(TeamsReplyKind.Outcome,action.OperationId,Outcome:"EXPIRED");}
             if(action.Kind==CardActionKind.Cancel)
@@ -111,7 +111,7 @@ public sealed class TeamsCommandRouter(OperationLedger ledger,IDirectoryReader r
             }
             var result=new MutationCoordinator(ledger,session,clock).Execute(action.OperationId,b,actor,p.TargetPolicy,false,cancellationToken:ct);
             var final=ledger.ReadOwnedConfirmation(action.OperationId,context.TenantId,context.ActorOid,context.ConversationId,p.Revision);
-            return new(TeamsReplyKind.Outcome,action.OperationId,Outcome:final?.State??result.ToString());
+            return new(TeamsReplyKind.Outcome,action.OperationId,Outcome:final?.State??result.ToString(),HandoverStatus:final?.HandoverStatus);
         }
         catch{return Busy();}
     }

@@ -7,12 +7,12 @@ Specification: v2.1. Time-box limit: 300 minutes; no claim that 300 minutes were
 | P0 | PASS — development gate | Run #3: locked build, 11 tests, authenticated synthetic SDK HTTP fixture and single EXE smoke passed. Live Microsoft/SCM acceptance deferred to applicable later gates. |
 | P1 | PASS — development gate | Run #15: 110 tests, locked Windows compile and inactive EXE; core status/unlock/reset primitives and synthetic workflows pass. Native execution remains unregistered; actual AD lab acceptance and P3 secure handover pending. |
 | P2 | PASS — development gate | Run #19: 144 tests, signed synthetic SDK HTTP help/status/unlock/reset initiation and cards pass. Actual tenant/client acceptance pending. |
-| P3 | IN PROGRESS — 160 tests verified; HTTPS browser endpoint candidate pending CI | Guarded coordinator verified; read-only preview, explicit cookie auth, antiforgery POST and masked single-response reveal authored; actual Entra OIDC registration and protected key ring pending. |
+| P3 | IN PROGRESS — Run #22 failed compilation; correction pending CI | 160 tests last verified in Run #21. Missing System.IO import corrected; HTTPS cookie/antiforgery/reveal fixture awaits validation. OIDC registration pending. |
 | P4 | PENDING | No full wizard, SCM installation, ngrok or Teams ZIP. |
 | P5 | PENDING | P0 C# fixture/smoke tests pass; full integration and approved lab acceptance pending. |
 | P6 | BLOCKED — release incomplete | Inactive P0 EXE exists, but final platform and production release are not complete. |
 
-Current evidence: Run #21 passed 160 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p3-ci-run-21.md. No live AD or production approval.
+Current evidence: Run #21 passed 160 tests, zero warnings/errors, locked restore and inactive EXE smoke. Run #22 failed compilation (CS0246). See evidence/p3-ci-run-22.md. No live AD or production approval.
 
 Remote: designated private repository on main. P0/P1/P2 development gates passed; P3 in progress. Historical local-only observations below are not current.
 
@@ -228,3 +228,8 @@ Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt.
 
 ### P3 HTTPS browser endpoint CI run #22
 - [Run 49117979171](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49117979171), source `d1c06a884d9bc75fb4c4aa5c3fab9c6998a6b489`; observed status `in_progress`, conclusion `pending`. New HTTPS cookie/antiforgery fixture and locked rebuild await evidence. Run #21 is last verified successful build (160 tests). EXE artifact 16677630075; evidence 16677630068; CI EXE SHA-256 7718ADC9E2E70A7DC55AB3F80AB678DD16D5165EC94351FEE98F93D650348024. No independent rehash, real OIDC, live AD/Teams, production reveal or activation.
+
+## P3 corrective checkpoint — browser endpoint compilation
+- Run #22 `49117979171`, job `151092540117`, source `d1c06a884d9bc75fb4c4aa5c3fab9c6998a6b489`, completed 2026-12-13T13:54:16Z with failure. BrowserResetEndpoints.cs line 118: CS0246 unresolved StreamWriter in WPF app compilation, 0 warnings, 1 error. Test execution, lock emission, inactive EXE smoke and executable upload skipped; evidence upload succeeded.
+- Add explicit System.IO import in the application endpoint source (also linked into the test project). Preserve async stream disposal, HTML escaping, cookie/antiforgery checks, all fixture assertions, locked dependencies and warnings policy. No runtime result claimed until corrected CI completes.
+- Reopened exact plan §5 and SOT §15. P3 remains open until synthetic HTTPS reset and one-time handover are verified; OIDC registration, protected key ring, proxy handling, native session integration and notification remain pending. P4 not started. No live route activation, actual AD writes or deadline reset.

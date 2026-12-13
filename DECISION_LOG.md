@@ -45,3 +45,5 @@
 - P3: no credential result DTO or retrieval endpoint; use a trusted single in-process response callback after committed verified outcome and final current authorization, clear caller-owned buffer after callback. Callback may not retain it. Separate response failure from AD result; no retry. Known outstanding JSONL export failure blocks dispatch. No production registration or provider approval assumed.
 
 - Browser route candidate uses explicit cookie scheme and real ASP.NET Core antiforgery, not a Boolean supplied by the browser. Test-only login is confined to the test assembly; no alternative production authentication. Fixed HTTPS host required, no query string or retrieval route; no secret response logging. OIDC challenge registration, DPAPI key storage and proxy handling required before activation. No production approval.
+
+- P3 compile recovery: resolve missing StreamWriter namespace explicitly in shared endpoint source, rather than changing target framework, implicit-using policy or removing reveal code. Keep HTTPS fixture and locked build mandatory; defer OIDC dependency work until compilation and fixture result are verified. No production activation.

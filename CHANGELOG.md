@@ -89,3 +89,6 @@
 
 ## 2026-12-13 — P3 browser HTTP boundary
 - Verify Run #21 (160 tests). Add read-only preview, HTTPS host-bound cookie/antiforgery GET/POST candidate, masked one-response reveal, CSP/no-store and one HTTPS fixture. Real Entra OIDC registration and production host wiring remain pending.
+
+## 2026-12-13 — P3 browser endpoint compile correction
+- Run #22 failed with CS0246 at BrowserResetEndpoints.cs line 118. Add explicit System.IO import for StreamWriter, no package change or security/test weakening. Corrective Windows CI pending; Run #21 remains last verified EXE (160 tests).

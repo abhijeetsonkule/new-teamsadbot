@@ -6,9 +6,8 @@ Authoritative requirements: [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md), v2.1. Phas
 
 ## Current verified Windows build
 
-- [Run #42](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49170155359): 297 passing tests, no failures/skips, zero compiler warnings/errors, locked restore, one inactive EXE and smoke passed.
-- [Run #43](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49170839710): audit CSV compilation failed; no new EXE. Corrective source committed, verification pending.
-- [Run #42 EXE artifact](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49170155359/artifacts/16700195474) (CI retention applies); SHA-256 reported by CI: `689DD18773915FC2CEEB820349BA3144A16EB286F927E77FE3F153A0ADFE5259`. This is an inactive development artifact, not the final distribution.
+- [Run #44](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49171144939): 310 passing tests, no failures/skips, zero compiler warnings/errors, locked restore, inactive EXE and smoke passed. Run #43 CSV compile failure recovered.
+- [Run #44 EXE artifact](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49171144939/artifacts/16700017438) (CI retention applies); SHA-256 reported by CI: `950EE416A7B7001FD1335D010A0148F85530CA59C3D7AB2CA8C85A3F87FD8117`. Inactive development artifact only.
 
 ## Locked development build
 

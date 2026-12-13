@@ -155,3 +155,6 @@
 
 ## 2026-12-14 — P4 audit CSV compilation recovery
 - Record Run #43 failure (three errors, tests not run). Correct UInt32 parsing overload and canonical UTC parsing; add six synthetic regression cases; locked CI pending. Update README to current checkpoint. Run #42 remains latest verified build.
+
+## 2026-12-14 — P4 encrypted audit snapshot candidate
+- Verify run #44 (310 tests). Add bounded memory SQLite backup, machine-bound DPAPI ciphertext preparation, isolated read-only restore rehearsal and durable maintenance receipts. Six synthetic tests pending CI. No live restore or protected file persistence.

@@ -89,3 +89,5 @@
 - P4: audit CSV preparation is bounded (90 days/1000 rows), typed allowlist only, reject overflow/corrupt data, formula neutralization and current administrator SID rechecks; PREPARED receipt is not file delivery. No public route or arbitrary output path. Local IPC/auth, protected file saving, configured zone and complete maintenance acceptance remain pending.
 
 - P4: enforce compile gate after failed run #43; fix missing UInt32.TryParse out parameter and parse exact canonical ledger UTC Z timestamps. Add negative SID and interval regression coverage, preserve authorization/receipt behavior and locked packages; no next feature until corrective CI evidence.
+
+- P4 backup candidate: 16 MiB image limit; use supported SQLite backup in memory, read-only rehearsal and purpose-bound machine DPAPI. No plaintext snapshot file or live restore. Same-host only, not approved DR/key policy; protected persistence, manifest, archives, actual role/maintenance boundary and recovery remain pending.

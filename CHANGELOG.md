@@ -188,3 +188,6 @@
 
 ## 2026-12-14 — P4 local role proposal and audit intent candidate
 - Verify run #54 (377 tests). Add revisioned SID snapshots, explicitly approved role changes and revocation contract, durable PREPARED receipt/outbox and ten synthetic cases. No actual role activation or store; CI pending.
+
+## 2026-12-14 — P4 protected executable staging candidate
+- Verify run #55 (387 tests). Add approved current EXE streaming copy, no-overwrite staging, explicit restricted ACL, hash readback and eight synthetic copy cases. CI pending; no actual installer execution or role activation.

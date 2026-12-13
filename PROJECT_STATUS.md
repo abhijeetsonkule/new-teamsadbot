@@ -8,11 +8,11 @@ Specification: v2.1. Time-box limit: 300 minutes; no claim that 300 minutes were
 | P1 | PASS — development gate | Run #15: 110 tests, locked Windows compile and inactive EXE; core status/unlock/reset primitives and synthetic workflows pass. Native execution remains unregistered; actual AD lab acceptance and P3 secure handover pending. |
 | P2 | PASS — development gate | Run #19: 144 tests, signed synthetic SDK HTTP help/status/unlock/reset initiation and cards pass. Actual tenant/client acceptance pending. |
 | P3 | PASS — development gate | Run #29: 174 tests; joined signed SDK/HTTPS synthetic reset, one-time reveal, sanitized handover result, scheme isolation and replay denial passed. Real OIDC, AD and G09 pending. |
-| P4 | IN PROGRESS — 377 tests verified; local role transition and audit intent candidate | Run #54 installed-service matcher passed. Typed role proposal/revocation candidate awaits CI; protected role persistence, IPC integration, installer and acceptance pending. |
-| P5 | PENDING | Development CI includes 377 passing tests; full integration, clean Windows 11 and approved lab acceptance pending. |
-| P6 | BLOCKED — release incomplete | Run #54 inactive development EXE exists; final application and production acceptance incomplete. |
+| P4 | IN PROGRESS — 387 tests verified; protected EXE installation candidate | Run #55 local role intent passed. Protected fresh EXE staging candidate awaits CI; installer transaction, local role storage, IPC, storage and live acceptance pending. |
+| P5 | PENDING | Development CI includes 387 passing tests; full integration, clean Windows 11 and approved lab acceptance pending. |
+| P6 | BLOCKED — release incomplete | Run #55 inactive development EXE exists; final application and production acceptance incomplete. |
 
-Current evidence: Run #54 passed 377 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p4-ci-run-54.md. No live AD or production approval.
+Current evidence: Run #55 passed 387 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p4-ci-run-55.md. No live AD or production approval.
 
 Remote: designated private repository on main. P0–P3 development gates passed; P4 in progress. Historical observations below are not current.
 
@@ -510,3 +510,8 @@ Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt.
 
 ### P4 local role change audit intent CI run #55
 - [Run 49175636286](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49175636286), source `8f73948f94985a5587b0156c132f68cb4d7b8300`; observed `in_progress`, conclusion pending. Ten new synthetic role change/receipt test cases await verification (387 expected total). Actual protected role storage, atomic activation/outcome receipt, independent approval and runtime manager integration remain pending. Run #54 is latest verified EXE (377 tests), artifact 16701303738, SHA-256 E966BDD0DF2B77509C801FC0771F828CDCD5061CA0551F01CAE9FE83981C5850. No live role changes, P4 exit or production changes. Tracking-only commit does not trigger another build.
+
+## P4 continuation — protected fresh executable staging
+- Reopened original plan §6 and non-negotiable rules and SOT §§5.3,5.4,21–24. Run #55 verified 387/387 tests, zero warnings/errors, locked build and smoke; evidence `evidence/p4-ci-run-55.md`. Prior role proposal/intent verified, not active role store.
+- Prioritize missing independent installer prerequisite while protected role format/location and effective non-elevated identity proof remain unresolved. Add bounded streaming copy and SHA-256 source/readback verification, fresh destination only; native candidate uses actual current TeamsADBot.exe path, rejects reparse/UNC/installed source, canonical layout, elevated administrator and current exclusive installer/artifact/effective parent approvals. Hold source read handle; create protected same-directory staging file with admin/SYSTEM full and service RX, flush and verify hash and ACL, move without overwrite, recheck final file/hash/approval. Eight synthetic copy tests authored, CI pending.
+- Decisions: 512 MiB maximum artifact, exact approved hash, no repair/overwrite, no arbitrary payload path or automatic rollback/deletion; leave uncertain staging/final file for explicit reconciliation. Same installed EXE only; no start, registry/SCM change or real target copy; no new dependencies or schema/path change. Actual UAC wizard wiring, exclusive installer mutex/transaction, current artifact provenance approval, effective ACL, fresh native installation and SCM startup still pending. No role activation, production operation or deadline reset. Original 300-minute deadline missed; this is requested recovery.

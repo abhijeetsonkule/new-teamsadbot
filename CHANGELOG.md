@@ -30,3 +30,6 @@
 
 ## 2026-12-13 — P0 development exit
 - Verified run #3 locked build, 11 tests and single inactive EXE; P0 development exit passed per §26. Live acceptance remains pending. Begin P1 core development.
+
+## 2026-12-13 — P1 first core slice
+- Add typed status calculation, fail-closed target guard, exact synthetic read interface and tests. No native LDAP or writes yet. Locked Windows CI pending.

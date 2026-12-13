@@ -1,11 +1,11 @@
-# PROJECT_STATUS — P0 DEVELOPMENT PASS; P1 NEXT
+# PROJECT_STATUS — P0 PASS; P1 CORE IN DEVELOPMENT
 
 Specification: v2.1. Time-box limit: 300 minutes; no claim that 300 minutes were spent. Execution ends in this conversation turn, not a background job.
 
 | Phase | Status | Evidence / next step |
 |---|---|---|
 | P0 | PASS — development gate | Run #3: locked build, 11 tests, authenticated synthetic SDK HTTP fixture and single EXE smoke passed. Live Microsoft/SCM acceptance deferred to applicable later gates. |
-| P1 | READY | P0 development exit satisfied; typed core and mock tests next. |
+| P1 | IN PROGRESS — typed core slice | Account status, fail-closed target guard, exact synthetic lookup and tests authored; CI pending. Native LDAP, audit/idempotency, unlock/reset and config remain pending. |
 | P2 | PENDING | No live Teams auth/RBAC/commands. |
 | P3 | PENDING | No browser OIDC or password handover. |
 | P4 | PENDING | No full wizard, SCM installation, ngrok or Teams ZIP. |
@@ -14,7 +14,7 @@ Specification: v2.1. Time-box limit: 300 minutes; no claim that 300 minutes were
 
 Current evidence: Run #3 passed 11 tests, zero warnings/errors, locked restore, authenticated synthetic SDK HTTP fixture, single EXE publish and inactive process smoke. See evidence/p0-ci-run-3.md. Prior observations below are historical. No live AD changes or production approval.
 
-Remote: designated private repository on main. P1 remains gated by P0 exit evidence; historical local-only observations below are not current.
+Remote: designated private repository on main. P0 development gate passed; P1 in progress. Historical local-only observations below are not current.
 
 Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt. Later Windows builds supersede the initial missing-EXE observation.
 
@@ -74,3 +74,8 @@ Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt.
 - Run #3 `49107778686`, source `4e2193550e94539d9c70d7552783efb495d8f461`, completed success 2026-12-13T12:11:12Z. Locked restore with SDK 10.0.404, 11/11 tests, including signed synthetic HTTP through the official Agents SDK, and single inactive EXE smoke passed. See `evidence/p0-ci-run-3.md`.
 - P0 development exit is PASS under canonical §26 (Windows build, single EXE receipt, minimal authenticated SDK fixture). Live Microsoft issuance, production tenant binding, SCM installation, WPF interaction and clean Windows 11 validation remain pending at applicable later gates. No enterprise credentials needed for P1 source work. Previous stricter live-acceptance interpretation is superseded for development gating only, not production authorization.
 - Original deadline elapsed; requested recovery continues, not a claim of five-hour completion.
+
+## P1 start — typed status and target guard
+- Add typed directory snapshot with nullable/unknown state, computed lockout/password expiry, file-time and never-expiry handling, target classification/OU/DC checks, immutable exclusions, self/service/privileged RID guards, optional pilot narrowing, and action-specific write switches/mapping. Real LDAP classification must establish server-owned evidence, not client assertions.
+- Add exact synthetic reader and guarded status service; no live connector or mutation methods yet. Test historical lockout, sentinels, malformed state, protected identities, scope and operator mapping. New tests authored, CI pending. No AD network access. Next: native Kerberos adapter, durable intent/idempotency, mock write outcomes, configuration and reset primitives.
+- Existing package graph unchanged; run locked Windows CI. P0 remains verified against run #3, P1 exit not met. No original deadline reset or production activation.

@@ -5,14 +5,14 @@ Specification: v2.1. Time-box limit: 300 minutes; no claim that 300 minutes were
 | Phase | Status | Evidence / next step |
 |---|---|---|
 | P0 | PASS — development gate | Run #3: locked build, 11 tests, authenticated synthetic SDK HTTP fixture and single EXE smoke passed. Live Microsoft/SCM acceptance deferred to applicable later gates. |
-| P1 | IN PROGRESS — 72 tests verified; audit binding candidate | Typed operation flags and pre/post audit snapshots added; CI pending. Native reset disabled, protected configuration and secure handover pending. |
+| P1 | IN PROGRESS — 76 tests passed; protected envelope pending CI | Flag binding and typed audit snapshots verified. DPAPI/AES-GCM envelope and activation guard authored; actual protected file/config integration and native reset still pending. |
 | P2 | PENDING | No live Teams auth/RBAC/commands. |
 | P3 | PENDING | No browser OIDC or password handover. |
 | P4 | PENDING | No full wizard, SCM installation, ngrok or Teams ZIP. |
 | P5 | PENDING | P0 C# fixture/smoke tests pass; full integration and approved lab acceptance pending. |
 | P6 | BLOCKED — release incomplete | Inactive P0 EXE exists, but final platform and production release are not complete. |
 
-Current evidence: run #9 passed 72 tests; see evidence/p1-ci-run-9.md. No live AD or production approval.
+Current evidence: Run #10 passed 76 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p1-ci-run-10.md. No live AD or production approval.
 
 Remote: designated private repository on main. P0 development gate passed; P1 in progress. Historical local-only observations below are not current.
 
@@ -133,3 +133,9 @@ Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt.
 
 ### P1 typed audit and flag binding CI run #10
 - [Run 49110262929](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49110262929), source `65ba9fa906a8647e7dbae54ad56f28c80d9a54f2`; observed status `in_progress`, conclusion `pending`. Four additional tests and locked rebuild require actual CI evidence. Run #9 remains last verified successful build (72 tests). No live AD operation or phase exit claimed.
+
+## P1 continuation — protected configuration foundation
+- Run #10 succeeded (76 tests; 0 warnings/errors; single EXE smoke); evidence `evidence/p1-ci-run-10.md`.
+- Implement versioned AES-256-GCM configuration envelope with fresh data key/96-bit nonce, 128-bit tag, fixed application/schema AAD, Windows DPAPI LocalMachine wrapped key, bounded strict envelope parsing, fail-closed decrypt and key/buffer clearing. This is crypto foundation only: protected NTFS ACL verification/provisioning, actual full configuration schema and atomic file replacement/backup remain pending. No secrets persisted or live configuration loaded.
+- Add feature activation decision model: all disabled by default; independent common identity/transport/scope/audit/tenant/channel evidence, unlock/reset delegation, separate browser/provider approval and emergency write-stop. Evidence is trusted local input only; production host remains all-deny. Nine Windows/pure fixture cases authored, not yet executed.
+- Add explicit System.Security.Cryptography.ProtectedData 10.0.7 (already resolved in previous test lock graph) to Core; controlled candidate lock refresh in CI, existing SDK pin and prior lock files preserved until review. No production activation or phase exit. Original 300-minute deadline elapsed; requested continuation only.

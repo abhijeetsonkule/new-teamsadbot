@@ -53,3 +53,6 @@
 
 ## 2026-12-13 — P1 typed audit snapshots and flag binding
 - Add immutable confirmation flag binding, typed pre/post status snapshots and verification classification, four fixture tests. Optional reset flags remain unsupported by fixture execution; no production writes. Run #9 completed; subsequent CI pending.
+
+## 2026-12-13 — P1 protected configuration foundation
+- Verify Run #10 (76 tests, zero warnings/errors). Add DPAPI LocalMachine + AES-256-GCM configuration envelope and fail-closed feature activation evaluator, nine tests. Candidate dependency refresh required. File ACL/schema/atomic persistence and live activation remain pending.

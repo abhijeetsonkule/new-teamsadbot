@@ -19,6 +19,8 @@ public sealed record BrowserRuntimePolicy(Guid TenantId,long Revision,IReadOnlyL
     BrowserResetApproval Approval,TargetPolicy TargetPolicy,Func<EngineerRecord,OperatorIdentity> ResolveOperator,
     int PasswordLength);
 
+public sealed record BrowserResetPreview(string Username,DateTimeOffset ExpiresUtc,bool AutoUnlockAllowed,bool ForceChangeAllowed);
+
 public enum BrowserResetResult { Denied, Blocked, Failed, Unverified, Unknown, VerifiedResponseSent, VerifiedDeliveryUnknown }
 
 // Response sink is supplied by trusted HTTP handler, never by submitted input.
@@ -39,6 +41,28 @@ public sealed class BrowserResetCoordinator(OperationLedger ledger,Func<BrowserR
     private static bool SameTarget(DirectoryAccount? a,OperationBinding b)=>a is not null&&a.ObjectId==b.TargetId&&
         string.Equals(a.Sid,b.TargetSid,StringComparison.OrdinalIgnoreCase)&&
         string.Equals(a.DcFqdn,b.DcFqdn,StringComparison.OrdinalIgnoreCase);
+
+    // Read-only GET preview. No claim, generated password or mutation.
+    public BrowserResetPreview? Preview(string id,BrowserIdentity identity)
+    {
+        try
+        {
+            long revision=current().Revision;
+            if(!Authorize(identity,revision,out var policy,out var actor)||actor is null)return null;
+            var owned=ledger.ReadBrowserReset(id,identity,revision,clock.GetUtcNow());
+            if(owned is null||owned.State!="AWAITING_CONFIRMATION"||owned.ExpiresUtc<=clock.GetUtcNow()||owned.Initial is null)return null;
+            using var session=open(id,owned.Binding);
+            var target=session.ReadById(owned.Binding.TargetId);
+            if(!SameTarget(target,owned.Binding)||target is null||
+                !TargetGuard.Allows(target,actor,policy.TargetPolicy,DirectoryAction.Reset,clock.GetUtcNow()))return null;
+            var observed=AuditStatusSnapshot.From(target,clock.GetUtcNow());
+            if((owned.Initial with{ObservedUtc=observed.ObservedUtc})!=observed||
+                session.ReadPolicy(target)?.AllowsLength(policy.PasswordLength)!=true)return null;
+            return new(target.SamAccountName,owned.ExpiresUtc,policy.Approval.AutoUnlockApproved&&policy.Approval.AtomicBatchProven,
+                policy.Approval.ForceChangeApproved&&policy.Approval.AtomicBatchProven);
+        }
+        catch{return null;}
+    }
 
     public async Task<BrowserResetResult> ExecuteAsync(string id,BrowserIdentity identity,bool antiforgeryValidated,
         bool autoUnlock,bool forceChange,Func<ReadOnlyMemory<char>,CancellationToken,Task> sendOnce,

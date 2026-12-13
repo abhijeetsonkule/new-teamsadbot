@@ -7,12 +7,12 @@ Specification: v2.1. Time-box limit: 300 minutes; no claim that 300 minutes were
 | P0 | PASS — development gate | Run #3: locked build, 11 tests, authenticated synthetic SDK HTTP fixture and single EXE smoke passed. Live Microsoft/SCM acceptance deferred to applicable later gates. |
 | P1 | PASS — development gate | Run #15: 110 tests, locked Windows compile and inactive EXE; core status/unlock/reset primitives and synthetic workflows pass. Native execution remains unregistered; actual AD lab acceptance and P3 secure handover pending. |
 | P2 | PASS — development gate | Run #19: 144 tests, signed synthetic SDK HTTP help/status/unlock/reset initiation and cards pass. Actual tenant/client acceptance pending. |
-| P3 | IN PROGRESS — 152 tests verified; guarded reset coordinator pending CI | Browser claim fixtures passed. Same-response coordinator, verification, buffer clearing and separate delivery result authored; OIDC/HTTP and live adapter wiring pending. |
+| P3 | IN PROGRESS — 160 tests verified; HTTPS browser endpoint candidate pending CI | Guarded coordinator verified; read-only preview, explicit cookie auth, antiforgery POST and masked single-response reveal authored; actual Entra OIDC registration and protected key ring pending. |
 | P4 | PENDING | No full wizard, SCM installation, ngrok or Teams ZIP. |
 | P5 | PENDING | P0 C# fixture/smoke tests pass; full integration and approved lab acceptance pending. |
 | P6 | BLOCKED — release incomplete | Inactive P0 EXE exists, but final platform and production release are not complete. |
 
-Current evidence: Run #20 passed 152 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p3-ci-run-20.md. No live AD or production approval.
+Current evidence: Run #21 passed 160 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p3-ci-run-21.md. No live AD or production approval.
 
 Remote: designated private repository on main. P0/P1/P2 development gates passed; P3 in progress. Historical local-only observations below are not current.
 
@@ -220,3 +220,8 @@ Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt.
 
 ### P3 guarded reset coordinator CI run #21
 - [Run 49116500238](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49116500238), source `c4078a299a0a8be1e312f2e3c07deb214cbfd807`; observed status `in_progress`, conclusion `pending`. Eight new fixture cases and locked rebuild await evidence. Run #20 is last verified successful build (152 tests). EXE artifact 16676384452; evidence artifact 16676572855; CI EXE SHA-256 B1BA8D0DB54AD119E04ACB618AFCD1B07C009059779B03F38F14EC136249D1A4. No live AD/Teams/OIDC, production disclosure, independent binary rehash or activation.
+
+## P3 continuation — secure browser endpoints and HTTPS fixture
+- Run #21 verified 160 tests, including guarded reset, verified callback, buffer clearing, uncertainty/revocation/no-repeat and audit failure. Locked Windows build and inactive EXE smoke.
+- Add read-only preview and isolated same-process GET/POST reset routes. Require fixed HTTPS host, explicit browser cookie scheme and exact tid/oid + ticket expiry, actual ASP.NET Core antiforgery validation, bounded form and allowlisted flags. Unauthenticated GET challenges separate OIDC scheme; no GET mutation. Masked one-response HTML with explicit show/copy, nonce CSP, no-store, no-referrer, no framing and 30-second/pagehide clearing. Password char copy cleared; runtime/browser copies cannot guarantee erasure. No persistent retrieval. One HTTPS loopback fixture authored, with self-signed certificate pinned by test client, real cookie and antiforgery and test-only login route. CI pending.
+- No production route registration. Actual Entra OIDC code+PKCE configuration, protected DPAPI key ring, trusted proxy forwarding, native adapter wiring, real client/provider G09 acceptance, sanitized Teams notification and no-secret logging verification remain pending. No actual AD/Teams/OIDC operations. Original deadline elapsed; requested continuation only.

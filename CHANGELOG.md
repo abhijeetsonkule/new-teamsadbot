@@ -86,3 +86,6 @@
 
 ## 2026-12-13 — P3 guarded reset coordinator
 - Verify Run #20 (152 tests); add synthetic browser reset coordinator and one-time response callback after durable verified outcome, transient password clearing, separate delivery audit, known export-error write denial and eight fixture cases. HTTP/OIDC/native wiring pending.
+
+## 2026-12-13 — P3 browser HTTP boundary
+- Verify Run #21 (160 tests). Add read-only preview, HTTPS host-bound cookie/antiforgery GET/POST candidate, masked one-response reveal, CSP/no-store and one HTTPS fixture. Real Entra OIDC registration and production host wiring remain pending.

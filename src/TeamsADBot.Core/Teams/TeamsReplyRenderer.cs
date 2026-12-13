@@ -51,7 +51,15 @@ public static class TeamsReplyRenderer
                 "EXECUTING" or "CONFIRMED"=>"Operation pending.",
                 _=>"Request unavailable."
             };
-            return new(state+" Request: "+id);
+            string handover=reply.HandoverStatus switch
+            {
+                "RESPONSE_SENT"=>" Browser response sent; human receipt not established.",
+                "FAILED"=>" Browser handover failed; contact support.",
+                "UNKNOWN" or "EXPIRED"=>" Browser delivery uncertain or expired. No password retrieval. Contact support.",
+                "PENDING"=>" Browser handover pending.",
+                _=>""
+            };
+            return new(state+handover+" Request: "+id);
         }
         if(reply.Status is not AccountStatus status)return new("Account unavailable.");
         string user=SafeName(reply.Username);
@@ -83,7 +91,7 @@ public static class TeamsReplyRenderer
             {
                 if(IsApprovedOrigin(approvedResetOrigin))
                 {
-                    body.Add(Text("Sign in as the initiating engineer, confirm and reveal once in the browser. Never send a password in Teams."));
+                    body.Add(Text("Sign in as the initiating engineer, confirm and reveal once in the browser. Never send a password in Teams. Use status <username> for a fresh account status if no Teams follow-up arrives."));
                     actions.Add(new{type="Action.OpenUrl",title="Open secure reset",url=new Uri(approvedResetOrigin!,"/reset/"+id).AbsoluteUri});
                 }
                 else body.Add(Text("Secure browser handover is unavailable. No password has been changed."));
@@ -96,7 +104,7 @@ public static class TeamsReplyRenderer
         return new(fallback,Card(body,actions));
     }
 
-    private static bool IsApprovedOrigin(Uri? uri)=>uri is {IsAbsoluteUri:true}&&
+    public static bool IsApprovedOrigin(Uri? uri)=>uri is {IsAbsoluteUri:true}&&
         uri.Scheme==Uri.UriSchemeHttps&&uri.HostNameType==UriHostNameType.Dns&&
         uri.UserInfo.Length==0&&uri.Query.Length==0&&uri.Fragment.Length==0&&uri.AbsolutePath=="/";
 }

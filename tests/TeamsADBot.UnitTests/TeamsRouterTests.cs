@@ -16,7 +16,7 @@ public sealed class TeamsRouterTests:IDisposable
     private static TeamsRuntimePolicy Policy=>new(Tenant,1,[new(Tenant,Actor,true,true,
         EngineerPermissions.Status|EngineerPermissions.Unlock|EngineerPermissions.Reset,1)],
         new("dc.example.invalid","S-1-5-21-1-2-3-1003",Guid.NewGuid(),new HashSet<string>(),new HashSet<Guid>(),null,true,true,true),
-        _=>new(true,true,"S-1-5-21-1-2-3-1002",false),true,true);
+        _=>new(true,true,"S-1-5-21-1-2-3-1002",false),true,true,new Uri("https://example.invalid/"));
     private sealed class FixedClock:TimeProvider{public override DateTimeOffset GetUtcNow()=>Now;}
     private sealed class Fixture:IDirectoryReader,IDirectoryMutationSession
     {
@@ -89,6 +89,19 @@ public sealed class TeamsRouterTests:IDisposable
         var f=Setup();var init=await f.Router.HandleAsync(Context("unlock"),"unlock fixture-user");
         f.Directory.Account=User with{BadPasswordCount=3};
         Assert.Equal("RECONFIRM_REQUIRED",f.Router.HandleSubmit(Context("confirm"),new(CardActionKind.ConfirmUnlock,init.Reference!)).Outcome);
+        Assert.Equal(0,f.Directory.Writes);
+    }
+    [Fact]
+    public async Task MissingOrUnsafeOriginBlocksResetBeforeDirectoryRead()
+    {
+        var p=Policy with{ApprovedResetOrigin=null};var f=Setup(()=>p);
+        Assert.Equal(TeamsReplyKind.Denied,(await f.Router.HandleAsync(Context("missing"),"reset fixture-user")).Kind);
+        p=p with{ApprovedResetOrigin=new Uri("http://example.invalid/")};
+        Assert.Equal(TeamsReplyKind.Denied,(await f.Router.HandleAsync(Context("unsafe"),"reset fixture-user")).Kind);
+        Assert.Equal(0,f.Directory.Reads);
+        p=Policy with{ResetInitiationEnabled=false};
+        Assert.Equal(TeamsReplyKind.Denied,(await f.Router.HandleAsync(Context("disabled"),"reset fixture-user")).Kind);
+        Assert.Equal(TeamsReplyKind.Status,(await f.Router.HandleAsync(Context("status"),"status fixture-user")).Kind);
         Assert.Equal(0,f.Directory.Writes);
     }
     public void Dispose(){if(System.IO.Directory.Exists(folder))System.IO.Directory.Delete(folder,true);}

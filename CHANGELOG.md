@@ -104,3 +104,6 @@
 
 ## 2026-12-13 — P3 locked OIDC dependencies and native adapter/recovery
 - Verify Run #26 (168 tests), import CI lock files and reinstate locked-only restore. Connect explicit browser-only native reset interface with expected-plan comparison; add restart expiry and pending handover reconciliation, four fixture cases. No live registration; CI pending.
+
+## 2026-12-13 — P3 Teams-to-browser handover integration
+- Verify Run #27 (172 tests); require approved reset origin in router, carry through SDK card, recheck authorization after lookup, render separate handover receipt on owned terminal response. Extend existing HTTPS fixture to start through signed SDK and verify scheme isolation, one-time reveal and sanitized Teams fallback; add one origin-gate case. CI pending.

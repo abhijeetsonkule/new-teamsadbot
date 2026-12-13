@@ -5,7 +5,7 @@ using System.Text.Json;
 
 namespace TeamsADBot.Core.Audit;
 
-public sealed record OwnedConfirmation(OperationBinding Binding,string State,DateTimeOffset ExpiresUtc,AuditStatusSnapshot? Initial);
+public sealed record OwnedConfirmation(OperationBinding Binding,string State,DateTimeOffset ExpiresUtc,AuditStatusSnapshot? Initial,string? HandoverStatus=null);
 
 public sealed partial class OperationLedger
 {
@@ -16,7 +16,7 @@ public sealed partial class OperationLedger
         if(id.Length!=32||!id.All(Uri.IsHexDigit)||tenant==Guid.Empty||actor==Guid.Empty||revision<1)return null;
         using var db=Open();using var tx=db.BeginTransaction();
         using var cmd=Command(db,tx,"""
-SELECT target_guid,target_sid,dc_fqdn,action_type,state,expires_utc,requested_flags_json,pre_status_json
+SELECT target_guid,target_sid,dc_fqdn,action_type,state,expires_utc,requested_flags_json,pre_status_json,handover_status
 FROM operations WHERE operation_id=$id AND actor_tenant_id=$tenant AND actor_oid=$actor
 AND conversation_key=$conversation AND config_revision=$revision AND action_type IN ('UNLOCK','RESET_PASSWORD');
 """,("$id",id),("$tenant",tenant.ToString("D")),("$actor",actor.ToString("D")),("$conversation",conversation),("$revision",revision));
@@ -33,7 +33,7 @@ AND conversation_key=$conversation AND config_revision=$revision AND action_type
             r.GetString(3)=="UNLOCK"?MutationKind.Unlock:MutationKind.ResetPassword,unlock,force);
         Validate(binding);
         return new(binding,r.GetString(4),DateTimeOffset.Parse(r.GetString(5),CultureInfo.InvariantCulture),
-            r.IsDBNull(7)?null:JsonSerializer.Deserialize<AuditStatusSnapshot>(r.GetString(7)));
+            r.IsDBNull(7)?null:JsonSerializer.Deserialize<AuditStatusSnapshot>(r.GetString(7)),r.IsDBNull(8)?null:r.GetString(8));
     }
 
     // Durable receipt for a non-mutating command. Do not retain raw command text.

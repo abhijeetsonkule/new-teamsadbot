@@ -33,8 +33,9 @@ internal sealed class TeamsRoutingAgent : AgentApplication
                 ?new(TeamsReplyKind.Invalid):router.HandleSubmit(trusted,submit,ct);
         }
         else reply=await router.HandleAsync(trusted,a.Text,a.Attachments?.Count>0,ct);
-        // P3 must provide a verified configured origin. Never trust activity URL.
-        var rendered=TeamsReplyRenderer.Render(reply);
+        // Only the router's protected runtime policy can supply a reset origin.
+        // Never use activity URL, submitted data, Host or forwarded headers.
+        var rendered=TeamsReplyRenderer.Render(reply,reply.ResetOrigin);
         if(rendered.Card is JsonElement card)
         {
             var message=new Activity{Type=ActivityTypes.Message,Text=rendered.Text,

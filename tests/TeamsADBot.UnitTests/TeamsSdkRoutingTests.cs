@@ -58,7 +58,7 @@ public sealed class TeamsSdkRoutingTests
             var directory=new Fixture();
             var policy=new TeamsRuntimePolicy(tenant,1,[new(tenant,actor,true,true,EngineerPermissions.Status|EngineerPermissions.Unlock|EngineerPermissions.Reset,1)],
                 new("dc.example.invalid","S-1-5-21-1-2-3-1003",Guid.NewGuid(),new HashSet<string>(),new HashSet<Guid>(),null,true,true,true),
-                _=>new(true,true,"S-1-5-21-1-2-3-1002",false),true,true);
+                _=>new(true,true,"S-1-5-21-1-2-3-1002",false),true,true,new Uri("https://example.invalid/"));
             var router=new TeamsCommandRouter(ledger,directory,directory,()=>policy,TimeProvider.System);
             var builder=WebApplication.CreateBuilder(new WebApplicationOptions{Args=[],EnvironmentName=Environments.Production});
             builder.Logging.ClearProviders();builder.WebHost.ConfigureKestrel(o=>o.Listen(IPAddress.Loopback,0));
@@ -108,6 +108,7 @@ public sealed class TeamsSdkRoutingTests
                 Assert.Equal(1,directory.Writes);
                 string reset=await Send("reset","reset fixture-user",tenant,actor);
                 Assert.Contains("Secure password reset",reset);Assert.DoesNotContain("confirm_reset",reset);
+                Assert.Contains("https://example.invalid/reset/",reset);
                 Assert.Equal(1,directory.Writes);
             }
             finally{await app.StopAsync(CancellationToken.None);}

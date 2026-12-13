@@ -7,12 +7,12 @@ Specification: v2.1. Time-box limit: 300 minutes; no claim that 300 minutes were
 | P0 | PASS — development gate | Run #3: locked build, 11 tests, authenticated synthetic SDK HTTP fixture and single EXE smoke passed. Live Microsoft/SCM acceptance deferred to applicable later gates. |
 | P1 | PASS — development gate | Run #15: 110 tests, locked Windows compile and inactive EXE; core status/unlock/reset primitives and synthetic workflows pass. Native execution remains unregistered; actual AD lab acceptance and P3 secure handover pending. |
 | P2 | PASS — development gate | Run #19: 144 tests, signed synthetic SDK HTTP help/status/unlock/reset initiation and cards pass. Actual tenant/client acceptance pending. |
-| P3 | IN PROGRESS — 168 tests verified; locked native adapter/recovery candidate | OIDC security remediation passed. Actual CI-generated locks imported; explicit browser-only native interface and restart recovery authored, CI pending. |
+| P3 | IN PROGRESS — 172 tests verified; joined Teams/browser fixture pending CI | Locked native interface/recovery passed. Approved origin gate and signed SDK-to-HTTPS handover with sanitized Teams status authored; integration validation pending. |
 | P4 | PENDING | No full wizard, SCM installation, ngrok or Teams ZIP. |
 | P5 | PENDING | P0 C# fixture/smoke tests pass; full integration and approved lab acceptance pending. |
 | P6 | BLOCKED — release incomplete | Inactive P0 EXE exists, but final platform and production release are not complete. |
 
-Current evidence: Run #26 passed 168 tests, zero warnings/errors, patched cryptography 10.0.16 resolved in both graphs, inactive EXE smoke. See evidence/p3-ci-run-26.md. No live AD or production approval.
+Current evidence: Run #27 passed 172 tests, zero warnings/errors, committed locks and inactive EXE smoke. See evidence/p3-ci-run-27.md. No live AD or production approval.
 
 Remote: designated private repository on main. P0/P1/P2 development gates passed; P3 in progress. Historical local-only observations below are not current.
 
@@ -268,3 +268,8 @@ Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt.
 
 ### P3 locked native adapter/recovery CI run #27
 - [Run 49122656072](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49122656072), source `155978e5836dcc5344376e8657fb685c231a4a88`; observed status `in_progress`, conclusion `pending`. Four new recovery cases, native interface compilation and committed-lock rebuild await verification. Reviewed graph: OIDC and Bcl.Cryptography 10.0.16; IdentityModel family 8.15.0 -> 8.19.2; Core versions unchanged. Run #26 remains last verified successful build (168 tests), EXE artifact 16678609638; evidence 16678603856; CI EXE SHA-256 36CE09CC7EA7DF6A5F6214F92E20E2D1C65A83AEB032A8B1C5EA7B35FA2D70C3. Bundled runtime patch, independent rehash and G09 approval remain pending; no live AD/Teams/OIDC or production activation.
+
+## P3 continuation — approved reset link and joined Teams/browser fixture
+- Run #27 verified 172 tests, committed-lock restore and cryptography pin, zero warnings/errors, inactive EXE smoke. Native browser interface compiled; four restart recovery fixtures passed. No native AD lab execution.
+- Require enabled reset plus valid protected runtime HTTPS origin before Teams lookup/intent; revalidate current actor, revision and origin after directory read. Actual SDK renderer uses only router-supplied configured origin, never activity URL. Keep status/unlock independent. Add allowlisted handover status to owned operation outcome on terminal card submission. Include supported fresh status command fallback (SOT §15 allows when proactive delivery unavailable); no external proactive connector registration.
+- Extend existing HTTPS fixture to originate reset through signed real SDK channel adapter, same ledger/actor, parse opaque card link, deny channel bearer alone on browser and cookie alone on channel, exercise real antiforgery POST, same-response reveal, replay denial, then sanitized terminal card response and status. Test-only sign-in remains isolated; one additional origin gate test authored; expanded integration case pending. No real OIDC callback, browser client, ngrok, native LDAP or Teams service access. No live route registration. P3 exit remains pending until CI verified and review; original deadline elapsed.

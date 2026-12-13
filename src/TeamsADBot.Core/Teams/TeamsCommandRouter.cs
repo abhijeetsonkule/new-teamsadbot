@@ -6,13 +6,13 @@ namespace TeamsADBot.Core.Teams;
 public enum TeamsReplyKind { Denied, Invalid, Busy, Help, Status, UnlockConfirmation, ResetInitiated, Outcome }
 public sealed record TeamsReply(TeamsReplyKind Kind,string? Reference=null,string? Username=null,
     AccountStatus? Status=null,string? Outcome=null,DateTimeOffset? ObservedUtc=null,DateTimeOffset? ExpiresUtc=null,
-    EngineerPermissions Permissions=EngineerPermissions.None);
+    EngineerPermissions Permissions=EngineerPermissions.None,Uri? ResetOrigin=null,string? HandoverStatus=null);
 
 // Fixture-stage router. Only trusted local inventory, mapping, policy and
 // synthetic directory sessions are supplied. No production host registration.
 public sealed record TeamsRuntimePolicy(Guid TenantId,long Revision,IReadOnlyList<EngineerRecord> Engineers,
     TargetPolicy TargetPolicy,Func<EngineerRecord,OperatorIdentity> ResolveOperator,
-    bool StatusEnabled,bool ResetInitiationEnabled);
+    bool StatusEnabled,bool ResetInitiationEnabled,Uri? ApprovedResetOrigin=null);
 
 public sealed class TeamsCommandRouter(OperationLedger ledger,IDirectoryReader reader,
     IDirectoryMutationSession session,Func<TeamsRuntimePolicy> current,TimeProvider clock)
@@ -51,9 +51,16 @@ public sealed class TeamsCommandRouter(OperationLedger ledger,IDirectoryReader r
                 ledger.FinishTeamsRead(id,allowed,clock.GetUtcNow(),allowed?AuditStatusSnapshot.From(a!,clock.GetUtcNow()):null);
                 return allowed?new(TeamsReplyKind.Status,id,a!.SamAccountName,AccountStatus.From(a,clock.GetUtcNow()),ObservedUtc:clock.GetUtcNow()):Denied();
             }
-            if(command.Kind==CommandKind.Reset&&!p.ResetInitiationEnabled)return Denied();
+            if(command.Kind==CommandKind.Reset&&(!p.ResetInitiationEnabled||!TeamsReplyRenderer.IsApprovedOrigin(p.ApprovedResetOrigin)))return Denied();
             var target=await reader.FindExactAsync(command.Target!,ct).ConfigureAwait(false);
             if(target is null||!TargetGuard.Allows(target,p.ResolveOperator(engineer),p.TargetPolicy,DirectoryKind(command.Kind),clock.GetUtcNow()))return Denied();
+            if(command.Kind==CommandKind.Reset)
+            {
+                var latest=current();var verified=EngineerAuthorization.Resolve(context,latest.TenantId,latest.Engineers,latest.Revision);
+                if(latest.Revision!=p.Revision||!latest.ResetInitiationEnabled||latest.ApprovedResetOrigin!=p.ApprovedResetOrigin||
+                    !EngineerAuthorization.Allows(verified,CommandKind.Reset)||verified is null||
+                    !TargetGuard.Allows(target,latest.ResolveOperator(verified),latest.TargetPolicy,DirectoryAction.Reset,clock.GetUtcNow()))return Denied();
+            }
             // No mutation during initiation. Flags stay default until browser workflow.
             var binding=new OperationBinding(context.TenantId,context.ActorOid,context.ConversationId,target.ObjectId,target.Sid,target.DcFqdn,
                 p.Revision,command.Kind==CommandKind.Unlock?MutationKind.Unlock:MutationKind.ResetPassword);
@@ -61,10 +68,10 @@ public sealed class TeamsCommandRouter(OperationLedger ledger,IDirectoryReader r
             if(op is null)return Busy();
             var owned=ledger.ReadOwnedConfirmation(op,context.TenantId,context.ActorOid,context.ConversationId,p.Revision);
             if(owned is null)return Denied();
-            if(owned.State!="AWAITING_CONFIRMATION")return new(TeamsReplyKind.Outcome,op,Outcome:owned.State);
+            if(owned.State!="AWAITING_CONFIRMATION")return new(TeamsReplyKind.Outcome,op,Outcome:owned.State,HandoverStatus:owned.HandoverStatus);
             if(owned.ExpiresUtc<=clock.GetUtcNow())return new(TeamsReplyKind.Outcome,op,Outcome:"EXPIRED");
             return new(command.Kind==CommandKind.Unlock?TeamsReplyKind.UnlockConfirmation:TeamsReplyKind.ResetInitiated,
-                op,target.SamAccountName,AccountStatus.From(target,clock.GetUtcNow()),ObservedUtc:clock.GetUtcNow(),ExpiresUtc:owned.ExpiresUtc);
+                op,target.SamAccountName,AccountStatus.From(target,clock.GetUtcNow()),ObservedUtc:clock.GetUtcNow(),ExpiresUtc:owned.ExpiresUtc,ResetOrigin:command.Kind==CommandKind.Reset?p.ApprovedResetOrigin:null);
         }
         catch(OperationCanceledException){return Busy();}
         catch{return Busy();} // never expose exception text, input, LDAP or secret details

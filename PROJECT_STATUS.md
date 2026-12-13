@@ -7,12 +7,12 @@ Specification: v2.1. Time-box limit: 300 minutes; no claim that 300 minutes were
 | P0 | PASS — development gate | Run #3: locked build, 11 tests, authenticated synthetic SDK HTTP fixture and single EXE smoke passed. Live Microsoft/SCM acceptance deferred to applicable later gates. |
 | P1 | PASS — development gate | Run #15: 110 tests, locked Windows compile and inactive EXE; core status/unlock/reset primitives and synthetic workflows pass. Native execution remains unregistered; actual AD lab acceptance and P3 secure handover pending. |
 | P2 | PASS — development gate | Run #19: 144 tests, signed synthetic SDK HTTP help/status/unlock/reset initiation and cards pass. Actual tenant/client acceptance pending. |
-| P3 | IN PROGRESS — Run #25 blocked by NuGet security audit | 161 tests verified in Run #24. OIDC restore exposed high-severity Microsoft.Bcl.Cryptography 10.0.2 advisory; explicit patched 10.0.16 candidate committed, CI pending. |
+| P3 | IN PROGRESS — 168 tests verified; locked native adapter/recovery candidate | OIDC security remediation passed. Actual CI-generated locks imported; explicit browser-only native interface and restart recovery authored, CI pending. |
 | P4 | PENDING | No full wizard, SCM installation, ngrok or Teams ZIP. |
 | P5 | PENDING | P0 C# fixture/smoke tests pass; full integration and approved lab acceptance pending. |
 | P6 | BLOCKED — release incomplete | Inactive P0 EXE exists, but final platform and production release are not complete. |
 
-Current evidence: Run #24 passed 161 tests, zero warnings/errors, locked restore and inactive EXE smoke. Run #25 failed NuGet restore with NU1903 (GHSA-jhxf-6qff-p2jg). See evidence/p3-ci-run-25.md. No live AD or production approval.
+Current evidence: Run #26 passed 168 tests, zero warnings/errors, patched cryptography 10.0.16 resolved in both graphs, inactive EXE smoke. See evidence/p3-ci-run-26.md. No live AD or production approval.
 
 Remote: designated private repository on main. P0/P1/P2 development gates passed; P3 in progress. Historical local-only observations below are not current.
 
@@ -260,3 +260,8 @@ Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt.
 
 ### P3 OIDC advisory remediation CI run #26
 - [Run 49120844704](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49120844704), source `3ac72b1e1fe8244ce025a3c3a4321c5e4fe8ec4a`; observed status `in_progress`, conclusion `pending`. Patched cryptography resolution, OIDC tests and complete build await verification. Run #24 remains last verified successful locked build (161 tests), EXE artifact 16677693997. Review actual lock candidates, runtime security patch and locked-only rebuild before P3 exit; no production activation.
+
+## P3 continuation — locked dependencies and native browser adapter/recovery
+- Run #26 verified 168 tests; Microsoft.Bcl.Cryptography 10.0.16 resolved in App and tests, prior NU1903 no longer reported, OIDC options/identity tests passed. Reviewed actual four emitted JSON lock candidates including exact SDK 10.0.404, direct OIDC and cryptography 10.0.16 and package content hashes. Commit exact emitted files; remove one-time force-evaluate from workflow, keep resolved pin check and locked-only restore. Full runtime patch and broader vulnerability review remain release blockers.
+- Connect NativeMutationSession to explicit IBrowserResetSession interface; require freshly derived native reset modification plan to equal coordinator expected plan before any dispatch. Generic Teams reset still rejects. Evidence callback includes current cancellation. No host/native factory registration or real LDAP call. Native adapter compile is pending, not an actual lab test.
+- Under exclusive startup recovery, expire all stale awaiting/confirmed intents, preserve known AD results, mark interrupted execution unknown and pending handover expired/unknown with durable audit. Four new recovery cases authored; CI pending. Actual service startup integration, sanitized Teams outcome follow-up, approved link configuration, real OIDC callback/tenant acceptance, protected key ring and provider G09 remain pending. P3 exit not claimed, P4 not started. Original deadline elapsed; requested continuation only.

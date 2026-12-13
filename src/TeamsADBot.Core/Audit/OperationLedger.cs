@@ -378,6 +378,29 @@ WHERE operation_id=$id AND state='EXECUTING';
             if (cmd.ExecuteNonQuery() != 1) throw new InvalidOperationException("AUDIT_RECOVERY_CONFLICT");
             Append(db,tx,id,"RECONCILIATION","OUTCOME_UNKNOWN",now);
         }
+        // Pending confirmations from a previous service process are not resumed,
+        // even when their original TTL has not elapsed.
+        var stale=new List<string>();
+        using(var select=Command(db,tx,"SELECT operation_id FROM operations WHERE state IN ('AWAITING_CONFIRMATION','CONFIRMED');"))
+        using(var reader=select.ExecuteReader())while(reader.Read())stale.Add(reader.GetString(0));
+        foreach(var id in stale)
+        {
+            using var cmd=Command(db,tx,"UPDATE operations SET state='EXPIRED',updated_utc=$now,completed_utc=$now WHERE operation_id=$id AND state IN ('AWAITING_CONFIRMATION','CONFIRMED');",("$now",Utc(now)),("$id",id));
+            if(cmd.ExecuteNonQuery()!=1)throw new InvalidOperationException("AUDIT_RECOVERY_CONFLICT");
+            Append(db,tx,id,"CONFIRMATION_EXPIRED_ON_RESTART","EXPIRED",now);
+        }
+        // A crash may happen after verified AD success but before the response
+        // receipt. No password survives, and no later reveal is possible.
+        var pending=new List<(string Id,string State)>();
+        using(var select=Command(db,tx,"SELECT operation_id,state FROM operations WHERE action_type='RESET_PASSWORD' AND handover_status='PENDING';"))
+        using(var reader=select.ExecuteReader())while(reader.Read())pending.Add((reader.GetString(0),reader.GetString(1)));
+        foreach(var item in pending)
+        {
+            string disposition=item.State=="EXPIRED"?"EXPIRED":"UNKNOWN";
+            using var cmd=Command(db,tx,"UPDATE operations SET handover_status=$handover,updated_utc=$now WHERE operation_id=$id AND handover_status='PENDING';",("$handover",disposition),("$now",Utc(now)),("$id",item.Id));
+            if(cmd.ExecuteNonQuery()!=1)throw new InvalidOperationException("AUDIT_RECOVERY_CONFLICT");
+            Append(db,tx,item.Id,"HANDOVER_RECOVERY",disposition,now);
+        }
         tx.Commit();
         return ids.Count;
     }

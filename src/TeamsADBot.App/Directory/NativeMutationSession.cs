@@ -4,13 +4,14 @@ using System.Runtime.InteropServices;
 using System.Text;
 using TeamsADBot.Core.Audit;
 using TeamsADBot.Core.Directory;
+using TeamsADBot.Core.Handover;
 
 namespace TeamsADBot.App.Directory;
 
 // Isolated, internal candidate. No registration in the inactive host. Future
 // wiring must supply authenticated current authorization and protected approval
 // state; the fixture coordinator must not be used as a browser handover.
-internal sealed class NativeMutationSession : IDirectoryMutationSession, IDisposable
+internal sealed class NativeMutationSession : IDirectoryMutationSession, IBrowserResetSession
 {
     private readonly ApprovedReadScope scope;
     private readonly NativeDirectoryReader reader;
@@ -75,21 +76,25 @@ internal sealed class NativeMutationSession : IDirectoryMutationSession, IDispos
         return DispatchResult.Rejected;
     }
 
-    // P1 native reset primitive. The generic fixture interface still rejects
-    // reset. This separate internal path is NOT registered or callable from
-    // HTTP/Teams. P3 must provide a verified same-actor handover and durable
-    // outcome orchestration before using it.
-    internal DispatchResult ResetForApprovedHandover(DirectoryAccount expected,
-        ReadOnlySpan<char> password,Func<ResetDispatchEvidence> currentEvidence,
-        out ResetModificationPlan? plan)
+    // Explicit browser-only interface; the generic Teams reset remains denied.
+    // The coordinator owns confirmation, outcome and one-time response. Require
+    // its expected modification plan to match a fresh native policy read before
+    // dispatch. No native factory is registered in the inactive release host.
+    EffectivePasswordPolicy? IBrowserResetSession.ReadPolicy(DirectoryAccount target)=>ReadPolicy(target);
+    DispatchResult IBrowserResetSession.Reset(DirectoryAccount target,ReadOnlySpan<char> password,
+        ResetModificationPlan plan,Func<ResetDispatchEvidence> currentEvidence)=>
+        ResetForApprovedHandover(target,password,plan,currentEvidence);
+
+    // No caller outside the browser interface can use this method.
+    private DispatchResult ResetForApprovedHandover(DirectoryAccount expected,
+        ReadOnlySpan<char> password,ResetModificationPlan expectedPlan,Func<ResetDispatchEvidence> currentEvidence)
     {
-        plan=null;
         var fresh=Revalidate(expected,MutationKind.ResetPassword);
         if(fresh is null)return DispatchResult.Rejected;
         var evidence=currentEvidence();
         var policy=ReadPolicy(fresh);
-        plan=ResetModificationPlan.Create(operationId,binding,fresh,evidence,policy,password.Length,clock.GetUtcNow());
-        if(plan is null)return DispatchResult.Rejected;
+        var plan=ResetModificationPlan.Create(operationId,binding,fresh,evidence,policy,password.Length,clock.GetUtcNow());
+        if(plan is null||plan!=expectedPlan)return DispatchResult.Rejected;
         byte[] encoded=EncodeResetValue(password);
         try
         {

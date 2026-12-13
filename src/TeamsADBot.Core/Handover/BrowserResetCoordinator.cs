@@ -84,7 +84,7 @@ public sealed class BrowserResetCoordinator(OperationLedger ledger,Func<BrowserR
             var b=binding;
             ResetDispatchEvidence Evidence()
             {
-                bool approved=Authorize(identity,revision,out var p,out _);
+                bool approved=Authorize(identity,revision,out var p,out _)&&!cancellationToken.IsCancellationRequested;
                 return new(id,b.TenantId,b.ActorId,revision,true,approved&&p.Approval.ProviderApproved,
                     approved&&p.Approval.DelegationApproved,p.Approval.AutoUnlockApproved,
                     p.Approval.ForceChangeApproved,p.Approval.AtomicBatchProven);

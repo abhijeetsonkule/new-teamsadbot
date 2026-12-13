@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2, review before use
         with:
           persist-credentials: false
-      - name: Restore, compile, test and publish (P3 OIDC cryptography advisory remediation)
+      - name: Restore, compile, test and publish (P3 native browser adapter and startup recovery, locked dependencies)
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -24,8 +24,6 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'SDK unavailable' }
           Start-Transcript -Path artifacts/build-transcript.txt
           try {
-            dotnet restore TeamsADBot.sln --force-evaluate -p:RestoreLockedMode=false
-            if ($LASTEXITCODE -ne 0) { throw 'OIDC lock candidate restore failed' }
             foreach ($lock in @('src/TeamsADBot.App/packages.lock.json','tests/TeamsADBot.UnitTests/packages.lock.json')) {
               $graph = Get-Content -Raw $lock | ConvertFrom-Json -AsHashtable
               $found = $false

@@ -95,5 +95,36 @@ public sealed class BrowserResetBindingTests:IDisposable
         Assert.False(f.Ledger.RecordHandover(f.Id,b,HandoverDisposition.Failed,Now));
         Assert.Equal(state,Read("SELECT state FROM operations"));
     }
+    [Fact]
+    public void RestartExpiresClaimedBrowserConfirmationWithoutDispatch()
+    {
+        var f=Setup();var b=Assert.IsType<OperationBinding>(f.Ledger.ClaimBrowserReset(f.Id,f.Binding,Identity,Approval,true,false,false,Now));
+        Assert.Equal(0,f.Ledger.RecoverInterrupted(Now.AddSeconds(1)));
+        Assert.Equal("EXPIRED",Read("SELECT state FROM operations"));
+        Assert.Equal("EXPIRED",Read("SELECT handover_status FROM operations"));
+        Assert.False(f.Ledger.BeginExecution(f.Id,b,Now.AddSeconds(2)));
+    }
+    [Theory]
+    [InlineData(false,"OUTCOME_UNKNOWN")]
+    [InlineData(true,"SUCCESS_VERIFIED")]
+    public void RestartMarksPendingHandoverUnknownWithoutChangingKnownAdOutcome(bool complete,string state)
+    {
+        var f=Setup();var b=Assert.IsType<OperationBinding>(f.Ledger.ClaimBrowserReset(f.Id,f.Binding,Identity,Approval,true,false,false,Now));
+        Assert.True(f.Ledger.BeginExecution(f.Id,b,Now));
+        if(complete)Assert.True(f.Ledger.Complete(f.Id,MutationOutcome.SuccessVerified,Now));
+        Assert.Equal(complete?0:1,f.Ledger.RecoverInterrupted(Now.AddSeconds(1)));
+        Assert.Equal(state,Read("SELECT state FROM operations"));
+        Assert.Equal("UNKNOWN",Read("SELECT handover_status FROM operations"));
+        Assert.False(f.Ledger.RecordHandover(f.Id,b,HandoverDisposition.ResponseSent,Now.AddSeconds(2)));
+        Assert.Equal(0,f.Ledger.RecoverInterrupted(Now.AddSeconds(3)));
+    }
+    [Fact]
+    public void RestartExpiresUnclaimedIntent()
+    {
+        var f=Setup();
+        Assert.Equal(0,f.Ledger.RecoverInterrupted(Now.AddSeconds(1)));
+        Assert.Equal("EXPIRED",Read("SELECT state FROM operations"));
+        Assert.Null(f.Ledger.ClaimBrowserReset(f.Id,f.Binding,Identity,Approval,true,false,false,Now.AddSeconds(2)));
+    }
     public void Dispose(){if(System.IO.Directory.Exists(folder))System.IO.Directory.Delete(folder,true);}
 }

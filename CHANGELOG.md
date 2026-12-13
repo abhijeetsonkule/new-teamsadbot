@@ -101,3 +101,6 @@
 
 ## 2026-12-13 — P3 OIDC dependency security remediation
 - Run #25 blocked by NU1903 for Microsoft.Bcl.Cryptography 10.0.2 in App and tests. Pin official patched 10.0.16 directly in both projects; verify candidate graph resolves that version. Keep NuGet vulnerability audit and warnings-as-errors. Restore/build/test pending; Run #24 remains last verified artifact (161 tests).
+
+## 2026-12-13 — P3 locked OIDC dependencies and native adapter/recovery
+- Verify Run #26 (168 tests), import CI lock files and reinstate locked-only restore. Connect explicit browser-only native reset interface with expected-plan comparison; add restart expiry and pending handover reconciliation, four fixture cases. No live registration; CI pending.

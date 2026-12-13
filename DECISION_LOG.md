@@ -109,3 +109,5 @@
 - P4: non-elevated overview client only, exact local pipe access, bounded I/O and freshness window, server PID plus exact ACL and independent installed-SCM proof required. Existing SCM ACL restricts ordinary users; no unapproved widening. Actual proof provider, role policy, integration and lab acceptance pending.
 
 - P4: installed-service proof requires current SCM process identity, protected canonical on-disk artifact, pinned live process and dedicated non-admin token with service SID. Existing ordinary-user SCM/file rights block native proof until approved mechanism; no ACL widening. Hash is not memory attestation. Native acceptance and approved role/installation state pending.
+
+- P4 role integration review: preserve separate explicit local SID mapping and Teams engineer authorization, audited role changes, current-role recheck and role/elevation separation. No ordinary-user config access or service-writable RBAC storage. Existing schema/layout unchanged pending review of protected role storage and independent server proof. See evidence/p4-local-manager-integration-review.md.

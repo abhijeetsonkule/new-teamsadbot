@@ -26,3 +26,5 @@ Priority after corrective CI: authenticated local manager/control and install tr
 Latest observed #49: job 151268640397, setup/checkout succeeded, restore/build/test/publish still in progress; no new verified EXE. #47 remains last verified successful build: 317 tests. Original five-hour deadline elapsed; continuation does not reset it.
 
 Update: run #49 subsequently passed 325 tests; see p4-ci-run-49.md. Protected CSV delivery candidate added after this review; fixed-path deployment acceptance remains pending.
+
+Update: run #53 verified 364 tests; local IPC protocol/client/ACL policy candidates have compiled and synthetic tests passed. #54 installed-service identity proof pending. Local manager integration, approved role store, effective proof rights and actual native connectivity remain incomplete; see p4-local-manager-integration-review.md.

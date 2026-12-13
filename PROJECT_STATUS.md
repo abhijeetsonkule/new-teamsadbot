@@ -8,11 +8,11 @@ Specification: v2.1. Time-box limit: 300 minutes; no claim that 300 minutes were
 | P1 | PASS — development gate | Run #15: 110 tests, locked Windows compile and inactive EXE; core status/unlock/reset primitives and synthetic workflows pass. Native execution remains unregistered; actual AD lab acceptance and P3 secure handover pending. |
 | P2 | PASS — development gate | Run #19: 144 tests, signed synthetic SDK HTTP help/status/unlock/reset initiation and cards pass. Actual tenant/client acceptance pending. |
 | P3 | PASS — development gate | Run #29: 174 tests; joined signed SDK/HTTPS synthetic reset, one-time reveal, sanitized handover result, scheme isolation and replay denial passed. Real OIDC, AD and G09 pending. |
-| P4 | IN PROGRESS — 193 tests verified; ngrok acquisition/launch policy candidate | Domain/DC compilation and pure validation passed. Approved vendor ZIP/hash verification, safe staging, fixed tunnel configuration and launch prerequisites authored; actual acquisition/supervisor/SCM pending. |
+| P4 | IN PROGRESS — Run #32 compilation failure; corrective CI pending | 193 tests last verified. Qualify System.IO.Directory.Exists in ngrok acquisition and add two staging regression tests; actual acquisition/supervision/SCM remain pending. |
 | P5 | PENDING | P0 C# fixture/smoke tests pass; full integration and approved lab acceptance pending. |
 | P6 | BLOCKED — release incomplete | Inactive P0 EXE exists, but final platform and production release are not complete. |
 
-Current evidence: Run #31 passed 193 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p4-ci-run-31.md. No live AD or production approval.
+Current evidence: Run #32 failed compile with CS0234 (Directory.Exists namespace collision). Run #31 remains last successful locked build (193 tests). See evidence/p4-ci-run-32.md. No live AD or production approval.
 
 Remote: designated private repository on main. P0/P1/P2 development gates passed; P3 in progress. Historical local-only observations below are not current.
 
@@ -309,3 +309,8 @@ Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt.
 
 ### P4 ngrok acquisition/launch policy CI run #32
 - [Run 49163505569](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49163505569), source `f6a280cb2f98ba8ef3fd8d4145d3fbb2f019a822`; observed status `in_progress`, conclusion `pending`. New archive/config/launch policy cases await compilation and tests. Run #31 remains last successful locked build (193 tests); EXE artifact 16697255123, evidence 16696582067; CI EXE SHA-256 0602FB76F385CCFD05D3038A62392E9BB4C737D7A6C8E24026E7471FFBCECE8D. Actual vendor pin, config check, process supervision, protected installer path and provider approval pending. No acquisition, live tunnel, AD mutation or activation.
+
+## P4 corrective checkpoint — ngrok acquisition compile recovery
+- Run #32 `49163505569`, job `151237630261`, source `f6a280cb2f98ba8ef3fd8d4145d3fbb2f019a822`, completed 2026-12-13T21:04:16Z with failure. AgentAcquisition.cs line 87 CS0234: Exists resolved against TeamsADBot.Core.Directory namespace. Zero warnings, one error. Test execution, lock emission, EXE smoke and publish skipped; evidence upload succeeded.
+- Qualify System.IO.Directory.Exists. Preserve archive/hash/path policy and all original fifteen tests. Add two staging regressions using synthetic local temp files and fixture path verifier: exact byte/hash verification, no overwrite, tamper detection and denied path leaves no files. Synthetic verifier is not real NTFS ACL proof; no actual vendor binary or process executed. Corrected locked build and all tests pending. No dependency or vulnerability audit change.
+- Reopened plan P4 and SOT §18. Actual vendor approval, signature/version/config-check, owned process supervisor, wizard acquisition wiring, service/ACL provisioning remain pending. P4 exit not met; P5 not started. No tunnel launch, live AD, production activation or deadline reset; SOT unchanged.

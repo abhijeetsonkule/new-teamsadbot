@@ -84,7 +84,7 @@ public static class AgentAcquisition
     {
         var binary=VerifyArchive(release,archive);
         if(!Path.IsPathFullyQualified(approvedFolder)||approvedFolder.StartsWith(@"\\",StringComparison.Ordinal)||
-            !Directory.Exists(approvedFolder)||!paths.IsApproved(approvedFolder,true))
+            !System.IO.Directory.Exists(approvedFolder)||!paths.IsApproved(approvedFolder,true))
             throw new InvalidOperationException("AGENT_PATH_NOT_APPROVED");
         for(DirectoryInfo? d=new(approvedFolder);d is not null;d=d.Parent)
             if((d.Attributes&FileAttributes.ReparsePoint)!=0)throw new InvalidOperationException("AGENT_PATH_NOT_APPROVED");

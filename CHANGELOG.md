@@ -119,3 +119,6 @@
 
 ## 2026-12-13 — P4 ngrok acquisition and launch policy
 - Verify Run #31 (193 tests); add approved vendor ZIP/download/hash and protected staging candidate, fixed loopback/inspection-off config, separate launch prerequisites and bounded retry delay. Fifteen synthetic cases, CI pending. No actual agent acquisition, service or tunnel started.
+
+## 2026-12-13 — P4 ngrok acquisition compile correction
+- Run #32 failed CS0234 for Directory.Exists in AgentAcquisition.cs. Qualify System.IO.Directory.Exists and add two synthetic staging regression tests. Existing security checks and locked dependencies unchanged; corrective CI pending, Run #31 remains last verified artifact.

@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using System.Security.Cryptography;
 using TeamsADBot.Core.Tunnel;
+using TeamsADBot.Core.Configuration;
 using Xunit;
 
 namespace TeamsADBot.UnitTests;
@@ -65,6 +66,42 @@ public sealed class TunnelCandidateTests
         Assert.False(launch.UseShellExecute);Assert.Equal("fixture-only",launch.Environment["NGROK_AUTHTOKEN"]);
         Assert.DoesNotContain("fixture-only",launch.ArgumentList);
         Assert.Equal(new[]{"start","teams","--config",config},launch.ArgumentList.ToArray());
+    }
+    private sealed class FixturePaths(bool approved):IProtectedPathVerifier
+    {
+        public bool IsApproved(string path,bool directory)=>approved;
+    }
+    [Fact]
+    public void StageVerifiedBinaryAndRefuseOverwrite()
+    {
+        string folder=Path.Combine(Path.GetTempPath(),"teamsadbot-stage-"+Guid.NewGuid().ToString("N"));
+        System.IO.Directory.CreateDirectory(folder);
+        try
+        {
+            byte[] zip=Zip();var release=Release(zip);var paths=new FixturePaths(true);
+            string path=AgentAcquisition.StageNew(release,zip,folder,paths);
+            Assert.Equal(Path.Combine(folder,"ngrok.exe"),path);
+            Assert.Equal(Binary,File.ReadAllBytes(path));
+            Assert.True(AgentAcquisition.VerifyExisting(release,path,paths));
+            Assert.Throws<IOException>(()=>AgentAcquisition.StageNew(release,zip,folder,paths));
+            Assert.Single(System.IO.Directory.GetFiles(folder));
+            File.WriteAllBytes(path,[0x4D,0x5A,9]);
+            Assert.False(AgentAcquisition.VerifyExisting(release,path,paths));
+        }
+        finally{System.IO.Directory.Delete(folder,true);}
+    }
+    [Fact]
+    public void UnapprovedStagingPathLeavesNoFiles()
+    {
+        string folder=Path.Combine(Path.GetTempPath(),"teamsadbot-stage-"+Guid.NewGuid().ToString("N"));
+        System.IO.Directory.CreateDirectory(folder);
+        try
+        {
+            byte[] zip=Zip();var release=Release(zip);
+            Assert.Throws<InvalidOperationException>(()=>AgentAcquisition.StageNew(release,zip,folder,new FixturePaths(false)));
+            Assert.Empty(System.IO.Directory.GetFiles(folder));
+        }
+        finally{System.IO.Directory.Delete(folder,true);}
     }
     [Fact]
     public void RestartDelayIsBounded()

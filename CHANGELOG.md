@@ -33,3 +33,7 @@
 
 ## 2026-12-13 — P1 first core slice
 - Add typed status calculation, fail-closed target guard, exact synthetic read interface and tests. No native LDAP or writes yet. Locked Windows CI pending.
+
+## 2026-12-13 — P1 LDAP and ledger foundation
+- Verified run #4: 26 tests passed, zero warnings/errors, inactive EXE smoke.
+- Add isolated native Kerberos session factory and exact LDAP filter; durable SQLite confirmation/intent/outcome and restart recovery foundation. New tests and candidate dependency graph pending CI; no live directory or mutation path.

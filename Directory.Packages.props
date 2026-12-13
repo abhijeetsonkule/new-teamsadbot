@@ -5,6 +5,7 @@
     <PackageVersion Include="Microsoft.Agents.Hosting.AspNetCore" Version="1.6.150" />
     <PackageVersion Include="Microsoft.Agents.Authentication.Msal" Version="1.6.150" />
     <PackageVersion Include="Microsoft.Extensions.Hosting.WindowsServices" Version="10.0.12" />
+    <PackageVersion Include="System.DirectoryServices.Protocols" Version="10.0.14" />
     <PackageVersion Include="Microsoft.Data.Sqlite" Version="10.0.14" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageVersion Include="xunit" Version="2.9.3" />

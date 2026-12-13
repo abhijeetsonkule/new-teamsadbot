@@ -5,14 +5,14 @@ Specification: v2.1. Time-box limit: 300 minutes; no claim that 300 minutes were
 | Phase | Status | Evidence / next step |
 |---|---|---|
 | P0 | PASS — development gate | Run #3: locked build, 11 tests, authenticated synthetic SDK HTTP fixture and single EXE smoke passed. Live Microsoft/SCM acceptance deferred to applicable later gates. |
-| P1 | IN PROGRESS — typed core slice | Account status, fail-closed target guard, exact synthetic lookup and tests authored; CI pending. Native LDAP, audit/idempotency, unlock/reset and config remain pending. |
+| P1 | IN PROGRESS — 26 tests passed; next slice pending CI | Typed status/guard and mock read verified in run #4. Kerberos session factory, filter and durable ledger authored; candidate dependency refresh and tests pending. |
 | P2 | PENDING | No live Teams auth/RBAC/commands. |
 | P3 | PENDING | No browser OIDC or password handover. |
 | P4 | PENDING | No full wizard, SCM installation, ngrok or Teams ZIP. |
 | P5 | PENDING | P0 C# fixture/smoke tests pass; full integration and approved lab acceptance pending. |
 | P6 | BLOCKED — release incomplete | Inactive P0 EXE exists, but final platform and production release are not complete. |
 
-Current evidence: Run #3 passed 11 tests, zero warnings/errors, locked restore, authenticated synthetic SDK HTTP fixture, single EXE publish and inactive process smoke. See evidence/p0-ci-run-3.md. Prior observations below are historical. No live AD changes or production approval.
+Current evidence: Run #4 passed 26 tests, zero warnings/errors, locked restore, single EXE publish and inactive process smoke. See evidence/p1-ci-run-4.md. Prior observations are historical. No live AD or production approval.
 
 Remote: designated private repository on main. P0 development gate passed; P1 in progress. Historical local-only observations below are not current.
 
@@ -83,3 +83,9 @@ Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt.
 ### P1 first core slice CI run #4
 - Run ID 49108066443: https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49108066443; source `4af0f0233fe86035195a13fc9944971504b21af4`. Observed status `in_progress`, conclusion `pending`.
 - P0 run #3 remains last verified successful build. P1 source is unverified until CI result. No native LDAP or AD writes. Tracking-only update does not trigger extra CI.
+
+## P1 continuation — native connector and durable ledger foundation
+- Run #4 succeeded; typed status and synthetic guard tests verified (26 total). Evidence `evidence/p1-ci-run-4.md`.
+- Add internal Kerberos connection factory (approved FQDN, service SID, signed/sealed LDAP v3, no referrals/reconnect, RootDSE hostname/naming context/sync/capabilities check; independent writable/policy approval still required). No live wiring; connection and real classification not tested on AD. Exact RFC4515 filter encodes UTF-8 octets.
+- Add SQLite canonical schema v1, WAL/FULL, scoped activity hash, confirmation and execution conditional claims, transactional audit event/outbox, duplicate/expired/wrong-binding denial, immutable terminal state and restart unknown recovery. New ledger is not yet a complete mutation coordinator: cancellation/expiry audit, confirm activity receipts, flags, persistent rate limits, JSONL export, protected path ACL/config and actual guard re-read/dispatch remain pending. Tests authored, not yet executed.
+- Add official System.DirectoryServices.Protocols 10.0.14 candidate package; explicitly refresh CI candidate locks while keeping SDK 10.0.404. Existing Git locks retained until actual candidate review; locked build within CI follows refresh. No production credentials or access. Remove one-time refresh after reviewing and committing candidates. P1 remains incomplete; P2 onward pending.

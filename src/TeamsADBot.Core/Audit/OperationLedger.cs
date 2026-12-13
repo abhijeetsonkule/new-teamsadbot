@@ -1,0 +1,305 @@
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using Microsoft.Data.Sqlite;
+
+namespace TeamsADBot.Core.Audit;
+
+public enum MutationKind { Unlock, ResetPassword }
+public enum MutationOutcome { SuccessVerified, SuccessUnverified, PartialSuccess, OutcomeUnknown, Failed, Blocked, NoOp }
+
+public sealed record OperationBinding(Guid TenantId, Guid ActorId, string ConversationKey,
+    Guid TargetId, string TargetSid, string DcFqdn, long ConfigRevision, MutationKind Action);
+
+// Local ledger foundation. The service must establish the protected path/ACL,
+// authenticated actor and current authorization before using it. No live dispatch
+// is connected to this ledger, and no password fields exist in its API.
+public sealed class OperationLedger
+{
+    private const string Version = "0.1.0";
+    private readonly string path;
+    public OperationLedger(string databasePath)
+    {
+        if (!Path.IsPathFullyQualified(databasePath))
+            throw new ArgumentException("Absolute database path required.", nameof(databasePath));
+        path = databasePath;
+    }
+
+    private const string Schema = """
+CREATE TABLE operations (
+  operation_id TEXT PRIMARY KEY,
+  correlation_id TEXT NOT NULL,
+  provider_activity_key TEXT UNIQUE,
+  created_utc TEXT NOT NULL,
+  updated_utc TEXT NOT NULL,
+  expires_utc TEXT,
+  actor_tenant_id TEXT,
+  actor_oid TEXT,
+  actor_upn TEXT,
+  conversation_key TEXT,
+  actor_windows_sid TEXT,
+  target_guid TEXT,
+  target_sid TEXT,
+  target_username TEXT,
+  target_dn TEXT,
+  dc_fqdn TEXT,
+  action_type TEXT NOT NULL CHECK(action_type IN ('CHECK_STATUS','UNLOCK','RESET_PASSWORD','HELP','UNAUTHORIZED_ACCESS','CONFIG_CHANGE','SYSTEM')),
+  state TEXT NOT NULL CHECK(state IN ('REQUESTED','AWAITING_CONFIRMATION','CONFIRMED','EXECUTING','SUCCESS_VERIFIED','SUCCESS_UNVERIFIED','PARTIAL_SUCCESS','OUTCOME_UNKNOWN','FAILED','BLOCKED','NO_OP','EXPIRED','CANCELLED')),
+  config_revision INTEGER NOT NULL,
+  requested_flags_json TEXT,
+  pre_status_json TEXT,
+  post_status_json TEXT,
+  ticket_reference TEXT,
+  reason_code TEXT,
+  started_utc TEXT,
+  completed_utc TEXT,
+  verification_status TEXT,
+  response_delivery_status TEXT,
+  handover_status TEXT,
+  handover_recipient_oid TEXT,
+  error_code TEXT,
+  error_message TEXT,
+  app_version TEXT NOT NULL
+);
+CREATE TABLE activity_receipts (
+  activity_key TEXT PRIMARY KEY,
+  operation_id TEXT REFERENCES operations(operation_id),
+  received_utc TEXT NOT NULL,
+  disposition TEXT NOT NULL
+);
+CREATE TABLE audit_events (
+  event_id INTEGER PRIMARY KEY AUTOINCREMENT,
+  event_guid TEXT NOT NULL UNIQUE,
+  operation_id TEXT REFERENCES operations(operation_id),
+  correlation_id TEXT NOT NULL,
+  timestamp_utc TEXT NOT NULL,
+  timestamp_local TEXT NOT NULL,
+  event_type TEXT NOT NULL,
+  actor_tenant_id TEXT,
+  actor_oid TEXT,
+  actor_windows_sid TEXT,
+  target_guid TEXT,
+  outcome TEXT NOT NULL,
+  details_json TEXT NOT NULL,
+  app_version TEXT NOT NULL
+);
+CREATE TABLE audit_export_outbox (
+  event_guid TEXT PRIMARY KEY REFERENCES audit_events(event_guid),
+  created_utc TEXT NOT NULL,
+  exported_utc TEXT,
+  attempt_count INTEGER NOT NULL DEFAULT 0,
+  last_error_code TEXT
+);
+CREATE INDEX idx_operations_target ON operations(target_guid,created_utc);
+CREATE INDEX idx_operations_actor ON operations(actor_oid,created_utc);
+CREATE INDEX idx_operations_state ON operations(state,updated_utc);
+CREATE INDEX idx_audit_time ON audit_events(timestamp_utc);
+CREATE INDEX idx_audit_operation ON audit_events(operation_id,event_id);
+CREATE INDEX idx_outbox_pending ON audit_export_outbox(exported_utc,created_utc);
+""";
+
+    private SqliteConnection Open(bool create = false)
+    {
+        var connection = new SqliteConnection(new SqliteConnectionStringBuilder
+        {
+            DataSource = path,
+            Mode = create ? SqliteOpenMode.ReadWriteCreate : SqliteOpenMode.ReadWrite,
+            Pooling = false, ForeignKeys = true, DefaultTimeout = 5
+        }.ToString());
+        try
+        {
+            connection.Open();
+            using var cmd = connection.CreateCommand();
+            cmd.CommandText = "PRAGMA synchronous=FULL;";
+            cmd.ExecuteNonQuery();
+            return connection;
+        }
+        catch { connection.Dispose(); throw; }
+    }
+
+    public void Initialize()
+    {
+        using var db = Open(true);
+        using (var journal = db.CreateCommand())
+        {
+            journal.CommandText = "PRAGMA journal_mode=WAL;";
+            if (!string.Equals(journal.ExecuteScalar() as string, "wal", StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("AUDIT_WAL_UNAVAILABLE");
+        }
+        using var tx = db.BeginTransaction();
+        using var version = Command(db, tx, "PRAGMA user_version;");
+        long current = Convert.ToInt64(version.ExecuteScalar(), CultureInfo.InvariantCulture);
+        if (current == 0)
+        {
+            using var schema = Command(db, tx, Schema + "\nPRAGMA user_version=1;");
+            schema.ExecuteNonQuery();
+        }
+        else if (current != 1) throw new InvalidOperationException("AUDIT_SCHEMA_UNSUPPORTED");
+        tx.Commit();
+    }
+
+    private static string Utc(DateTimeOffset now) => now.UtcDateTime.ToString("O", CultureInfo.InvariantCulture);
+    private static SqliteCommand Command(SqliteConnection db, SqliteTransaction tx, string sql,
+        params (string Key, object Value)[] values)
+    {
+        var cmd = db.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = sql;
+        foreach (var (key, value) in values) cmd.Parameters.AddWithValue(key, value);
+        return cmd;
+    }
+
+    private static string Action(MutationKind kind) => kind switch
+    {
+        MutationKind.Unlock => "UNLOCK",
+        MutationKind.ResetPassword => "RESET_PASSWORD",
+        _ => throw new ArgumentOutOfRangeException(nameof(kind))
+    };
+
+    private static void Validate(OperationBinding b)
+    {
+        if (b.TenantId == Guid.Empty || b.ActorId == Guid.Empty || b.TargetId == Guid.Empty ||
+            b.ConfigRevision < 1 || !Enum.IsDefined(b.Action) ||
+            string.IsNullOrWhiteSpace(b.ConversationKey) || b.ConversationKey.Length > 256 ||
+            b.ConversationKey.Any(char.IsControl) || string.IsNullOrWhiteSpace(b.TargetSid) ||
+            b.TargetSid.Length > 184 || !b.TargetSid.StartsWith("S-1-5-21-", StringComparison.Ordinal) ||
+            b.TargetSid.Any(c => c != 'S' && c != '-' && !char.IsAsciiDigit(c)) ||
+            string.IsNullOrWhiteSpace(b.DcFqdn) || b.DcFqdn.Length > 253 ||
+            Uri.CheckHostName(b.DcFqdn) != UriHostNameType.Dns || !b.DcFqdn.Contains('.'))
+            throw new ArgumentException("Invalid operation binding.");
+    }
+
+    private static (string Key, object Value)[] Binding(OperationBinding b) =>
+    [
+        ("$tenant", b.TenantId.ToString("D")), ("$actor", b.ActorId.ToString("D")),
+        ("$conversation", b.ConversationKey), ("$target", b.TargetId.ToString("D")),
+        ("$sid", b.TargetSid), ("$dc", b.DcFqdn.ToLowerInvariant()),
+        ("$revision", b.ConfigRevision), ("$action", Action(b.Action))
+    ];
+
+    private const string Match = """
+actor_tenant_id=$tenant AND actor_oid=$actor AND conversation_key=$conversation
+AND target_guid=$target AND target_sid=$sid AND dc_fqdn=$dc AND config_revision=$revision AND action_type=$action
+""";
+
+    // Unique provider key is scoped by authenticated tenant/channel/conversation/activity.
+    // Only the hash is stored; no raw message body, token, password, or full activity ID.
+    public string? CreateConfirmation(OperationBinding binding, string activityId, DateTimeOffset now)
+    {
+        Validate(binding);
+        if (string.IsNullOrWhiteSpace(activityId) || activityId.Length > 512 || activityId.Any(char.IsControl))
+            throw new ArgumentException("Invalid activity ID.", nameof(activityId));
+        var key = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(
+            new[] { binding.TenantId.ToString("D"), "msteams", binding.ConversationKey, activityId }))));
+        var id = Guid.NewGuid().ToString("N");
+        using var db = Open();
+        using var tx = db.BeginTransaction();
+        using var insert = Command(db, tx, """
+INSERT INTO operations(operation_id,correlation_id,provider_activity_key,created_utc,updated_utc,expires_utc,
+ actor_tenant_id,actor_oid,conversation_key,target_guid,target_sid,dc_fqdn,action_type,state,config_revision,app_version)
+VALUES($id,$id,$key,$now,$now,$expiry,$tenant,$actor,$conversation,$target,$sid,$dc,$action,'AWAITING_CONFIRMATION',$revision,$version)
+ON CONFLICT(provider_activity_key) DO NOTHING;
+""", [.. Binding(binding), ("$id",id),("$key",key),("$now",Utc(now)),("$expiry",Utc(now.AddMinutes(5))),("$version",Version)]);
+        if (insert.ExecuteNonQuery() == 0)
+        {
+            using var existing = Command(db, tx, "SELECT operation_id FROM operations WHERE provider_activity_key=$key AND " + Match,
+                [.. Binding(binding), ("$key", key)]);
+            var existingId = existing.ExecuteScalar() as string;
+            tx.Commit();
+            return existingId;
+        }
+        using var receipt = Command(db, tx, "INSERT INTO activity_receipts VALUES($key,$id,$now,'ACCEPTED');",
+            ("$key",key),("$id",id),("$now",Utc(now)));
+        receipt.ExecuteNonQuery();
+        Append(db, tx, id, "CONFIRMATION_CREATED", "AWAITING_CONFIRMATION", now);
+        tx.Commit();
+        return id;
+    }
+
+    public bool ClaimConfirmation(string id, OperationBinding binding, DateTimeOffset now) =>
+        Transition(id, binding, now, "AWAITING_CONFIRMATION", "CONFIRMED", "CONFIRMATION_CLAIMED", false);
+
+    // Must only be called after fresh target guard and live feature checks; a true
+    // result means intent AND audit outbox committed, not that AD was changed.
+    public bool BeginExecution(string id, OperationBinding binding, DateTimeOffset now) =>
+        Transition(id, binding, now, "CONFIRMED", "EXECUTING", "WRITE_INTENT", true);
+
+    private bool Transition(string id, OperationBinding binding, DateTimeOffset now, string from,
+        string to, string eventType, bool dispatch)
+    {
+        Validate(binding);
+        using var db = Open();
+        using var tx = db.BeginTransaction();
+        var sql = "UPDATE operations SET state=$to,updated_utc=$now" +
+            (dispatch ? ",started_utc=$now" : "") +
+            " WHERE operation_id=$id AND state=$from AND expires_utc>$now AND " + Match +
+            (dispatch ? " AND NOT EXISTS (SELECT 1 FROM operations AS active WHERE active.target_guid=$target AND active.state IN ('EXECUTING','OUTCOME_UNKNOWN'))" : "");
+        using var cmd = Command(db, tx, sql, [.. Binding(binding),("$to",to),("$now",Utc(now)),("$id",id),("$from",from)]);
+        if (cmd.ExecuteNonQuery() != 1) { tx.Commit(); return false; }
+        Append(db, tx, id, eventType, to, now);
+        tx.Commit();
+        return true;
+    }
+
+    public bool Complete(string id, MutationOutcome outcome, DateTimeOffset now)
+    {
+        string state = outcome switch
+        {
+            MutationOutcome.SuccessVerified => "SUCCESS_VERIFIED",
+            MutationOutcome.SuccessUnverified => "SUCCESS_UNVERIFIED",
+            MutationOutcome.PartialSuccess => "PARTIAL_SUCCESS",
+            MutationOutcome.OutcomeUnknown => "OUTCOME_UNKNOWN",
+            MutationOutcome.Failed => "FAILED",
+            MutationOutcome.Blocked => "BLOCKED",
+            MutationOutcome.NoOp => "NO_OP",
+            _ => throw new ArgumentOutOfRangeException(nameof(outcome))
+        };
+        using var db = Open();
+        using var tx = db.BeginTransaction();
+        using var cmd = Command(db, tx, """
+UPDATE operations SET state=$state,updated_utc=$now,completed_utc=$now
+WHERE operation_id=$id AND state='EXECUTING';
+""",("$state",state),("$now",Utc(now)),("$id",id));
+        if (cmd.ExecuteNonQuery() != 1) { tx.Commit(); return false; }
+        Append(db,tx,id,"WRITE_RESULT",state,now);
+        tx.Commit();
+        return true;
+    }
+
+    // Invoke once under exclusive service startup ownership, never during live dispatch.
+    public int RecoverInterrupted(DateTimeOffset now)
+    {
+        using var db = Open();
+        using var tx = db.BeginTransaction();
+        var ids = new List<string>();
+        using (var select = Command(db,tx,"SELECT operation_id FROM operations WHERE state='EXECUTING';"))
+        using (var reader = select.ExecuteReader())
+            while (reader.Read()) ids.Add(reader.GetString(0));
+        foreach (var id in ids)
+        {
+            using var cmd = Command(db,tx,"UPDATE operations SET state='OUTCOME_UNKNOWN',updated_utc=$now,completed_utc=$now WHERE operation_id=$id AND state='EXECUTING';",
+                ("$now",Utc(now)),("$id",id));
+            if (cmd.ExecuteNonQuery() != 1) throw new InvalidOperationException("AUDIT_RECOVERY_CONFLICT");
+            Append(db,tx,id,"RECONCILIATION","OUTCOME_UNKNOWN",now);
+        }
+        tx.Commit();
+        return ids.Count;
+    }
+
+    private static void Append(SqliteConnection db, SqliteTransaction tx, string id, string type, string outcome, DateTimeOffset now)
+    {
+        var eventId = Guid.NewGuid().ToString("N");
+        using var evt = Command(db,tx,"""
+INSERT INTO audit_events(event_guid,operation_id,correlation_id,timestamp_utc,timestamp_local,event_type,
+ actor_tenant_id,actor_oid,target_guid,outcome,details_json,app_version)
+SELECT $event,operation_id,correlation_id,$now,$local,$type,actor_tenant_id,actor_oid,target_guid,$outcome,'{}',app_version
+FROM operations WHERE operation_id=$id;
+""",("$event",eventId),("$now",Utc(now)),("$local",now.ToLocalTime().ToString("O",CultureInfo.InvariantCulture)),
+            ("$type",type),("$outcome",outcome),("$id",id));
+        if (evt.ExecuteNonQuery() != 1) throw new InvalidOperationException("AUDIT_EVENT_FAILED");
+        using var outbox = Command(db,tx,"INSERT INTO audit_export_outbox(event_guid,created_utc) VALUES($event,$now);",
+            ("$event",eventId),("$now",Utc(now)));
+        outbox.ExecuteNonQuery();
+    }
+}

@@ -15,13 +15,16 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2, review before use
         with:
           persist-credentials: false
-      - name: Restore, compile, test and publish (P1 typed core, locked dependencies)
+      - name: Restore, compile, test and publish (P1 LDAP and audit candidate locks)
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           New-Item -ItemType Directory -Force artifacts | Out-Null
           dotnet --info | Out-File artifacts/sdk-info.txt
           if ($LASTEXITCODE -ne 0) { throw 'SDK unavailable' }
+          # Explicit one-time dependency graph change; generated candidates are reviewed before commit.
+          dotnet restore TeamsADBot.sln --force-evaluate -p:RestoreLockedMode=false
+          if ($LASTEXITCODE -ne 0) { throw 'Candidate restore failed' }
           Start-Transcript -Path artifacts/build-transcript.txt
           try {
             if (Test-Path global.json) { ./packaging/build-p0.ps1 }

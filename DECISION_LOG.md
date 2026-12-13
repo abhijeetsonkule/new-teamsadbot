@@ -103,3 +103,5 @@
 - P4: existing admin-only diagnostics directory for redacted CSV reports, explicit policy and effective parent approval, 2 MiB bound, protected staging and linked receipt. CSV is restricted plaintext, not encrypted; no arbitrary path or external delivery. Partial/orphan files require reconciliation.
 
 - P4 local manager: first protocol allows only bounded read-only overview, exact current peer SID and approved role recheck; fixed versioned binary frame, no request-supplied identity or path. Native local-only pipe transport, role store, first-instance ownership, client and audited controls require separate validation. No live listener enabled.
+
+- P4: fixed named pipe, native remote rejection and first-instance flag, 1–32 exact approved client SIDs, service/SYSTEM server rights only, client rights exclude create-instance, bounded one-shot connection and current approval recheck. Actual client/server authentication, listener lifecycle and effective-token proof remain required before wiring.

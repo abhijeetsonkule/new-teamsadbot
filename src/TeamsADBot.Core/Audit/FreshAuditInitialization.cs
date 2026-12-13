@@ -1,4 +1,5 @@
 using System.Globalization;
+using Microsoft.Data.Sqlite;
 
 namespace TeamsADBot.Core.Audit;
 
@@ -28,8 +29,12 @@ public sealed partial class OperationLedger
     public void VerifyFreshEmpty()
     {
         RequireFreshFile(true);
-        using(var db=Open())
-        {
+        using(var db=Open())VerifyFreshSchema(db);
+        RequireFreshFile(true);
+    }
+
+    private static void VerifyFreshSchema(SqliteConnection db)
+    {
             using var cmd=db.CreateCommand();
             object? Scalar(string sql){cmd.CommandText=sql;return cmd.ExecuteScalar();}
             if(Convert.ToInt64(Scalar("PRAGMA user_version;"),CultureInfo.InvariantCulture)!=1||
@@ -48,7 +53,5 @@ public sealed partial class OperationLedger
             foreach(string table in new[]{"operations","activity_receipts","audit_events","audit_export_outbox"})
                 if(Convert.ToInt64(Scalar("SELECT count(*) FROM "+table+";"),CultureInfo.InvariantCulture)!=0)
                     throw new InvalidDataException("AUDIT_FRESH_NOT_EMPTY");
-        }
-        RequireFreshFile(true);
     }
 }

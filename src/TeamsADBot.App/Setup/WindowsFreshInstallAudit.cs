@@ -54,4 +54,45 @@ internal static class WindowsFreshInstallAudit
         new OperationLedger(plan.Layout.AuditDatabase).VerifyFreshEmpty();
         VerifyAcl(plan);
     }
+
+    // Explicitly approved fresh provisioning candidate; not invoked by setup
+    // or service. Requires the same owned installer mutex across the operation.
+    // No existing retained files are adopted; partial changes require
+    // reconciliation and must not satisfy service-ready evidence.
+    internal static void PrepareRetainedServiceFiles(ServiceRegistrationPlan plan,WindowsInstallerMutex mutex,
+        Func<bool> provisioningApproved,Func<string,bool> effectiveParentApproved)
+    {
+        ArgumentNullException.ThrowIfNull(plan);ArgumentNullException.ThrowIfNull(mutex);
+        ArgumentNullException.ThrowIfNull(provisioningApproved);ArgumentNullException.ThrowIfNull(effectiveParentApproved);
+        void Check()
+        {
+            using var impersonated=WindowsIdentity.GetCurrent(true);
+            using var identity=WindowsIdentity.GetCurrent();
+            if(!mutex.IsHeld()||impersonated is not null||!new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator)||
+                !provisioningApproved()||LocalPreflight.ReadServiceState()!=ObservedServiceState.Absent||
+                !plan.Layout.Directories.SequenceEqual(LocalPreflight.Layout().Directories)||
+                !effectiveParentApproved(plan.Layout.DataRoot)||
+                !new InstallDirectoryAcl(plan.AccountSid).VerifyDirectory(plan.Layout.DataRoot,InstallDirectoryAccess.ServiceRead))
+                throw new UnauthorizedAccessException("INSTALL_AUDIT_PROVISIONING_UNAPPROVED");
+        }
+        Check();VerifyFresh(plan);Check();
+        var ledger=new OperationLedger(plan.Layout.AuditDatabase);
+        ledger.PrepareFreshRetainedSidecars();
+        Check();VerifyAcl(plan);
+        var policy=new AuditStorageFilePolicy(plan.AccountSid);
+        foreach(string file in AuditStorageFilePolicy.RequiredFiles(plan.Layout))
+        {
+            Check();
+            if((File.GetAttributes(file)&(FileAttributes.Directory|FileAttributes.ReparsePoint))!=0)
+                throw new UnauthorizedAccessException("INSTALL_AUDIT_FILE_UNSAFE");
+            new FileInfo(file).SetAccessControl(policy.BuildSecurity());
+        }
+        Check();
+        if(!policy.VerifyExisting(plan.Layout))throw new UnauthorizedAccessException("INSTALL_AUDIT_ACL_MISMATCH");
+        ledger.VerifyRetainedFreshEmpty();
+        Check();
+        if(!policy.VerifyExisting(plan.Layout))throw new UnauthorizedAccessException("INSTALL_AUDIT_ACL_MISMATCH");
+        // Structural provisioning only. Effective service-token proof and
+        // operational connection strategy are separately required.
+    }
 }

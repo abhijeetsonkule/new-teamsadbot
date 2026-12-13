@@ -127,3 +127,5 @@
 - P4: candidate per-file data read/write only on three ledger files, unchanged ServiceRead parent; exact protected DACL and required sidecars guard SCM registration. Persistent WAL lifecycle remains a design/test dependency, not approved readiness. See evidence/p4-audit-storage-acceptance.md. No root broadening or journal downgrade.
 
 - P4: test public NO_CKPT_ON_CLOSE alternative in isolated fixture only; exact persistent-WAL wrapper unconfirmed. Keep FULL and FK enabled, explicit checkpoint, no dependency, permission or layout change. Actual token, concurrent/process restart and recovery proof required before operational use.
+
+- P4: tested locked-provider NO_CKPT_ON_CLOSE supports disposable fixture lifecycle. Use explicitly retained connections only for fresh provisioning candidate, SQLite-generated sidecars, exact per-file ACLs under held installer mutex and approval; do not adopt existing sidecars. Keep operational opens unchanged until effective token and checkpoint strategy verified. No ACL broadening, schema/layout change or registration.

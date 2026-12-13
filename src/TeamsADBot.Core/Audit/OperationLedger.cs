@@ -99,7 +99,7 @@ CREATE INDEX idx_audit_operation ON audit_events(operation_id,event_id);
 CREATE INDEX idx_outbox_pending ON audit_export_outbox(exported_utc,created_utc);
 """;
 
-    private SqliteConnection Open(bool create = false)
+    private SqliteConnection Open(bool create = false,bool retainOnClose = false)
     {
         var connection = new SqliteConnection(new SqliteConnectionStringBuilder
         {
@@ -110,6 +110,7 @@ CREATE INDEX idx_outbox_pending ON audit_export_outbox(exported_utc,created_utc)
         try
         {
             connection.Open();
+            if(retainOnClose)ConfigureRetainedWal(connection);
             using var cmd = connection.CreateCommand();
             cmd.CommandText = "PRAGMA synchronous=FULL;";
             cmd.ExecuteNonQuery();

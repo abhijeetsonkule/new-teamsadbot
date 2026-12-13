@@ -42,3 +42,5 @@ Update: run #59 fresh audit initialization failed compilation due to a namespace
 Update: run #60 verified 420 tests, correcting #59. Audit ACL structural guard now proposed; persistent sidecar lifecycle, effective identity access and actual installer/SCM integration remain incomplete.
 
 Update: run #61 verified 429 tests including audit ACL policy. Four locked-provider WAL/SHM lifecycle experiments submitted; final effective service access and P4 exit remain pending.
+
+Update: run #62 verified 433 tests including four WAL lifecycle experiments. Fresh retained provisioning candidate submitted; final effective service access, operational retention, installer and P4 exit remain pending.

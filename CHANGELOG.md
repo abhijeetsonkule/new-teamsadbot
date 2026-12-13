@@ -209,3 +209,6 @@
 
 ## 2026-12-14 — P4 locked SQLite provider lifecycle experiment
 - Verify run #61 (429 tests). Add four disposable WAL/SHM lifecycle experiments with existing provider and explicit checkpoint; CI pending. No live connection changes or service readiness claim.
+
+## 2026-12-14 — P4 fresh retained audit storage provisioning candidate
+- Verify run #62 (433 tests). Add fresh-only retained sidecar preparation, checkpoint and schema readback, Windows mutex/approval-gated file ACL provisioning candidate, nine new cases pending CI. No live installation or operational retention switch.

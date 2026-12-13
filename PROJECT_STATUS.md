@@ -8,11 +8,11 @@ Specification: v2.1. Time-box limit: 300 minutes; no claim that 300 minutes were
 | P1 | PASS — development gate | Run #15: 110 tests, locked Windows compile and inactive EXE; core status/unlock/reset primitives and synthetic workflows pass. Native execution remains unregistered; actual AD lab acceptance and P3 secure handover pending. |
 | P2 | PASS — development gate | Run #19: 144 tests, signed synthetic SDK HTTP help/status/unlock/reset initiation and cards pass. Actual tenant/client acceptance pending. |
 | P3 | PASS — development gate | Run #29: 174 tests; joined signed SDK/HTTPS synthetic reset, one-time reveal, sanitized handover result, scheme isolation and replay denial passed. Real OIDC, AD and G09 pending. |
-| P4 | IN PROGRESS — Run #32 compilation failure; corrective CI pending | 193 tests last verified. Qualify System.IO.Directory.Exists in ngrok acquisition and add two staging regression tests; actual acquisition/supervision/SCM remain pending. |
+| P4 | IN PROGRESS — 210 tests verified; tunnel lifecycle candidate | Acquisition/staging tests passed; bounded supervisor with approval, health and owned-cleanup contract authored. Native Windows Job Object, actual provider probe, installer and other P4 work pending. |
 | P5 | PENDING | P0 C# fixture/smoke tests pass; full integration and approved lab acceptance pending. |
 | P6 | BLOCKED — release incomplete | Inactive P0 EXE exists, but final platform and production release are not complete. |
 
-Current evidence: Run #32 failed compile with CS0234 (Directory.Exists namespace collision). Run #31 remains last successful locked build (193 tests). See evidence/p4-ci-run-32.md. No live AD or production approval.
+Current evidence: Run #33 passed 210 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p4-ci-run-33.md. No live AD or production approval.
 
 Remote: designated private repository on main. P0/P1/P2 development gates passed; P3 in progress. Historical local-only observations below are not current.
 
@@ -317,3 +317,8 @@ Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt.
 
 ### P4 ngrok acquisition corrective CI run #33
 - [Run 49166133798](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49166133798), source `bd4eca2a85638a125f457a15c04efebbf800b2d8`; observed status `in_progress`, conclusion `pending`. Corrected compilation, original acquisition/launch tests and two new synthetic staging regressions await verification. Run #31 remains last successful locked build (193 tests); EXE artifact 16697255123, evidence 16696582067. No actual vendor acquisition, tunnel, AD mutation, production activation or P4 exit.
+
+## P4 continuation — bounded tunnel supervisor lifecycle
+- Run #33 verified 210 passing tests (17 acquisition/launch/staging cases), namespace correction, locked build and inactive EXE smoke. No actual vendor binary, provider or agent process was exercised.
+- Add TunnelSupervisor with explicit IOwnedTunnelFactory/IOwnedTunnel contract: factory owns entire process tree before execution; null means confirmed no surviving child; exceptions mean uncertain ownership. Current launch approvals rechecked before start, before/after each health observation and before retry. Health requires trusted endpoint observation (not PID), no raw child output. Single in-process run, five total launch attempts per invocation, 2–60s bounded jittered backoff, health polling every five seconds, cancellation/revocation cleanup independent of shutdown token; uncertain launch/cleanup permanently latches that supervisor instance, no automatic retry. No detached task. Eight synthetic lifecycle cases authored, CI pending. Actual Windows Job Object atomic ownership, cross-process mutex, bounded native termination and approved endpoint probe are NOT implemented; contract only, cannot activate a tunnel. No live host registration.
+- P4 remaining: native process ownership and config-check, approved binary/version/hash, acquisition wizard wiring, SCM/ACL/cache, Teams package, dashboard, maintenance/audit backup, local acceptance. No production activation or deadline reset. Source of Truth unchanged.

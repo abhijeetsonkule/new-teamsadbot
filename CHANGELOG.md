@@ -122,3 +122,6 @@
 
 ## 2026-12-13 — P4 ngrok acquisition compile correction
 - Run #32 failed CS0234 for Directory.Exists in AgentAcquisition.cs. Qualify System.IO.Directory.Exists and add two synthetic staging regression tests. Existing security checks and locked dependencies unchanged; corrective CI pending, Run #31 remains last verified artifact.
+
+## 2026-12-13 — P4 tunnel supervisor lifecycle candidate
+- Verify Run #33 (210 tests); add bounded approval-aware supervisor and owned process contract, sanitized state, retry exhaustion, cancellation cleanup and uncertain-ownership latch. Eight synthetic cases, CI pending. Native process ownership and endpoint probe remain pending; no tunnel launched.

@@ -77,3 +77,6 @@
 
 ## 2026-12-13 — P2 Adaptive Cards and SDK routing fixture
 - Verify Run #17 (136 tests). Add card renderer and isolated SDK message/submit adapter; eight test cases authored. No live channel, browser handover or production activation.
+
+## 2026-12-13 — P2 SDK fixture build correction
+- Run #18 failed compilation with CS0246/CS0311 at TeamsSdkRoutingTests.cs line 65. Add Microsoft.Agents.Builder import consistent with the previously successful SDK HTTP fixture. No package changes or weakened tests. Corrective Windows CI pending; Run #17 remains last verified EXE (136 tests).

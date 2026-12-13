@@ -6,13 +6,13 @@ Specification: v2.1. Time-box limit: 300 minutes; no claim that 300 minutes were
 |---|---|---|
 | P0 | PASS — development gate | Run #3: locked build, 11 tests, authenticated synthetic SDK HTTP fixture and single EXE smoke passed. Live Microsoft/SCM acceptance deferred to applicable later gates. |
 | P1 | PASS — development gate | Run #15: 110 tests, locked Windows compile and inactive EXE; core status/unlock/reset primitives and synthetic workflows pass. Native execution remains unregistered; actual AD lab acceptance and P3 secure handover pending. |
-| P2 | IN PROGRESS — 136 tests verified; SDK message/card candidate pending CI | Synthetic router verified; Adaptive Card v1.4 renderer and isolated SDK message routing authored, HTTP fixture pending. Live channel and invoke acceptance pending. |
+| P2 | IN PROGRESS — Run #18 failed compilation; correction pending CI | 136 tests last verified in Run #17. SDK test missing Builder namespace corrected; new renderer/HTTP fixtures await verification. P3 not started. |
 | P3 | PENDING | No browser OIDC or password handover. |
 | P4 | PENDING | No full wizard, SCM installation, ngrok or Teams ZIP. |
 | P5 | PENDING | P0 C# fixture/smoke tests pass; full integration and approved lab acceptance pending. |
 | P6 | BLOCKED — release incomplete | Inactive P0 EXE exists, but final platform and production release are not complete. |
 
-Current evidence: Run #17 passed 136 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p2-ci-run-17.md. No live AD or production approval.
+Current evidence: Run #17 passed 136 tests, zero warnings/errors, locked restore and inactive EXE smoke. Run #18 failed compilation (CS0246 and CS0311). See evidence/p2-ci-run-18.md. No live AD or production approval.
 
 Remote: designated private repository on main. P0/P1 development gates passed; P2 in progress. Historical local-only observations below are not current.
 
@@ -197,3 +197,8 @@ Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt.
 
 ### P2 cards and SDK routing CI run #18
 - [Run 49113127385](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49113127385), source `9345b5e7826b0c52c78ef14701b8814797e91361`; observed status `in_progress`, conclusion `pending`. Eight new cases and locked build await actual evidence. Run #17 remains last verified successful build (136 tests). EXE artifact 16675003545; evidence artifact 16675965371; CI EXE SHA-256 D32F95FA18F492B51220EF7279F00FB6286918F3FADD3CBF57E75475C2C63CB7. No live Teams/AD, independent binary rehash or production activation.
+
+## P2 corrective checkpoint — SDK integration test compilation
+- Run #18 `49113127385`, job `151077256942`, source `9345b5e7826b0c52c78ef14701b8814797e91361`, completed 2026-12-13T13:06:00Z with failure. TeamsSdkRoutingTests.cs line 65: CS0246 unresolved IChannelServiceClientFactory and consequent CS0311 registration error; 0 warnings, 2 errors. Test execution, lock emission, EXE smoke and publish artifact skipped.
+- Correct the test import using Microsoft.Agents.Builder, matching the already compiled SDK fixture in SdkHttpFixtureTests.cs. No SDK version/lock changes, security bypass, test removal, assertion relaxation or live host activation. New CI required; no claim that the correction has compiled or that the signed routing fixture works.
+- Per plan §4 and SOT §26, keep P2 development gate open until fixture-based help/status/unlock/reset initiation is verified through SDK. P3 not started. Mention/invoke variants, full denial audit and real Microsoft channel acceptance still pending. Original deadline elapsed; requested continuation only.

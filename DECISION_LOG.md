@@ -37,3 +37,5 @@
 - P2: separate trusted runtime policy and fixture router from SDK host until actual channel context is verified. Teams reset is initiation/cancel only. Store exact immutable binding and initial snapshot locally; changed observed state requires new confirmation except already-unlocked no-op. Combined durable help/status quota 30/min is conservative; no production activation.
 
 - Render only typed allowlisted response fields; omit browser link until approved origin is supplied by protected local configuration. SDK message adapter is candidate only, trusted context must come from authenticated channel route; no invoke or mention acceptance assumed. No production registration.
+
+- P2: resolve SDK fixture compiler error using existing pinned SDK namespace from passing reference fixture; do not skip integration cases or alter authentication. Keep P2 exit pending until actual successful tests. P3 withheld; no live Teams/AD or production activation.

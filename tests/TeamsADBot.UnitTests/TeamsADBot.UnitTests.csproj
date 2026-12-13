@@ -1,6 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><TargetFramework>net10.0</TargetFramework><IsTestProject>true</IsTestProject><IsPackable>false</IsPackable></PropertyGroup>
   <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.Agents.Hosting.AspNetCore" />
+    <Compile Include="..\..\src\TeamsADBot.App\Bot\ChannelJwtRegistration.cs" Link="ChannelJwtRegistration.cs" />
     <ProjectReference Include="..\..\src\TeamsADBot.Core\TeamsADBot.Core.csproj" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="xunit" />

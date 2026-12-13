@@ -25,3 +25,6 @@ The build script selects an installed stable .NET 10 SDK explicitly, even when a
 
 ### Repository CI trigger
 In the designated private repository, the P0 workflow also runs when its own workflow file changes on `main`. Other commits do not auto-trigger it. Manual dispatch remains available; review actual Actions results and account usage before further runs. No deploy or production access is configured.
+
+### First successful development build and current auth work
+Run #1 passed build, two unit tests and inactive process smoke. The development EXE and evidence ZIP are available from [Run #1](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49101251376); see evidence/p0-ci-run-1.md for checksum and limitations. This is not the final app. The new public-channel JWT registration and isolated synthetic fixture are not wired into the release host; that host still denies all callers. The new test graph needs actual CI restore and verification. Actual Microsoft-issued channel authentication and full P0 exit criteria remain pending.

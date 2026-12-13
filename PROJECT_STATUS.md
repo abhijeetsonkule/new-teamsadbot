@@ -1,16 +1,16 @@
-# PROJECT_STATUS — P0 CI IN PROGRESS
+# PROJECT_STATUS — P0 BUILD PASSED; AUTHENTICATION GATE PENDING
 
 Specification: v2.1. Time-box limit: 300 minutes; no claim that 300 minutes were spent. Execution ends in this conversation turn, not a background job.
 
 | Phase | Status | Evidence / next step |
 |---|---|---|
-| P0 | IN PROGRESS — Windows CI | Run #1 started; actual restore/build/tests/publish result pending. Official channel JWT validation remains pending. |
+| P0 | PARTIAL — Windows build passed | Run #1 compiled, published single EXE and passed 2 fixture tests and inactive process smoke. Channel JWT fixture and complete P0 exit checks remain pending; new auth fixture code requires CI. |
 | P1 | PENDING | Strict compile-first gate not met. No AD mutation primitives or durable audit implemented. |
 | P2 | PENDING | No live Teams auth/RBAC/commands. |
 | P3 | PENDING | No browser OIDC or password handover. |
 | P4 | PENDING | No full wizard, SCM installation, ngrok or Teams ZIP. |
 | P5 | PENDING | No C# runtime tests, Windows or approved lab acceptance. |
-| P6 | BLOCKED — partial handoff | Source only; EXE and its checksum unavailable. |
+| P6 | BLOCKED — release incomplete | Inactive P0 EXE exists, but final platform and production release are not complete. |
 
 Actual executed checks: `python evidence/static-checks.py` (see evidence/static-results.txt). These are static/XML/SQL specification checks, not C# test results. Two C# fixture tests are authored, neither executed. No dependency locks or global.json created; package versions are provisional. No live external service connected or AD changed. All G01–G12 and applicable acceptance matrix cases remain PENDING/BLOCKED. No production approval.
 
@@ -49,3 +49,10 @@ Handoff evidence collected at 2026-12-13T00:53:10Z. The actual SDK/network probe
 - Source commit `b699a90461cd7bc7a19f5e00ba6699da8c5aa1c2`; push-triggered at 2026-12-13 10:59:57 UTC (16:29:57 IST). Observed `in_progress`; job setup completed successfully, checkout in progress, all build/test/publish/smoke steps pending.
 - No executable, checksum, passing runtime test, or P0 exit approval claimed. Tracking-only commit does not trigger another build.
 - Subsequent check: checkout completed successfully; restore/compile/test/publish step is in progress. No completed result yet.
+
+## P0 continuation — successful first build and authentication fixture
+- Run #1 completed successfully at 2026-12-13T11:01:26Z. See evidence/p0-ci-run-1.md for scoped build, tests, exact EXE checksum, evidence verification and artifact links. This supersedes earlier pending/no-EXE observations for the development artifact only.
+- Added public Azure Bot Service issuer-only JWT registration based on the pinned Agents SDK authentication constants and official ASP.NET authentication pattern. No production activation: the release host retains its unconditional deny policy. Real single-tenant channel identity/service URL/Teams activity binding and official issued-token acceptance remain unimplemented or unverified.
+- Added isolated test assembly fixtures for a valid synthetic signed token, wrong audience, wrong issuer, expired token, wrong signature, malformed token and empty credentials. Test-only keys and OpenID metadata never enter the application binary. These tests are authored, not yet passed; they exercise JWT middleware, not SDK adapter end-to-end or genuine Microsoft tokens.
+- Updated CI to export base64-encoded generated SDK/lock candidates in build logs for byte-preserving review and later commit; new test project dependency graph requires a fresh candidate restore. The workflow-file change requests a bounded second Windows CI run; no live credentials, deployment or AD writes. Remaining free quota not verified; no billing changes.
+- P0 remains incomplete; P1–P5 pending, P6 blocked. No restart or extension of the original expired five-hour deadline; this is requested recovery work.

@@ -18,3 +18,8 @@
 ## 2026-12-13 — P0 CI bootstrap trigger
 - Add narrowly scoped main-branch workflow-file push trigger to request the first Windows development build; retain manual dispatch. Documentation updates cannot trigger additional builds.
 - Record pending build evidence and time-box limitation; no new live functionality or release claim.
+
+## 2026-12-13 — P0 first build success and authentication test foundation
+- Verified Run #1: successful restore, compile, two tests, one EXE, inactive loopback smoke and artifact upload. Recorded artifact evidence and scope limitations.
+- Add SDK-derived restricted public-channel JWT registration and isolated synthetic authentication tests. Keep the application host closed to every caller. New tests and updated dependency graph await CI.
+- Export generated dependency lock candidates in CI logs for exact reviewed import. No production release or live writes.

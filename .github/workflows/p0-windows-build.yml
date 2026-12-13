@@ -27,6 +27,14 @@ jobs:
             if (Test-Path global.json) { ./packaging/build-p0.ps1 }
             else { ./packaging/build-p0.ps1 -InitializeLocks }
           } finally { Stop-Transcript }
+      - name: Emit lock candidates for review (no secrets)
+        shell: pwsh
+        run: |
+          $paths = @('global.json','src/TeamsADBot.App/packages.lock.json','src/TeamsADBot.Core/packages.lock.json','tests/TeamsADBot.UnitTests/packages.lock.json')
+          foreach ($path in $paths) {
+            $bytes = [IO.File]::ReadAllBytes((Join-Path (Get-Location) $path))
+            Write-Output ("LOCK_CANDIDATE|" + $path + "|" + [Convert]::ToBase64String($bytes))
+          }
       - name: Inactive EXE smoke and SHA-256
         shell: pwsh
         run: |

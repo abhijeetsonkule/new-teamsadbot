@@ -22,7 +22,7 @@ public sealed class LocalManagerPipePolicy
     private readonly IReadOnlyDictionary<string,LocalManagerRole> grants;
     public IReadOnlyDictionary<string,LocalManagerRole> Grants=>grants;
 
-    private static SecurityIdentifier Account(string sid)
+    internal static SecurityIdentifier Account(string sid)
     {
         if(string.IsNullOrEmpty(sid)||sid.Length>184||!sid.StartsWith("S-1-5-21-",StringComparison.Ordinal))
             throw new ArgumentException("LOCAL_MANAGER_SID_INVALID");

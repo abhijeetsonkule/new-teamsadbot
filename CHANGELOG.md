@@ -185,3 +185,6 @@
 
 ## 2026-12-14 — P4 installed-service process proof candidate
 - Verify run #53 (364 tests). Add read-only native SCM/process identity and protected disk hash proof, pinned handles and client wrapper; thirteen synthetic matcher tests await CI. No permission widening or live integration.
+
+## 2026-12-14 — P4 local role proposal and audit intent candidate
+- Verify run #54 (377 tests). Add revisioned SID snapshots, explicitly approved role changes and revocation contract, durable PREPARED receipt/outbox and ten synthetic cases. No actual role activation or store; CI pending.

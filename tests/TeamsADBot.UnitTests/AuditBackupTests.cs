@@ -34,7 +34,7 @@ public sealed class AuditBackupTests:IDisposable
         Assert.Equal(1L,Count("SELECT count(*) FROM audit_events WHERE event_type='BACKUP' AND outcome='PREPARED'"));
         Assert.Equal(1L,Count("SELECT count(*) FROM audit_events WHERE event_type='RESTORE' AND outcome='REHEARSED'"));
         Assert.Equal(2L,Count("SELECT count(*) FROM audit_export_outbox o JOIN audit_events e ON e.event_guid=o.event_guid WHERE e.event_type IN ('BACKUP','RESTORE')"));
-        Assert.Single(System.IO.Directory.GetFiles(folder).Where(x=>!x.EndsWith("-wal")&&!x.EndsWith("-shm")));
+        Assert.Single(System.IO.Directory.GetFiles(folder),x=>!x.EndsWith("-wal")&&!x.EndsWith("-shm"));
     }
     [Fact]
     public void WrongAdminOrMaintenanceDeniesBeforeBackup()

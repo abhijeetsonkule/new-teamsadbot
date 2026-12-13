@@ -158,3 +158,6 @@
 
 ## 2026-12-14 — P4 encrypted audit snapshot candidate
 - Verify run #44 (310 tests). Add bounded memory SQLite backup, machine-bound DPAPI ciphertext preparation, isolated read-only restore rehearsal and durable maintenance receipts. Six synthetic tests pending CI. No live restore or protected file persistence.
+
+## 2026-12-14 — P4 backup test analyzer recovery
+- Record run #45 failure and correct Assert.Single predicate usage without changing test semantics. Six backup tests await corrective CI; run #44 remains verified.

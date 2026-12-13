@@ -91,3 +91,5 @@
 - P4: enforce compile gate after failed run #43; fix missing UInt32.TryParse out parameter and parse exact canonical ledger UTC Z timestamps. Add negative SID and interval regression coverage, preserve authorization/receipt behavior and locked packages; no next feature until corrective CI evidence.
 
 - P4 backup candidate: 16 MiB image limit; use supported SQLite backup in memory, read-only rehearsal and purpose-bound machine DPAPI. No plaintext snapshot file or live restore. Same-host only, not approved DR/key policy; protected persistence, manifest, archives, actual role/maintenance boundary and recovery remain pending.
+
+- P4: retain xUnit analyzer enforcement; fix assertion overload instead of suppressing analyzer or removing test. Advance only after corrective CI.

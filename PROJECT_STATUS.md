@@ -8,11 +8,11 @@ Specification: v2.1. Time-box limit: 300 minutes; no claim that 300 minutes were
 | P1 | PASS — development gate | Run #15: 110 tests, locked Windows compile and inactive EXE; core status/unlock/reset primitives and synthetic workflows pass. Native execution remains unregistered; actual AD lab acceptance and P3 secure handover pending. |
 | P2 | PASS — development gate | Run #19: 144 tests, signed synthetic SDK HTTP help/status/unlock/reset initiation and cards pass. Actual tenant/client acceptance pending. |
 | P3 | PASS — development gate | Run #29: 174 tests; joined signed SDK/HTTPS synthetic reset, one-time reveal, sanitized handover result, scheme isolation and replay denial passed. Real OIDC, AD and G09 pending. |
-| P4 | IN PROGRESS — 325 tests verified; protected CSV persistence candidate | Run #49 backup file-policy tests passed. Protected CSV delivery candidate awaits CI. Manager/IPC, installer, storage and live acceptance pending. |
-| P5 | PENDING | Development CI includes 325 passing tests; full integration, clean Windows 11 and approved lab acceptance pending. |
-| P6 | BLOCKED — release incomplete | Run #49 inactive development EXE exists; final application and production acceptance incomplete. |
+| P4 | IN PROGRESS — 332 tests verified; typed local manager IPC candidate | Run #50 CSV file-policy tests passed. Bounded overview protocol/Windows peer-token adapter awaits CI; listener, role policy, manager controls, installer and live acceptance pending. |
+| P5 | PENDING | Development CI includes 332 passing tests; full integration, clean Windows 11 and approved lab acceptance pending. |
+| P6 | BLOCKED — release incomplete | Run #50 inactive development EXE exists; final application and production acceptance incomplete. |
 
-Current evidence: Run #49 passed 325 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p4-ci-run-49.md. No live AD or production approval.
+Current evidence: Run #50 passed 332 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p4-ci-run-50.md. No live AD or production approval.
 
 Remote: designated private repository on main. P0–P3 development gates passed; P4 in progress. Historical observations below are not current.
 
@@ -465,3 +465,8 @@ Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt.
 
 ### P4 restricted CSV persistence CI run #50
 - [Run 49173549525](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49173549525), source `971e684238300647f2bc82280708af6c3628c791`; observed `in_progress`, conclusion pending. Seven file-policy tests await verification (332 expected total); actual protected canonical-path persistence and effective ACL not exercised. Run #49 remains latest verified EXE (325 tests), artifact 16700966344, SHA-256 E01AC68C019A8BB2A1082A7D38F63EE52E2158E0978E968BD70B198259DBC738. No P4 exit or production changes. Tracking-only commit does not trigger another build.
+
+## P4 continuation — bounded local management protocol and Windows peer identity
+- Reopened exact 5-Hour Implementation Plan (P4, compile-first, hard 300 minutes) and SOT §§21–22. Run #50 verified 332/332 tests, no errors/warnings, locked build and smoke; evidence `evidence/p4-ci-run-50.md`.
+- Implement versioned fixed-size overview request (8 bytes) and response (16 bytes) with one allowlisted method, reserved bytes checked, 5-second linked cancellation, exact current SID and current approved role callbacks, reject malformed/unknown requests and unapproved peer before observation, reauthorize before coarse response. Only role, observed service enum and timestamp; no secrets, raw identifiers or active control flags. Windows connected-pipe peer adapter uses RunAsClient and actual impersonated WindowsIdentity, no service-token fallback. Ten synthetic protocol cases authored; native adapter compilation and CI pending. No new dependency, public route or listener registration.
+- Decisions: start read-only; fixed binary framing rather than arbitrary JSON/command dispatch. Peer adapter alone does not establish local-only transport or approved role policy. Future server must enforce native local-only pipe flag, exact ACL, first-instance ownership, bounded listener lifecycle and fresh role policy, then connect the manager client; actual Windows-token/remote-denial and cancellation acceptance pending. No service-control or emergency action is exposed. Audit persistence, effective SQLite ACL, complete installer, backup restore, repair/uninstall and lab gates remain open. No production changes; original deadline elapsed, not reset. SOT unchanged.

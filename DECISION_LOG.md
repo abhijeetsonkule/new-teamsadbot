@@ -101,3 +101,5 @@
 - P4: fix missing Windows-only helper contracts rather than suppress CA1416 or broaden platform support. Retain protected file ACL and all tests; compile gate remains closed pending corrective CI.
 
 - P4: existing admin-only diagnostics directory for redacted CSV reports, explicit policy and effective parent approval, 2 MiB bound, protected staging and linked receipt. CSV is restricted plaintext, not encrypted; no arbitrary path or external delivery. Partial/orphan files require reconciliation.
+
+- P4 local manager: first protocol allows only bounded read-only overview, exact current peer SID and approved role recheck; fixed versioned binary frame, no request-supplied identity or path. Native local-only pipe transport, role store, first-instance ownership, client and audited controls require separate validation. No live listener enabled.

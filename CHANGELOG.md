@@ -173,3 +173,6 @@
 
 ## 2026-12-14 — P4 restricted audit CSV file delivery candidate
 - Verify run #49 (325 tests). Add restricted redacted CSV persistence, explicit admin/SYSTEM ACL, bounded UTF-8, no overwrite, hash readback and linked receipt; seven synthetic tests await CI. No actual target file delivery.
+
+## 2026-12-14 — P4 bounded local manager protocol candidate
+- Verify run #50 (332 tests). Add fixed-size read-only overview protocol, current SID/role checks, Windows impersonated pipe-peer adapter and ten synthetic cases. CI pending; no listener or live management controls registered.

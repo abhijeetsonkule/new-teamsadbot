@@ -1,3 +1,4 @@
+using System.Runtime.Versioning;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Nodes;
@@ -9,6 +10,7 @@ namespace TeamsADBot.UnitTests;
 public sealed class ProtectedConfigurationTests
 {
     [Fact]
+    [SupportedOSPlatform("windows")]
     public void DpapiEnvelopeRoundTripsAndUsesFreshNonce()
     {
         if(!OperatingSystem.IsWindows())throw new PlatformNotSupportedException("Windows CI required.");
@@ -39,6 +41,7 @@ public sealed class ProtectedConfigurationTests
     [InlineData("tag")]
     [InlineData("nonce")]
     [InlineData("wrappedKey")]
+    [SupportedOSPlatform("windows")]
     public void TamperedEnvelopeDenied(string field)
     {
         if(!OperatingSystem.IsWindows())throw new PlatformNotSupportedException("Windows CI required.");
@@ -50,6 +53,7 @@ public sealed class ProtectedConfigurationTests
     }
 
     [Fact]
+    [SupportedOSPlatform("windows")]
     public void UnknownVersionAndPlaintextRejected()
     {
         if(!OperatingSystem.IsWindows())throw new PlatformNotSupportedException("Windows CI required.");

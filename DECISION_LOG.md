@@ -23,3 +23,5 @@
 - Bind reset options to the original operation, default missing legacy flags to false/false only. Reject unsupported optional reset effects rather than ignore them. Persist only typed status data, never password or raw LDAP details. Native reset remains disabled.
 
 - Configuration §17.1: use actual Windows DPAPI and built-in AES-GCM, not custom key management. Pin ProtectedData 10.0.7 candidate from existing test lock graph. Machine scope requires separate strict NTFS ACLs; no file persistence or activation wired until those controls exist. Feature evaluation requires independent local evidence, with reset provider approval separate from unlock. No production approval.
+
+- Correct platform-specific DPAPI test methods using explicit SupportedOSPlatform annotations rather than disabling platform analysis. Preserve runtime OS checks; Windows CI remains mandatory. Do not advance the next P1 slice until corrected result. Candidate locks not approved or committed on failed compile.

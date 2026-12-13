@@ -5,14 +5,14 @@ Specification: v2.1. Time-box limit: 300 minutes; no claim that 300 minutes were
 | Phase | Status | Evidence / next step |
 |---|---|---|
 | P0 | PASS — development gate | Run #3: locked build, 11 tests, authenticated synthetic SDK HTTP fixture and single EXE smoke passed. Live Microsoft/SCM acceptance deferred to applicable later gates. |
-| P1 | IN PROGRESS — 76 tests passed; protected envelope pending CI | Flag binding and typed audit snapshots verified. DPAPI/AES-GCM envelope and activation guard authored; actual protected file/config integration and native reset still pending. |
+| P1 | IN PROGRESS — Run #11 failed; correction pending CI | 76 tests last verified in Run #10. DPAPI test platform annotations corrected; new candidate locks and crypto tests still unverified. Draft persistence not committed, native reset disabled. |
 | P2 | PENDING | No live Teams auth/RBAC/commands. |
 | P3 | PENDING | No browser OIDC or password handover. |
 | P4 | PENDING | No full wizard, SCM installation, ngrok or Teams ZIP. |
 | P5 | PENDING | P0 C# fixture/smoke tests pass; full integration and approved lab acceptance pending. |
 | P6 | BLOCKED — release incomplete | Inactive P0 EXE exists, but final platform and production release are not complete. |
 
-Current evidence: Run #10 passed 76 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p1-ci-run-10.md. No live AD or production approval.
+Current evidence: Run #10 passed 76 tests, zero warnings/errors, locked restore and inactive EXE smoke. Run #11 failed compilation (3 CA1416 errors). See evidence/p1-ci-run-11.md. No live AD or production approval.
 
 Remote: designated private repository on main. P0 development gate passed; P1 in progress. Historical local-only observations below are not current.
 
@@ -142,3 +142,8 @@ Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt.
 
 ### P1 protected configuration CI run #11
 - [Run 49110640558](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49110640558), source `41776a55ce9f15638f40d65c362b1acb7159ce30`; observed status `in_progress`, conclusion `pending`. Candidate lock refresh and nine new Windows/pure tests await evidence. Run #10 remains last verified successful build (76 tests). No production activation or P1 exit claimed.
+
+## P1 corrective checkpoint — Run #11 compilation failure
+- Run #11 `49110640558`, job `151069359757`, source `41776a55ce9f15638f40d65c362b1acb7159ce30`: failed build on three CA1416 diagnostics in ProtectedConfigurationTests.cs at lines 49, 58, 59 (Windows-only DPAPI calls inside exception assertion lambdas). Tests, publish, smoke and EXE upload skipped. No passing result for the nine new cases.
+- Correct the three Windows-only test method platform annotations with SupportedOSPlatform("windows"); retain existing runtime OS guards, all tests, production platform annotations and warnings-as-errors. Do not suppress CA1416 globally. Controlled candidate lock refresh retained because successful lock emission was skipped. No dependency upgrade.
+- Disabled configuration draft/store proposal withheld from Git after failure observed. Next validate corrected CI before advancing. Run #10 remains last verified build; P1 incomplete, P2–P5 pending, P6 blocked. No live AD access, activation or deadline reset.

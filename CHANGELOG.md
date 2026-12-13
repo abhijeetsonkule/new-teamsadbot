@@ -56,3 +56,6 @@
 
 ## 2026-12-13 — P1 protected configuration foundation
 - Verify Run #10 (76 tests, zero warnings/errors). Add DPAPI LocalMachine + AES-256-GCM configuration envelope and fail-closed feature activation evaluator, nine tests. Candidate dependency refresh required. File ACL/schema/atomic persistence and live activation remain pending.
+
+## 2026-12-13 — P1 DPAPI test compilation correction
+- Run #11 failed with three CA1416 diagnostics in Windows-only assertion lambdas. Add explicit method platform annotations; retain runtime guard and warnings-as-errors. New draft/store changes withheld pending a successful build. Candidate lock refresh and tests pending.

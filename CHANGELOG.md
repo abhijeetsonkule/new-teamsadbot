@@ -27,3 +27,6 @@
 ## 2026-12-13 — P0 locked rebuild and SDK HTTP fixture
 - Verified run #2: 10/10 tests, zero warnings/errors, inactive single-EXE smoke; preserve CI evidence and checksum.
 - Import exact SDK and three NuGet lock candidates from successful build. Add test-only authenticated SDK HTTP expected-replies fixture; CI result pending. Production host remains all-deny.
+
+## 2026-12-13 — P0 development exit
+- Verified run #3 locked build, 11 tests and single inactive EXE; P0 development exit passed per §26. Live acceptance remains pending. Begin P1 core development.

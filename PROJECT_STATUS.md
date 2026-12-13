@@ -1,18 +1,18 @@
-# PROJECT_STATUS — P0 BUILD AND JWT TESTS PASSED; SDK HTTP FIXTURE PENDING
+# PROJECT_STATUS — P0 DEVELOPMENT PASS; P1 NEXT
 
 Specification: v2.1. Time-box limit: 300 minutes; no claim that 300 minutes were spent. Execution ends in this conversation turn, not a background job.
 
 | Phase | Status | Evidence / next step |
 |---|---|---|
-| P0 | PARTIAL — 10 tests passed | Run #2 passed build, JWT middleware fixtures and single EXE process smoke. Exact locks committed; SDK HTTP fixture pending CI. Real channel and SCM acceptance pending. |
-| P1 | PENDING | Strict compile-first gate not met. No AD mutation primitives or durable audit implemented. |
+| P0 | PASS — development gate | Run #3: locked build, 11 tests, authenticated synthetic SDK HTTP fixture and single EXE smoke passed. Live Microsoft/SCM acceptance deferred to applicable later gates. |
+| P1 | READY | P0 development exit satisfied; typed core and mock tests next. |
 | P2 | PENDING | No live Teams auth/RBAC/commands. |
 | P3 | PENDING | No browser OIDC or password handover. |
 | P4 | PENDING | No full wizard, SCM installation, ngrok or Teams ZIP. |
 | P5 | PENDING | P0 C# fixture/smoke tests pass; full integration and approved lab acceptance pending. |
 | P6 | BLOCKED — release incomplete | Inactive P0 EXE exists, but final platform and production release are not complete. |
 
-Current evidence: run #2 passed 10 tests, zero warnings/errors, single EXE publish and inactive process smoke; see evidence/p0-ci-run-2.md. Earlier observations below are historical. No live AD changes or production approval.
+Current evidence: Run #3 passed 11 tests, zero warnings/errors, locked restore, authenticated synthetic SDK HTTP fixture, single EXE publish and inactive process smoke. See evidence/p0-ci-run-3.md. Prior observations below are historical. No live AD changes or production approval.
 
 Remote: designated private repository on main. P1 remains gated by P0 exit evidence; historical local-only observations below are not current.
 
@@ -69,3 +69,8 @@ Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt.
 - Run `49107778686`: https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49107778686
 - Source commit `4e2193550e94539d9c70d7552783efb495d8f461`; observed status `in_progress`, conclusion `not yet reported`. Exact locks now tracked in Git. New test and locked rebuild must be assessed from actual result.
 - Run #2 remains last verified successful development build. No production activation, no P1 advance or final release claimed.
+
+## P0 development exit — run #3 verified
+- Run #3 `49107778686`, source `4e2193550e94539d9c70d7552783efb495d8f461`, completed success 2026-12-13T12:11:12Z. Locked restore with SDK 10.0.404, 11/11 tests, including signed synthetic HTTP through the official Agents SDK, and single inactive EXE smoke passed. See `evidence/p0-ci-run-3.md`.
+- P0 development exit is PASS under canonical §26 (Windows build, single EXE receipt, minimal authenticated SDK fixture). Live Microsoft issuance, production tenant binding, SCM installation, WPF interaction and clean Windows 11 validation remain pending at applicable later gates. No enterprise credentials needed for P1 source work. Previous stricter live-acceptance interpretation is superseded for development gating only, not production authorization.
+- Original deadline elapsed; requested recovery continues, not a claim of five-hour completion.

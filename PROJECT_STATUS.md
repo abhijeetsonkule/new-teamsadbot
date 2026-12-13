@@ -1,4 +1,4 @@
-# PROJECT_STATUS — P0/P1/P2 DEVELOPMENT PASS; P3 IN DEVELOPMENT
+# PROJECT_STATUS — P0–P3 DEVELOPMENT PASS; P4 IN DEVELOPMENT
 
 Specification: v2.1. Time-box limit: 300 minutes; no claim that 300 minutes were spent. Execution ends in this conversation turn, not a background job.
 
@@ -8,13 +8,13 @@ Specification: v2.1. Time-box limit: 300 minutes; no claim that 300 minutes were
 | P1 | PASS — development gate | Run #15: 110 tests, locked Windows compile and inactive EXE; core status/unlock/reset primitives and synthetic workflows pass. Native execution remains unregistered; actual AD lab acceptance and P3 secure handover pending. |
 | P2 | PASS — development gate | Run #19: 144 tests, signed synthetic SDK HTTP help/status/unlock/reset initiation and cards pass. Actual tenant/client acceptance pending. |
 | P3 | PASS — development gate | Run #29: 174 tests; joined signed SDK/HTTPS synthetic reset, one-time reveal, sanitized handover result, scheme isolation and replay denial passed. Real OIDC, AD and G09 pending. |
-| P4 | IN PROGRESS — 281 tests verified; emergency stop candidate | Manager/preflight compiled and tests passed. Durable fail-closed local write latch and native dispatch checks authored; CI pending. Marker provisioning, authorized manager control/audit wiring and live host remain pending. |
+| P4 | IN PROGRESS — 290 tests verified; protected marker candidate | Run #41 emergency latch passed. New protected first-install STOP marker and ACL candidate awaits CI. Actual provisioning, manager/IPC, installer, audit and live acceptance pending. |
 | P5 | PENDING | P0 C# fixture/smoke tests pass; full integration and approved lab acceptance pending. |
 | P6 | BLOCKED — release incomplete | Inactive P0 EXE exists, but final platform and production release are not complete. |
 
-Current evidence: Run #40 passed 281 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p4-ci-run-40.md. No live AD or production approval.
+Current evidence: Run #41 passed 290 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p4-ci-run-41.md. No live AD or production approval.
 
-Remote: designated private repository on main. P0/P1/P2 development gates passed; P3 in progress. Historical local-only observations below are not current.
+Remote: designated private repository on main. P0–P3 development gates passed; P4 in progress. Historical observations below are not current.
 
 Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt. Later Windows builds supersede the initial missing-EXE observation.
 
@@ -382,3 +382,9 @@ Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt.
 
 ### P4 emergency write-stop CI run #41
 - [Run 49169653257](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49169653257), source `c7ad07ea6c7ab1a02f7eabf9609620aacb1da307`; observed status `in_progress`, conclusion `pending`. Nine new synthetic marker/activation cases and native dispatch compilation await verification. Run #40 remains last successful locked build (281 tests); EXE artifact 16698598055, evidence 16699615069; CI EXE SHA-256 F1FD5527013CC21A6A9A03C3EED22F55F40B1481D88950FDF741D1AE41ACCE0B. Actual marker provisioning, authorized manager and audit wiring, installer and service control remain pending. No service changes, live tunnel, AD mutation, production activation or P4 exit.
+
+## P4 continuation — protected initial emergency marker
+- Verified run #41: 290/290 tests, zero warnings/errors, locked restore, single inactive EXE and smoke passed. Evidence `evidence/p4-ci-run-41.md`. No deployment acceptance.
+- Add explicit protected marker file ACL, administrator/SYSTEM full control and exact dedicated service read/execute only. New installer candidate requires current elevated administrator, fixed canonical layout, exclusive installer evidence and independently approved effective parent; creates with FileMode.CreateNew and explicit ACL at creation, initializes STOP=1, flushes and verifies content and structural ACL. Existing marker never overwritten; failure remains stopped/absent/invalid, no automatic cleanup or re-enable. No new dependency or public route. Seven synthetic ACL/initialization cases authored; native creation compilation and tests pending. No actual protected marker provision, actual service or manager control, effective token proof or audit integration yet.
+- Design choice: first install starts STOPPED, not merely configured OFF; later re-enablement requires a separate reviewed activation path (not implemented). SOT §§5.3,16.1,21–23 unchanged. API reviewed: https://learn.microsoft.com/en-us/dotnet/api/system.io.filesystemaclextensions.create?view=net-10.0 .
+- Remaining: installer transaction and exclusive lock, local authorized manager/IPC and audit wiring, audit WAL/SHM storage, service start/repair/uninstall, ngrok actual acceptance and backup/restore. No live operations, no original deadline reset. Existing bounded workflow-file push trigger requests Windows CI; outcome pending.

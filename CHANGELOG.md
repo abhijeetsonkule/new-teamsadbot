@@ -146,3 +146,6 @@
 
 ## 2026-12-13 — P4 durable emergency write-stop candidate
 - Verify Run #40 (281 tests); add fail-closed one-way local marker, current administrator gate, durable stop persistence, activation overload and mandatory native dispatch checks. Nine synthetic cases; CI pending. No manager control, marker provisioning or live host registration yet.
+
+## 2026-12-14 — P4 protected initial emergency marker
+- Verify Run #41 (290 tests); add explicit creation-time ACL and new-only STOP marker initializer, elevated installer candidate and seven synthetic cases. CI pending. No actual provisioning or activation.

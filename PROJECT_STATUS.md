@@ -130,3 +130,6 @@ Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt.
 - Run #9 observed completed / success at this checkpoint. 72 tests verified, evidence in `evidence/p1-ci-run-9.md`.
 - Bind auto-unlock and force-change flags in the confirmation and exact state transition, reject reset flags on unlock, persist typed allowlisted pre/post snapshots and verification classification. Existing default-only fixture reset rejects optional flags rather than silently ignoring them. Four additional tests authored; CI not yet verified. No new dependencies or production activation.
 - Protected configuration, full event detail/JSONL integration, confirmation/cancel activity receipt coverage and native reset/handover remain pending. P1 not complete. Original deadline elapsed; requested continuation only.
+
+### P1 typed audit and flag binding CI run #10
+- [Run 49110262929](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49110262929), source `65ba9fa906a8647e7dbae54ad56f28c80d9a54f2`; observed status `in_progress`, conclusion `pending`. Four additional tests and locked rebuild require actual CI evidence. Run #9 remains last verified successful build (72 tests). No live AD operation or phase exit claimed.

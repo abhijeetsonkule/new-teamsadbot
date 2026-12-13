@@ -8,11 +8,11 @@ Specification: v2.1. Time-box limit: 300 minutes; no claim that 300 minutes were
 | P1 | PASS — development gate | Run #15: 110 tests, locked Windows compile and inactive EXE; core status/unlock/reset primitives and synthetic workflows pass. Native execution remains unregistered; actual AD lab acceptance and P3 secure handover pending. |
 | P2 | PASS — development gate | Run #19: 144 tests, signed synthetic SDK HTTP help/status/unlock/reset initiation and cards pass. Actual tenant/client acceptance pending. |
 | P3 | PASS — development gate | Run #29: 174 tests; joined signed SDK/HTTPS synthetic reset, one-time reveal, sanitized handover result, scheme isolation and replay denial passed. Real OIDC, AD and G09 pending. |
-| P4 | IN PROGRESS — 210 tests verified; tunnel lifecycle candidate | Acquisition/staging tests passed; bounded supervisor with approval, health and owned-cleanup contract authored. Native Windows Job Object, actual provider probe, installer and other P4 work pending. |
+| P4 | IN PROGRESS — 218 tests verified; Windows owned-job candidate | Supervisor lifecycle tests passed; native creation-time job membership and bounded cleanup adapter authored. Native fixture CI, actual ngrok factory/probe/lease and installer pending. |
 | P5 | PENDING | P0 C# fixture/smoke tests pass; full integration and approved lab acceptance pending. |
 | P6 | BLOCKED — release incomplete | Inactive P0 EXE exists, but final platform and production release are not complete. |
 
-Current evidence: Run #33 passed 210 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p4-ci-run-33.md. No live AD or production approval.
+Current evidence: Run #34 passed 218 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p4-ci-run-34.md. No live AD or production approval.
 
 Remote: designated private repository on main. P0/P1/P2 development gates passed; P3 in progress. Historical local-only observations below are not current.
 
@@ -325,3 +325,8 @@ Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt.
 
 ### P4 tunnel supervisor lifecycle CI run #34
 - [Run 49166511222](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49166511222), source `a1e420c530c0a4a398a0132a53c1588668ba30b9`; observed status `in_progress`, conclusion `pending`. Eight new synthetic lifecycle cases await verification. Run #33 remains last successful locked build (210 tests); EXE artifact 16698016327, evidence 16697323633; CI EXE SHA-256 423887260A6CA497754562CD72F5544C50606D924E28680D347F8E7906C3773B. Native owned process factory, endpoint probe, acquisition wizard, service installation and provider approval remain pending. No live tunnel, AD mutation, production activation or P4 exit.
+
+## P4 continuation — Windows Job Object ownership candidate
+- Run #34 verified 218 tests, including eight supervisor lifecycle fixtures; locked build and inactive EXE smoke passed.
+- Add WindowsOwnedJob implementing IOwnedTunnel. Use Windows PROC_THREAD_ATTRIBUTE_JOB_LIST at process creation, create suspended, verify membership before resume, no shell/handle inheritance, KILL_ON_JOB_CLOSE with no breakaway. Use direct executable, quoted args, child-only Unicode environment; clear transient environment buffer/remove ngrok token reference, no raw child output capture. Observe requires injected bounded health probe, never PID alone. Cleanup requests entire job termination and checks active process count and root exit with eight-second deadline; uncertainty throws for supervisor latch. No claim of guaranteed atomic rollback on creator death during native API call, effective access, or provider health. Four new Windows fixtures (root/descendant cleanup, shell rejection, quoting); actual CI pending. Harmless Windows PowerShell sleep is a test fixture only, not production launch.
+- Docs reviewed: https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-updateprocthreadattribute ; https://learn.microsoft.com/en-us/windows/win32/procthread/job-objects ; https://learn.microsoft.com/en-us/windows/win32/api/jobapi2/nf-jobapi2-queryinformationjobobject . Actual ngrok-specific factory, cross-process protected lease, binary/config revalidation, provider-approved health probe, acquisition UI, SCM/ACL/cache, package/manager/audit remain pending. No live tunnel or AD operation, no production registration or deadline reset. SOT unchanged.

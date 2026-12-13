@@ -125,3 +125,6 @@
 
 ## 2026-12-13 — P4 tunnel supervisor lifecycle candidate
 - Verify Run #33 (210 tests); add bounded approval-aware supervisor and owned process contract, sanitized state, retry exhaustion, cancellation cleanup and uncertain-ownership latch. Eight synthetic cases, CI pending. Native process ownership and endpoint probe remain pending; no tunnel launched.
+
+## 2026-12-13 — P4 Windows Job Object ownership candidate
+- Verify Run #34 (218 tests); add creation-time job assignment, suspended membership check, kill-on-close and bounded termination verification, no shell/handle inheritance or raw child output. Four native Windows fixture cases authored; CI pending. Actual ngrok factory and exclusive lease not implemented.

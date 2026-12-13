@@ -131,3 +131,5 @@
 - P4: tested locked-provider NO_CKPT_ON_CLOSE supports disposable fixture lifecycle. Use explicitly retained connections only for fresh provisioning candidate, SQLite-generated sidecars, exact per-file ACLs under held installer mutex and approval; do not adopt existing sidecars. Keep operational opens unchanged until effective token and checkpoint strategy verified. No ACL broadening, schema/layout change or registration.
 
 - P4: explicit retained ledger instance uses common Open with current approval, required existing sidecars, no implicit initialization, FULL/FK/schema/WAL checks, soft 1000-page autocheckpoint and 16 MiB journal size limit, exclusive explicit checkpoint. No hard disk quota or proven lease/identity; normal fixture opens unchanged, actual host composition and effective service acceptance pending.
+
+- P4: test actual NTFS access with restricted elevated CI runner identity (disable Administrators and maximum privileges) in disposable fixture, no account or system permission changes. This does not establish intended SCM identity, separate ordinary-user denial or host acceptance. Fail on missing fixture prerequisites; no silent skip.

@@ -8,11 +8,11 @@ Specification: v2.1. Time-box limit: 300 minutes; no claim that 300 minutes were
 | P1 | PASS — development gate | Run #15: 110 tests, locked Windows compile and inactive EXE; core status/unlock/reset primitives and synthetic workflows pass. Native execution remains unregistered; actual AD lab acceptance and P3 secure handover pending. |
 | P2 | PASS — development gate | Run #19: 144 tests, signed synthetic SDK HTTP help/status/unlock/reset initiation and cards pass. Actual tenant/client acceptance pending. |
 | P3 | PASS — development gate | Run #29: 174 tests; joined signed SDK/HTTPS synthetic reset, one-time reveal, sanitized handover result, scheme isolation and replay denial passed. Real OIDC, AD and G09 pending. |
-| P4 | IN PROGRESS — 442 tests verified; opt-in retained operational ledger candidate | Run #63 fresh provisioning passed. Central retained connection and checkpoint candidate awaits CI; actual restricted service access, installer, manager and SCM acceptance pending. |
-| P5 | PENDING | Development CI includes 442 passing tests; integration, clean Windows 11 and approved lab acceptance pending. |
-| P6 | BLOCKED — release incomplete | Run #63 inactive development EXE exists; final application and production acceptance incomplete. |
+| P4 | IN PROGRESS — 450 tests verified; restricted Windows token audit fixture | Run #64 operational retention passed. Actual NTFS restricted-token fixture awaits CI; intended service identity, cross-process recovery, installer, manager and SCM acceptance pending. |
+| P5 | PENDING | Development CI includes 450 passing tests; integration, clean Windows 11 and approved lab acceptance pending. |
+| P6 | BLOCKED — release incomplete | Run #64 inactive development EXE exists; final application and production acceptance incomplete. |
 
-Current evidence: Run #63 passed 442 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p4-ci-run-63.md. No live AD or production approval.
+Current evidence: Run #64 passed 450 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p4-ci-run-64.md. No live AD or production approval.
 
 Remote: designated private repository on main. P0–P3 development gates passed; P4 in progress. Historical observations below are not current.
 
@@ -582,3 +582,8 @@ Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt.
 
 ### P4 opt-in operational retained audit CI run #64
 - [Run 49179043473](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49179043473), source `98b1760efc82da50f60904bb53d5d15f361d4f2f`; observed `in_progress`, conclusion pending. Eight additional operational-retention cases await verification (450 expected total). Actual service-token access, cross-process recovery, storage pressure, protected current approval/maintenance ownership, host integration and SCM acceptance remain unverified. Run #63 is latest verified EXE (442 tests), artifact 16703153253, CI SHA-256 F330766C183D4AD15C2665F14DCA03CCF905D0F5105C56A85FE529B2855CA702. No actual installation, permission change, P4 exit or production operation. Tracking-only commit does not trigger another build.
+
+## P4 continuation — actual restricted Windows token / NTFS fixture
+- Reopened exact uploaded original plan §6, SOT §§5.3,16.1,20,22 and 27 (G01/G02/G06, SEC10/SEC11). Run #64 verified 450/450 tests; evidence `evidence/p4-ci-run-64.md`.
+- Add two actual Windows NTFS fixture tests in RestrictedWindowsAuditTests: fresh isolated temp directory with exact ServiceRead root ACL, SQLite-generated retained files with exact per-file ACL, synthetic read-only config and admin-only file. CreateRestrictedToken on elevated disposable CI runner account with DISABLE_MAX_PRIVILEGE and Administrators disabled (deny-only); RunImpersonated verifies actual current SID and non-admin group result. Test actual ledger durable request/result, deduplication after reopen, exclusive fixture checkpoint and sidecar retention; negative direct OS access tests deny root creation, database deletion, config modification, and admin-only file reads, allow audit file read/write. Require actual elevated fixture setup; failure not skipped. No account creation or changes outside uniquely named disposable fixture; finally cleanup under original identity. Two cases, 452 expected; compile/test pending.
+- This is thread impersonation of a restricted CI runner account, not the intended domain service account or real SCM startup, separate ordinary-user identity, process restart/crash recovery, DPAPI service access or production gate evidence. No production access, new packages, runtime changes, or ACL changes outside test directory. Actual intended-host approval and full P4 completion remain blocked; original 300-minute limit elapsed, not reset.

@@ -46,3 +46,5 @@ Update: run #61 verified 429 tests including audit ACL policy. Four locked-provi
 Update: run #62 verified 433 tests including four WAL lifecycle experiments. Fresh retained provisioning candidate submitted; final effective service access, operational retention, installer and P4 exit remain pending.
 
 Update: run #63 verified 442 tests including fresh retained provisioning; opt-in operational retained connection and maintenance checkpoint candidate submitted, actual service identity/installer/manager acceptance still pending.
+
+Update: run #64 verified 450 tests including retained operational ledger. Actual restricted runner token NTFS fixture submitted; CI pending, intended service identity and P4 exit remain blocked.

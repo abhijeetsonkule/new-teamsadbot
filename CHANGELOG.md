@@ -215,3 +215,6 @@
 
 ## 2026-12-14 — P4 opt-in operational retained ledger candidate
 - Verify run #63 (442 tests). Add approval-gated retained operational ledger factory, central connection safeguards, exclusive checkpoint and eight new synthetic tests. No host activation or actual service access.
+
+## 2026-12-14 — P4 restricted Windows token audit fixture
+- Verify run #64 (450 tests). Add two actual NTFS restricted-token ledger and negative-access fixtures; CI pending. No service installation or activation.

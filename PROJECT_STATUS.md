@@ -452,3 +452,8 @@ Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt.
 
 ### P4 backup file platform correction CI run #49
 - [Run 49173219466](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49173219466), source `7cea4bef8d0fde9f575b59f092631cc19ca0f8cd`; observed `in_progress`, conclusion pending. Eight file-policy cases await verification (325 expected tests). Run #47 remains latest verified EXE (317 tests); run #48 failed compile with four CA1416 errors, tests not executed. No actual persistence, restore, P4 exit or production changes. Tracking-only commit does not trigger another build.
+
+### P4 checklist reconciliation and corrective CI recheck
+- Reopened the original implementation plan §6 and canonical SOT v2.1; reconciled all 16 P4 checklist items against repository source and existing evidence. See `evidence/p4-checklist-reconciliation.md`. No production-complete claims.
+- Run #49 job 151268640397 still in progress at recheck: setup and checkout succeeded, restore/compile/test/publish running, smoke and artifact pending. Last verified run #47 (317 tests). No duplicate workflow or new feature before corrective gate clears.
+- Critical remaining path includes authenticated local IPC and management controls, full install transaction, effective SQLite/storage ACL and SCM service identity/startup, protected export/backup and real maintenance acceptance. Tracking-only update; no source, SOT, deadline or production-state changes.

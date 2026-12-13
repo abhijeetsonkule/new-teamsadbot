@@ -1,0 +1,26 @@
+# P4 checklist reconciliation — development checkpoint
+
+Basis: 5-Hour Implementation Plan §6 (16 checklist items); SOURCE_OF_TRUTH.md v2.1 §§5.3,16,20–24,26–28. Reviewed repository source at 8df4837cedff97b80d6952ed362c0512326299e5. This is a source/evidence review, not execution on a target host. No item is counted as production-accepted.
+
+| # | Plan checklist | Existing development component | Remaining implementation / acceptance |
+|---|---|---|---|
+| 1 | Six-screen WPF setup wizard | SetupWizardWindow, six pages, disabled draft validation/save | Complete install action and approved Windows UI workflow |
+| 2 | Domain auto-detection | WindowsDirectoryDiscovery, joined-domain locator | Actual target-host discovery and review |
+| 3 | DC selection and connectivity test | SetupDirectoryCandidate, TCP 389 and signed/sealed wizard-identity RootDSE | Dedicated service identity proof, approved target connectivity |
+| 4 | Azure Bot credential configuration | SetupWizardWindow and configuration draft validator | Real token/tenant checks and approved active configuration |
+| 5 | Authorized engineer management | Proposed engineer entries, typed configuration | Authenticated local role management, durable audited changes, revocation |
+| 6 | Encrypted configuration storage | ProtectedConfigurationEnvelope, ProtectedDraftStore, WindowsConfigPathVerifier | Effective ACL and exclusive ownership, install/rotation/recovery validation |
+| 7 | ngrok installation detection and approved acquisition | AgentAcquisition and approved hash/ZIP policy candidate | Actual supported vendor acquisition/version and setup integration |
+| 8 | ngrok process supervision | TunnelSupervisor, ownership lease and Windows job/process candidates | Real provider acceptance, startup/shutdown and service integration |
+| 9 | Windows Service registration | WindowsServiceRegistration, disabled-only candidate | Install transaction, approved start/stop, reboot and real SCM acceptance |
+| 10 | Dedicated service account | ServiceRegistrationPlan identity checks and SecureString registration | Approved account/logon and actual service-context proof |
+| 11 | ProgramData ACLs | InstallLayoutPlan, InstallDirectoryAcl, WindowsInstallDirectories | Actual provisioning, effective ACL, SQLite WAL/SHM storage without broad parent Modify |
+| 12 | Native extraction and SCM environment | Private cache/temp plan and service-specific registry candidate | Actual pre-start provisioning and bundled native load in SCM |
+| 13 | Teams app ZIP generator | TeamsPackageBuilder and setup export UI | Official schema validation and actual tenant/client acceptance |
+| 14 | Basic management dashboard | ManagerWindow and LocalPreflight, read-only | Authenticated local IPC, role-filtered data and controls |
+| 15 | Preflight, emergency stop, repair/uninstall | Local preflight and protected stop-marker candidates | Authorized service controls, durable emergency-stop integration, repair/uninstall, actual tests |
+| 16 | Audit export and backup/restore | Audit CSV preparation, JSONL outbox, encrypted backup and rehearsal verified in #47; protected backup persistence candidate pending #49 | Protected CSV delivery, actual fixed-path backup, key/retention policy, manifest, scheduled backup, true stopped-service restore and lab acceptance |
+
+Priority after corrective CI: authenticated local manager/control and install transaction are required for P4 exit, not optional polish. Protected export delivery remains pending. No arbitrary file/process IPC methods, broad ACL changes, public manager routes, or production AD mutation.
+
+Latest observed #49: job 151268640397, setup/checkout succeeded, restore/build/test/publish still in progress; no new verified EXE. #47 remains last verified successful build: 317 tests. Original five-hour deadline elapsed; continuation does not reset it.

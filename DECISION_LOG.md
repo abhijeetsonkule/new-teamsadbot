@@ -115,3 +115,5 @@
 - P4: explicit separate local SID roles, immutable revisioned snapshots, deny stale policy, enum reasons, full approval binding and unique approval receipt; allow empty revoked snapshot (no pipe). Durable intent only; protected role storage/atomic activation and audited outcome remain required, no schema/layout change or implicit recovery bypass.
 
 - P4: prioritize canonical fresh executable staging while role persistence design remains blocked. Use bounded 512 MiB streaming copy of actual current EXE, approved hash, exact protected parent/file ACL, no overwrite or automatic rollback. Partial artifacts require reconciliation; actual exclusive ownership, UAC transaction and SCM validation still required.
+
+- P4: protected global mutex must be newly created, reject existing/squatted name, synchronous same-thread ownership and readback. Connect protected fresh staging steps; 128 MiB preliminary reserve, fail closed and preserve uncertain partial files. Full installer transaction/rollback/lock continuity and native acceptance remain required.

@@ -191,3 +191,6 @@
 
 ## 2026-12-14 — P4 protected executable staging candidate
 - Verify run #55 (387 tests). Add approved current EXE streaming copy, no-overwrite staging, explicit restricted ACL, hash readback and eight synthetic copy cases. CI pending; no actual installer execution or role activation.
+
+## 2026-12-14 — P4 exclusive installer and connected staging candidate
+- Verify run #56 (395 tests). Add protected global mutex and connected fresh directory/stop-marker/executable staging with current approvals and final verification. Seven new synthetic cases await CI; no complete installation or service startup.

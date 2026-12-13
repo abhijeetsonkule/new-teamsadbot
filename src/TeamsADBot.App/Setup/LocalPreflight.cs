@@ -55,7 +55,7 @@ internal static class LocalPreflight
         }
         catch{return false;}
     }
-    private static ObservedServiceState ReadServiceState()
+    internal static ObservedServiceState ReadServiceState()
     {
         using var scm=OpenSCManagerW(null,null,1); // CONNECT only
         if(scm.IsInvalid)return Marshal.GetLastWin32Error()==5?ObservedServiceState.AccessDenied:ObservedServiceState.Unknown;

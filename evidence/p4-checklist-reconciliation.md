@@ -34,3 +34,5 @@ Update: run #55 verified 387 tests including local role proposal and audit inten
 Update: run #56 verified 395 tests, including eight artifact-copy cases. Protected installer mutex and connected fresh directory/stop-marker/EXE staging candidate added; full configuration/audit/SCM transaction and native acceptance remain incomplete.
 
 Update: run #57 verified 402 tests, including seven mutex/staging cases. Required initial encrypted configuration candidate integrated into fresh staging; actual native install, config/service-context proof, SQLite/WAL/SHM rights and SCM transaction remain incomplete.
+
+Update: run #58 verified 410 tests, including eight config/staging cases. Admin-only fresh audit initialization candidate integrated under existing mutex; final service-effective DB/WAL/SHM permissions, actual installation and SCM readiness remain open.

@@ -25,7 +25,7 @@ public static class InstallerMutexPolicy
     }
 }
 
-public enum FreshStagingStep { Precheck, Directories, StopMarker, Executable, FinalVerification, Configuration }
+public enum FreshStagingStep { Precheck, Directories, StopMarker, Executable, FinalVerification, Configuration, AuditDatabase }
 public sealed record FreshStagingResult(bool Staged,FreshStagingStep Step,bool ReconciliationRequired)
 {
     public bool InstallationComplete=>false;
@@ -36,7 +36,7 @@ public sealed record FreshStagingResult(bool Staged,FreshStagingStep Step,bool R
 public static class FreshInstallStaging
 {
     public static FreshStagingResult Run(Func<bool> currentApproval,Action precheck,Action directories,
-        Action stopMarker,Action executable,Action finalVerification,Action? configuration=null)
+        Action stopMarker,Action executable,Action finalVerification,Action? configuration=null,Action? auditDatabase=null)
     {
         ArgumentNullException.ThrowIfNull(currentApproval);
         ArgumentNullException.ThrowIfNull(precheck);ArgumentNullException.ThrowIfNull(directories);
@@ -52,6 +52,7 @@ public static class FreshInstallStaging
             step=FreshStagingStep.StopMarker;stopMarker();Check();
             step=FreshStagingStep.Executable;executable();Check();
             if(configuration is not null){step=FreshStagingStep.Configuration;configuration();Check();}
+            if(auditDatabase is not null){step=FreshStagingStep.AuditDatabase;auditDatabase();Check();}
             step=FreshStagingStep.FinalVerification;finalVerification();Check();
             return new(true,step,false);
         }

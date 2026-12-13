@@ -119,3 +119,5 @@
 - P4: protected global mutex must be newly created, reject existing/squatted name, synchronous same-thread ownership and readback. Connect protected fresh staging steps; 128 MiB preliminary reserve, fail closed and preserve uncertain partial files. Full installer transaction/rollback/lock continuity and native acceptance remain required.
 
 - P4: fresh config must be revision 1, schema 3 and disabled, exact approved service SID plus independently resolved UPN/account, protected encrypted same-directory creation with no overwrite. Keep mutex and current approval through final config verification. No layout/schema change, plaintext export or activation; native service-context proof and audit/SCM transaction remain open.
+
+- P4: stage fresh empty audit.db under installer mutex with explicit admin/SYSTEM-only ACL; preserve canonical path and ServiceRead parent. No implicit DB recreation, existing sidecar adoption, deletion or journal downgrade. Final service rights and actual WAL/SHM lifecycle proof required before SCM startup; staging is not service readiness.

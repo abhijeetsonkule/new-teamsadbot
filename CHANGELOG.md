@@ -197,3 +197,6 @@
 
 ## 2026-12-14 — P4 protected initial configuration staging
 - Verify run #57 (402 tests). Extend exclusive fresh staging with disabled revision-1 config, service identity binding, protected AES-GCM/DPAPI envelope, no-overwrite staging and exact decrypt/readback. Eight new synthetic cases await CI. No completed install or service start.
+
+## 2026-12-14 — P4 protected fresh audit initialization
+- Verify run #58 (410 tests). Integrate admin-only fresh SQLite initialization, schema/integrity/reopen checks, existing file/sidecar rejection and ten new tests. CI pending; final service DB/WAL/SHM permissions unresolved.

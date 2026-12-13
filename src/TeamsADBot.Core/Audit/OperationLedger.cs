@@ -118,9 +118,11 @@ CREATE INDEX idx_outbox_pending ON audit_export_outbox(exported_utc,created_utc)
         catch { connection.Dispose(); throw; }
     }
 
-    public void Initialize()
+    public void Initialize()=>InitializeSchema(true);
+
+    private void InitializeSchema(bool allowCreate)
     {
-        using var db = Open(true);
+        using var db = Open(allowCreate);
         using (var journal = db.CreateCommand())
         {
             journal.CommandText = "PRAGMA journal_mode=WAL;";
@@ -135,7 +137,7 @@ CREATE INDEX idx_outbox_pending ON audit_export_outbox(exported_utc,created_utc)
             using var schema = Command(db, tx, Schema + "\nPRAGMA user_version=1;");
             schema.ExecuteNonQuery();
         }
-        else if (current != 1) throw new InvalidOperationException("AUDIT_SCHEMA_UNSUPPORTED");
+        else if (!allowCreate || current != 1) throw new InvalidOperationException("AUDIT_SCHEMA_UNSUPPORTED");
         tx.Commit();
     }
 

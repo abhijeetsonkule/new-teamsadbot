@@ -70,11 +70,13 @@ internal static class WindowsFreshInstallStaging
             if(marker.Length!=1||marker.ReadByte()!=1)throw new InvalidOperationException("INSTALL_STOP_MARKER_INVALID");
             using var config=new FileStream(plan.Layout.Config,FileMode.Open,FileAccess.Read,FileShare.Read);
             FreshInstallConfiguration.Verify(config,draft,plan.AccountSid);
+            WindowsFreshInstallAudit.VerifyFresh(plan);
         }
         return FreshInstallStaging.Run(Current,Precheck,
             ()=>WindowsInstallDirectories.CreateFresh(plan.Layout,plan.AccountSid,effectiveParentApproved,Current()),
             ()=>WindowsEmergencyMarkerProvisioning.CreateFresh(plan.Layout,plan.AccountSid,Current(),effectiveParentApproved),
             ()=>WindowsInstallArtifact.CopyCurrentExecutable(plan,Current,effectiveParentApproved,artifactApproved),Verify,
-            ()=>WindowsFreshInstallConfiguration.WriteFresh(plan,draft,Current,effectiveParentApproved));
+            ()=>WindowsFreshInstallConfiguration.WriteFresh(plan,draft,Current,effectiveParentApproved),
+            ()=>WindowsFreshInstallAudit.CreateFresh(plan,Current,effectiveParentApproved));
     }
 }

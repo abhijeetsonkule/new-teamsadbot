@@ -1,0 +1,173 @@
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Security;
+using System.Security.AccessControl;
+using System.Security.Cryptography;
+using System.Security.Principal;
+using Microsoft.Win32;
+using Microsoft.Win32.SafeHandles;
+using TeamsADBot.Core.Configuration;
+
+namespace TeamsADBot.App.Setup;
+
+// Registration ONLY. No StartService or enable API; an inactive host stays
+// inactive. Never call this until all independent installer gates are verified.
+// A successful result is a newly registered disabled service, not installation
+// or service-context acceptance. No GUI or runtime caller is registered.
+internal static class WindowsServiceRegistration
+{
+    internal static void RegisterDisabled(ServiceRegistrationPlan plan,SecureString password,
+        Func<ServiceRegistrationEvidence> current)
+    {
+        using var identity=WindowsIdentity.GetCurrent();
+        if(!new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator)||!current().Ready||
+            password.Length is <1 or >1024||!password.IsReadOnly())
+            throw new InvalidOperationException("SCM_PREREQUISITES_BLOCKED");
+        var expected=InstallLayoutPlan.Create(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
+            Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData));
+        if(!plan.Layout.Directories.SequenceEqual(expected.Directories)||
+            !string.Equals(ResolveSid(plan.Account),plan.AccountSid,StringComparison.Ordinal))
+            throw new InvalidOperationException("SCM_IDENTITY_OR_LAYOUT_MISMATCH");
+
+        var acl=new InstallDirectoryAcl(plan.AccountSid);
+        if(plan.Layout.Directories.Any(d=>!acl.VerifyDirectory(d.Path,d.Access)))
+            throw new InvalidOperationException("SCM_DIRECTORY_ACL_MISMATCH");
+        var configPaths=new WindowsConfigPathVerifier(plan.Layout.DataRoot,plan.AccountSid);
+        var programPaths=new WindowsConfigPathVerifier(plan.Layout.ProgramRoot,plan.AccountSid);
+        if(!configPaths.IsApproved(plan.Layout.Config,false)||!programPaths.IsApproved(plan.Layout.Executable,false))
+            throw new InvalidOperationException("SCM_FILE_ACL_MISMATCH");
+
+        // Independent disabled-config approval is required. Hold the binary
+        // read handle through registration to deny ordinary write/delete races.
+        using var image=new FileStream(plan.Layout.Executable,FileMode.Open,FileAccess.Read,FileShare.Read);
+        if(image.Length is <2 or >512*1024*1024||
+            !CryptographicOperations.FixedTimeEquals(SHA256.HashData(image),Convert.FromHexString(plan.ExecutableSha256)))
+            throw new InvalidOperationException("SCM_ARTIFACT_MISMATCH");
+        using var scm=OpenSCManagerW(null,null,0x0003); // CONNECT | CREATE_SERVICE
+        if(scm.IsInvalid)throw new InvalidOperationException("SCM_OPEN_FAILED");
+        if(!current().Ready)throw new InvalidOperationException("SCM_PREREQUISITES_BLOCKED");
+        IntPtr secret=IntPtr.Zero;
+        ServiceHandle created;
+        try
+        {
+            secret=Marshal.SecureStringToGlobalAllocUnicode(password);
+            // Do not accept an embedded NUL that would truncate the password.
+            for(int i=0;i<password.Length;i++)
+                if(Marshal.ReadInt16(secret,i*2)==0)throw new InvalidOperationException("SCM_PASSWORD_INVALID");
+            // CreateService fails when the name exists; never open or modify
+            // a pre-existing service. Own process, disabled, normal error control.
+            created=CreateServiceW(scm,ServiceRegistrationPlan.Name,"Teams AD Bot",
+                0x000F0007,ServiceRegistrationPlan.OwnProcess,ServiceRegistrationPlan.Disabled,1,
+                plan.BinaryCommand,null,IntPtr.Zero,null,plan.Account,secret);
+        }
+        finally{if(secret!=IntPtr.Zero)Marshal.ZeroFreeGlobalAllocUnicode(secret);}
+        using(created)
+        {
+            if(created.IsInvalid)throw new InvalidOperationException("SCM_CREATE_FAILED_OR_EXISTS");
+            try
+            {
+                ApplyRestrictedServiceDacl(created);
+                uint sidType=1; // SERVICE_SID_TYPE_UNRESTRICTED; actual token still unverified.
+                if(!ChangeServiceConfig2W(created,5,ref sidType)||
+                    !QueryServiceConfig2W(created,5,out uint actualSidType,4,out uint needed)||
+                    actualSidType!=1||needed>4)
+                    throw new InvalidOperationException("SCM_SERVICE_SID_MISMATCH");
+                VerifyConfiguration(created,plan);
+                ApplyEnvironment(plan.Layout);
+                if(!current().Ready)throw new InvalidOperationException("SCM_PREREQUISITES_BLOCKED");
+            }
+            catch
+            {
+                // Only the handle obtained from this successful create is used.
+                // No start, existing-service deletion or destructive data rollback.
+                if(!DeleteService(created))throw new InvalidOperationException("SCM_ROLLBACK_UNCERTAIN");
+                throw;
+            }
+        }
+    }
+    private static string ResolveSid(string account)=>
+        ((SecurityIdentifier)new NTAccount(account).Translate(typeof(SecurityIdentifier))).Value;
+    private static void VerifyConfiguration(ServiceHandle service,ServiceRegistrationPlan plan)
+    {
+        QueryServiceConfigW(service,IntPtr.Zero,0,out uint size);
+        if(size<Marshal.SizeOf<QueryConfig>()||size>65536)
+            throw new InvalidOperationException("SCM_READBACK_FAILED");
+        IntPtr buffer=Marshal.AllocHGlobal((int)size);
+        try
+        {
+            if(!QueryServiceConfigW(service,buffer,size,out _))throw new InvalidOperationException("SCM_READBACK_FAILED");
+            var cfg=Marshal.PtrToStructure<QueryConfig>(buffer);
+            string? account=Marshal.PtrToStringUni(cfg.Account);
+            if(account is null||!plan.Matches(cfg.ServiceType,cfg.StartType,Marshal.PtrToStringUni(cfg.BinaryPath),ResolveSid(account)))
+                throw new InvalidOperationException("SCM_READBACK_MISMATCH");
+        }
+        finally{Marshal.FreeHGlobal(buffer);}
+    }
+    private static void ApplyRestrictedServiceDacl(ServiceHandle service)
+    {
+        // Only SYSTEM and elevated Administrators control the service.
+        var sd=new RawSecurityDescriptor("D:P(A;;0xF01FF;;;SY)(A;;0xF01FF;;;BA)");
+        byte[] bytes=new byte[sd.BinaryLength];sd.GetBinaryForm(bytes,0);
+        if(!SetServiceObjectSecurity(service,4,bytes))throw new InvalidOperationException("SCM_DACL_SET_FAILED");
+        QueryServiceObjectSecurity(service,4,null,0,out uint size);
+        if(size<20||size>65536)throw new InvalidOperationException("SCM_DACL_READBACK_FAILED");
+        byte[] actual=new byte[size];
+        if(!QueryServiceObjectSecurity(service,4,actual,size,out _))
+            throw new InvalidOperationException("SCM_DACL_READBACK_FAILED");
+        var got=new RawSecurityDescriptor(actual,0);
+        if(got.DiscretionaryAcl is not RawAcl acl||acl.Count!=2)throw new InvalidOperationException("SCM_DACL_MISMATCH");
+        var allowed=new HashSet<string>(StringComparer.Ordinal){"S-1-5-18","S-1-5-32-544"};
+        foreach(GenericAce raw in acl)
+            if(raw is not CommonAce ace||ace.IsCallback||ace.AceQualifier!=AceQualifier.AccessAllowed||
+                ace.AceFlags!=AceFlags.None||ace.AccessMask!=0xF01FF||!allowed.Remove(ace.SecurityIdentifier.Value))
+                throw new InvalidOperationException("SCM_DACL_MISMATCH");
+    }
+    private static void ApplyEnvironment(InstallLayoutPlan layout)
+    {
+        using var machine=RegistryKey.OpenBaseKey(RegistryHive.LocalMachine,RegistryView.Registry64);
+        using var key=machine.OpenSubKey(@"SYSTEM\CurrentControlSet\Services\TeamsADBot",true)
+            ??throw new InvalidOperationException("SCM_ENVIRONMENT_KEY_MISSING");
+        object? prior=key.GetValue("Environment",null,RegistryValueOptions.DoNotExpandEnvironmentNames);
+        if(prior is not null&&(prior is not string[]||key.GetValueKind("Environment")!=RegistryValueKind.MultiString))
+            throw new InvalidOperationException("SCM_ENVIRONMENT_INVALID");
+        string[] merged=layout.MergeServiceEnvironment(prior as string[]??[]);
+        key.SetValue("Environment",merged,RegistryValueKind.MultiString);key.Flush();
+        if(key.GetValueKind("Environment")!=RegistryValueKind.MultiString||
+            key.GetValue("Environment",null,RegistryValueOptions.DoNotExpandEnvironmentNames) is not string[] actual||
+            !merged.SequenceEqual(actual,StringComparer.Ordinal))
+            throw new InvalidOperationException("SCM_ENVIRONMENT_READBACK_FAILED");
+    }
+    private sealed class ServiceHandle:SafeHandleZeroOrMinusOneIsInvalid
+    {
+        public ServiceHandle():base(true){}
+        protected override bool ReleaseHandle()=>CloseServiceHandle(handle);
+    }
+    [StructLayout(LayoutKind.Sequential)]
+    private struct QueryConfig
+    {
+        public uint ServiceType,StartType,ErrorControl;
+        public IntPtr BinaryPath,LoadOrderGroup;
+        public uint Tag;
+        public IntPtr Dependencies,Account,DisplayName;
+    }
+    [DllImport("advapi32.dll",CharSet=CharSet.Unicode,ExactSpelling=true,SetLastError=true)]
+    private static extern ServiceHandle OpenSCManagerW(string? machine,string? database,uint access);
+    [DllImport("advapi32.dll",CharSet=CharSet.Unicode,ExactSpelling=true,SetLastError=true)]
+    private static extern ServiceHandle CreateServiceW(ServiceHandle scm,string name,string display,uint access,
+        uint serviceType,uint startType,uint errorControl,string binaryPath,string? loadGroup,IntPtr tag,
+        string? dependencies,string account,IntPtr password);
+    [DllImport("advapi32.dll",ExactSpelling=true,SetLastError=true)]
+    private static extern bool QueryServiceConfigW(ServiceHandle service,IntPtr buffer,uint size,out uint needed);
+    [DllImport("advapi32.dll",ExactSpelling=true,SetLastError=true)]
+    private static extern bool ChangeServiceConfig2W(ServiceHandle service,uint level,ref uint value);
+    [DllImport("advapi32.dll",ExactSpelling=true,SetLastError=true)]
+    private static extern bool QueryServiceConfig2W(ServiceHandle service,uint level,out uint value,uint size,out uint needed);
+    [DllImport("advapi32.dll",ExactSpelling=true,SetLastError=true)]
+    private static extern bool SetServiceObjectSecurity(ServiceHandle service,uint info,byte[] descriptor);
+    [DllImport("advapi32.dll",ExactSpelling=true,SetLastError=true)]
+    private static extern bool QueryServiceObjectSecurity(ServiceHandle service,uint info,[Out] byte[]? descriptor,uint size,out uint needed);
+    [DllImport("advapi32.dll",ExactSpelling=true,SetLastError=true)]
+    private static extern bool DeleteService(ServiceHandle service);
+    [DllImport("advapi32.dll",ExactSpelling=true,SetLastError=true)]
+    private static extern bool CloseServiceHandle(IntPtr service);
+}

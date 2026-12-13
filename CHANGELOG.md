@@ -134,3 +134,6 @@
 
 ## 2026-12-13 — P4 protected install layout and SCM environment candidate
 - Verify Run #36 (230 tests); add fixed layout, per-directory structural ACL policy and protected empty-directory creation, exact native cache/temp environment merge. Sixteen candidate tests; CI pending. No actual directory, registry or SCM changes. Audit WAL/SHM permissions require separate safe reconciliation.
+
+## 2026-12-13 — P4 native disabled SCM registration candidate
+- Verify Run #37 (246 tests); add fixed dedicated service plan, native disabled-only creation, credential pointer zero/free, restricted service control ACL, SID and service environment readback, new-service-only rollback. Thirteen pure tests; CI pending. No actual service registration or activation.

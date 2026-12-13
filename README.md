@@ -6,8 +6,8 @@ Authoritative requirements: [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md), v2.1. Phas
 
 ## Current verified Windows build
 
-- [Run #64](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49179043473): 450 passing tests, zero warnings/errors, locked restore, inactive EXE and smoke passed. Opt-in operational retained ledger tests verified.
-- [Run #64 EXE artifact](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49179043473/artifacts/16703755563) (CI retention applies); SHA-256 reported by CI: `2DB74F6DBC366A83863BD9A3F119382667968324169116F145BAAB7FC04563FF`. Inactive development artifact only.
+- [Run #65](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49179412401): 452 passing tests, zero warnings/errors, locked restore, inactive EXE and smoke passed. Restricted Windows token audit fixture passed.
+- [Run #65 EXE artifact](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49179412401/artifacts/16704005115) (CI retention applies); SHA-256 reported by CI: `8C40452B03049DB67C4DF31207A4DE75FD36D852339D658C8D9421F4C5B7A1F8`. Inactive development artifact only.
 
 ## Locked development build
 

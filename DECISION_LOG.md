@@ -133,3 +133,5 @@
 - P4: explicit retained ledger instance uses common Open with current approval, required existing sidecars, no implicit initialization, FULL/FK/schema/WAL checks, soft 1000-page autocheckpoint and 16 MiB journal size limit, exclusive explicit checkpoint. No hard disk quota or proven lease/identity; normal fixture opens unchanged, actual host composition and effective service acceptance pending.
 
 - P4: test actual NTFS access with restricted elevated CI runner identity (disable Administrators and maximum privileges) in disposable fixture, no account or system permission changes. This does not establish intended SCM identity, separate ordinary-user denial or host acceptance. Fail on missing fixture prerequisites; no silent skip.
+
+- P4: restricted runner NTFS fixture passed. Integrate retained audit ACL provisioning as separately approved stage after initial audit DB, before final verification under the same mutex. No cleanup-capable ordinary DB open after retained provisioning. Partial failure requires reconciliation; no readiness inference, actual service identity and cross-process proof outstanding.

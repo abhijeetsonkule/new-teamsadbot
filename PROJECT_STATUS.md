@@ -8,11 +8,11 @@ Specification: v2.1. Time-box limit: 300 minutes; no claim that 300 minutes were
 | P1 | PASS — development gate | Run #15: 110 tests, locked Windows compile and inactive EXE; core status/unlock/reset primitives and synthetic workflows pass. Native execution remains unregistered; actual AD lab acceptance and P3 secure handover pending. |
 | P2 | PASS — development gate | Run #19: 144 tests, signed synthetic SDK HTTP help/status/unlock/reset initiation and cards pass. Actual tenant/client acceptance pending. |
 | P3 | PASS — development gate | Run #29: 174 tests; joined signed SDK/HTTPS synthetic reset, one-time reveal, sanitized handover result, scheme isolation and replay denial passed. Real OIDC, AD and G09 pending. |
-| P4 | IN PROGRESS — 450 tests verified; restricted Windows token audit fixture | Run #64 operational retention passed. Actual NTFS restricted-token fixture awaits CI; intended service identity, cross-process recovery, installer, manager and SCM acceptance pending. |
-| P5 | PENDING | Development CI includes 450 passing tests; integration, clean Windows 11 and approved lab acceptance pending. |
-| P6 | BLOCKED — release incomplete | Run #64 inactive development EXE exists; final application and production acceptance incomplete. |
+| P4 | IN PROGRESS — 452 tests verified; retained storage integrated into fresh staging | Run #65 restricted token fixtures passed. Approval-gated retained storage staging awaits CI; intended SCM identity, crash recovery, complete installer, manager and acceptance pending. |
+| P5 | PENDING | Development CI includes 452 passing tests; integration, clean Windows 11 and approved lab acceptance pending. |
+| P6 | BLOCKED — release incomplete | Run #65 inactive development EXE exists; final application and production acceptance incomplete. |
 
-Current evidence: Run #64 passed 450 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p4-ci-run-64.md. No live AD or production approval.
+Current evidence: Run #65 passed 452 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p4-ci-run-65.md. No live AD or production approval.
 
 Remote: designated private repository on main. P0–P3 development gates passed; P4 in progress. Historical observations below are not current.
 
@@ -590,3 +590,8 @@ Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt.
 
 ### P4 restricted Windows token audit fixture CI run #65
 - [Run 49179412401](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49179412401), source `91e0d8656ce08de92718b89e9833b8bf7c18a005`; observed `queued`, conclusion pending. Two additional actual restricted Windows token NTFS fixture cases await verification (452 expected total). Intended domain service identity, separate ordinary-user denial, cross-process recovery, installer and actual SCM acceptance remain unverified. Run #64 is latest verified EXE (450 tests), artifact 16703755563, CI SHA-256 2DB74F6DBC366A83863BD9A3F119382667968324169116F145BAAB7FC04563FF. No actual installation, P4 exit or production operation. Tracking-only commit does not trigger another build.
+
+## P4 continuation — retained audit storage connected to fresh staging
+- Reopened exact original 5-Hour Implementation Plan §§6,9,12 and SOT §§5.3,16.1,20,22,27. Run #65 verified 452/452 tests; evidence `evidence/p4-ci-run-65.md`. Restricted CI runner token NTFS fixture passed; not target SCM service account acceptance.
+- Connect retained DB/WAL/SHM preparation to WindowsFreshInstallStaging under same held installer mutex, as a distinct AuditStoragePermissions step after admin-only audit initialization and before final verification. Require explicit current retained-audit provisioning approval throughout, existing canonical ACL/path/effective parent checks, absent service and disabled configuration. Final verification now checks exact retained file ACLs and fresh checkpointed schema via retained connections, not ordinary cleanup-capable fresh verification. No root widening or new schema/paths/dependencies. Five sequence tests (457 expected), CI pending, including failure/revocation and missing prerequisite. No actual installation or ACL grant.
+- Decisions/limits: still no wizard or SCM entry point; independent approval callbacks not implemented; staging success is not installation success. Partial failure leaves files for explicit reconciliation; no unsafe rollback or deletion. Actual domain service context, separate ordinary-user denial, cross-process/crash recovery, intended Windows 11 SCM startup and effective access, full installer transaction and manager integration remain pending. Original 300-minute deadline elapsed; continuation is recovery, no reset. No production operations.

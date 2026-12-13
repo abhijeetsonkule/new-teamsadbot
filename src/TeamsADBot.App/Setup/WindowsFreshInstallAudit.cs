@@ -7,9 +7,8 @@ using TeamsADBot.Core.Configuration;
 
 namespace TeamsADBot.App.Setup;
 
-// Fresh admin-only staging. This is deliberately NOT the final service ACL:
-// normal users and the service cannot read this staged database. The final
-// exact audit DB/WAL/SHM effective permission design remains a separate gate.
+// Admin-only initialization followed by explicitly approved retained-file
+// provisioning. Structural final ACLs are not actual service-token acceptance.
 [SupportedOSPlatform("windows")]
 internal static class WindowsFreshInstallAudit
 {
@@ -55,8 +54,16 @@ internal static class WindowsFreshInstallAudit
         VerifyAcl(plan);
     }
 
-    // Explicitly approved fresh provisioning candidate; not invoked by setup
-    // or service. Requires the same owned installer mutex across the operation.
+    internal static void VerifyRetained(ServiceRegistrationPlan plan)
+    {
+        var policy=new AuditStorageFilePolicy(plan.AccountSid);
+        if(!policy.VerifyExisting(plan.Layout))throw new UnauthorizedAccessException("INSTALL_AUDIT_ACL_MISMATCH");
+        new OperationLedger(plan.Layout.AuditDatabase).VerifyRetainedFreshEmpty();
+        if(!policy.VerifyExisting(plan.Layout))throw new UnauthorizedAccessException("INSTALL_AUDIT_ACL_MISMATCH");
+    }
+
+    // Explicitly approved fresh provisioning under the same owned installer mutex.
+    // The staging coordinator calls this; no wizard or service entry point yet.
     // No existing retained files are adopted; partial changes require
     // reconciliation and must not satisfy service-ready evidence.
     internal static void PrepareRetainedServiceFiles(ServiceRegistrationPlan plan,WindowsInstallerMutex mutex,
@@ -89,9 +96,8 @@ internal static class WindowsFreshInstallAudit
         }
         Check();
         if(!policy.VerifyExisting(plan.Layout))throw new UnauthorizedAccessException("INSTALL_AUDIT_ACL_MISMATCH");
-        ledger.VerifyRetainedFreshEmpty();
+        VerifyRetained(plan);
         Check();
-        if(!policy.VerifyExisting(plan.Layout))throw new UnauthorizedAccessException("INSTALL_AUDIT_ACL_MISMATCH");
         // Structural provisioning only. Effective service-token proof and
         // operational connection strategy are separately required.
     }

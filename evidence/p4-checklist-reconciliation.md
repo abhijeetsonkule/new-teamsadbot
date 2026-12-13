@@ -48,3 +48,5 @@ Update: run #62 verified 433 tests including four WAL lifecycle experiments. Fre
 Update: run #63 verified 442 tests including fresh retained provisioning; opt-in operational retained connection and maintenance checkpoint candidate submitted, actual service identity/installer/manager acceptance still pending.
 
 Update: run #64 verified 450 tests including retained operational ledger. Actual restricted runner token NTFS fixture submitted; CI pending, intended service identity and P4 exit remain blocked.
+
+Update: run #65 verified 452 tests including actual restricted Windows runner token NTFS access. Retained storage provision connected to fresh staging, with approval and final verification. Actual full installer/SCM/manager and target lab acceptance pending.

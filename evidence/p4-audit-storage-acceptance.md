@@ -28,3 +28,6 @@ No production file, ACL, service, configuration, layout or approval changes. If 
 
 ## Run #64 and actual restricted Windows token fixture
 - Eight retained operational ledger tests passed (450 total). Add two Windows fixture tests with the exact NTFS ACL policy and actual restricted runner token: write/close/reopen/checkpoint and denied root creation, config write, DB delete, and admin-only file read. No changes to deployed paths or service accounts. CI pending; restricted thread impersonation of runner is not actual dedicated SCM identity or cross-process recovery. Separate normal-user access, intended service context and target Windows 11 acceptance remain mandatory.
+
+## Run #65 and connected installer storage candidate
+- 452 tests passed, including two actual restricted CI runner thread-token NTFS fixtures. Effective access demonstrated in that fixture: ledger commits, reopen, checkpoint, denied root file creation, DB deletion, config modification and admin-only reads. No intended domain service account or separate ordinary user acceptance. Connect retained file provisioning as distinct stage under original mutex and explicit approval, final exact ACL/schema/readback. Five sequence tests pending. Still no wizard/SCM caller, actual install, crash/process restart, disk pressure or independent approval provider.

@@ -14,14 +14,14 @@ internal static class WindowsFreshInstallStaging
 {
     internal static FreshStagingResult Stage(ServiceRegistrationPlan plan,Func<bool> installationApproved,
         Func<string,bool> effectiveParentApproved,Func<bool> artifactApproved,ReadOnlyMemory<byte> disabledDraft,
-        Func<bool> configurationApproved)
+        Func<bool> configurationApproved,Func<bool> retainedAuditProvisioningApproved)
     {
         ArgumentNullException.ThrowIfNull(plan);ArgumentNullException.ThrowIfNull(installationApproved);
         ArgumentNullException.ThrowIfNull(effectiveParentApproved);ArgumentNullException.ThrowIfNull(artifactApproved);
-        ArgumentNullException.ThrowIfNull(configurationApproved);
+        ArgumentNullException.ThrowIfNull(configurationApproved);ArgumentNullException.ThrowIfNull(retainedAuditProvisioningApproved);
         if(disabledDraft.IsEmpty||disabledDraft.Length>256*1024)throw new InvalidDataException("INSTALL_CONFIG_SIZE");
         byte[] draft=disabledDraft.ToArray();
-        try{return StageOwned(plan,installationApproved,effectiveParentApproved,artifactApproved,draft,configurationApproved);}
+        try{return StageOwned(plan,installationApproved,effectiveParentApproved,artifactApproved,draft,configurationApproved,retainedAuditProvisioningApproved);}
         finally{CryptographicOperations.ZeroMemory(draft);}
     }
     private static FreshStagingResult StageOwned(ServiceRegistrationPlan plan,Func<bool> installationApproved,
@@ -34,7 +34,7 @@ internal static class WindowsFreshInstallStaging
             using var impersonated=WindowsIdentity.GetCurrent(true);
             using var identity=WindowsIdentity.GetCurrent();
             return mutex.IsHeld()&&impersonated is null&&new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator)&&
-                installationApproved()&&artifactApproved()&&configurationApproved()&&LocalPreflight.ReadServiceState()==ObservedServiceState.Absent;
+                installationApproved()&&artifactApproved()&&configurationApproved()&&retainedAuditProvisioningApproved()&&LocalPreflight.ReadServiceState()==ObservedServiceState.Absent;
         }
         void Precheck()
         {
@@ -70,13 +70,14 @@ internal static class WindowsFreshInstallStaging
             if(marker.Length!=1||marker.ReadByte()!=1)throw new InvalidOperationException("INSTALL_STOP_MARKER_INVALID");
             using var config=new FileStream(plan.Layout.Config,FileMode.Open,FileAccess.Read,FileShare.Read);
             FreshInstallConfiguration.Verify(config,draft,plan.AccountSid);
-            WindowsFreshInstallAudit.VerifyFresh(plan);
+            WindowsFreshInstallAudit.VerifyRetained(plan);
         }
         return FreshInstallStaging.Run(Current,Precheck,
             ()=>WindowsInstallDirectories.CreateFresh(plan.Layout,plan.AccountSid,effectiveParentApproved,Current()),
             ()=>WindowsEmergencyMarkerProvisioning.CreateFresh(plan.Layout,plan.AccountSid,Current(),effectiveParentApproved),
             ()=>WindowsInstallArtifact.CopyCurrentExecutable(plan,Current,effectiveParentApproved,artifactApproved),Verify,
             ()=>WindowsFreshInstallConfiguration.WriteFresh(plan,draft,Current,effectiveParentApproved),
-            ()=>WindowsFreshInstallAudit.CreateFresh(plan,Current,effectiveParentApproved));
+            ()=>WindowsFreshInstallAudit.CreateFresh(plan,Current,effectiveParentApproved),
+            ()=>WindowsFreshInstallAudit.PrepareRetainedServiceFiles(plan,mutex,Current,effectiveParentApproved));
     }
 }

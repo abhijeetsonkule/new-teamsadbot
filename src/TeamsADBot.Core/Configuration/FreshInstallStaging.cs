@@ -25,7 +25,7 @@ public static class InstallerMutexPolicy
     }
 }
 
-public enum FreshStagingStep { Precheck, Directories, StopMarker, Executable, FinalVerification, Configuration, AuditDatabase }
+public enum FreshStagingStep { Precheck, Directories, StopMarker, Executable, FinalVerification, Configuration, AuditDatabase, AuditStoragePermissions }
 public sealed record FreshStagingResult(bool Staged,FreshStagingStep Step,bool ReconciliationRequired)
 {
     public bool InstallationComplete=>false;
@@ -36,12 +36,14 @@ public sealed record FreshStagingResult(bool Staged,FreshStagingStep Step,bool R
 public static class FreshInstallStaging
 {
     public static FreshStagingResult Run(Func<bool> currentApproval,Action precheck,Action directories,
-        Action stopMarker,Action executable,Action finalVerification,Action? configuration=null,Action? auditDatabase=null)
+        Action stopMarker,Action executable,Action finalVerification,Action? configuration=null,Action? auditDatabase=null,Action? retainedAuditStorage=null)
     {
         ArgumentNullException.ThrowIfNull(currentApproval);
         ArgumentNullException.ThrowIfNull(precheck);ArgumentNullException.ThrowIfNull(directories);
         ArgumentNullException.ThrowIfNull(stopMarker);ArgumentNullException.ThrowIfNull(executable);
         ArgumentNullException.ThrowIfNull(finalVerification);
+        if(retainedAuditStorage is not null&&auditDatabase is null)
+            throw new ArgumentException("INSTALL_AUDIT_STAGE_REQUIRED");
         var step=FreshStagingStep.Precheck;
         bool attempted=false;
         void Check(){if(!currentApproval())throw new UnauthorizedAccessException("INSTALL_STAGING_REVOKED");}
@@ -53,6 +55,7 @@ public static class FreshInstallStaging
             step=FreshStagingStep.Executable;executable();Check();
             if(configuration is not null){step=FreshStagingStep.Configuration;configuration();Check();}
             if(auditDatabase is not null){step=FreshStagingStep.AuditDatabase;auditDatabase();Check();}
+            if(retainedAuditStorage is not null){step=FreshStagingStep.AuditStoragePermissions;retainedAuditStorage();Check();}
             step=FreshStagingStep.FinalVerification;finalVerification();Check();
             return new(true,step,false);
         }

@@ -149,3 +149,6 @@
 
 ## 2026-12-14 — P4 protected initial emergency marker
 - Verify Run #41 (290 tests); add explicit creation-time ACL and new-only STOP marker initializer, elevated installer candidate and seven synthetic cases. CI pending. No actual provisioning or activation.
+
+## 2026-12-14 — P4 bounded local audit CSV candidate
+- Verify Run #42 (297 tests); add typed filtered CSV preparation, formula guard, administrator rechecks, durable PREPARED event/outbox and seven synthetic cases. CI pending. No protected file delivery or live manager wiring.

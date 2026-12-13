@@ -8,11 +8,11 @@ Specification: v2.1. Time-box limit: 300 minutes; no claim that 300 minutes were
 | P1 | PASS — development gate | Run #15: 110 tests, locked Windows compile and inactive EXE; core status/unlock/reset primitives and synthetic workflows pass. Native execution remains unregistered; actual AD lab acceptance and P3 secure handover pending. |
 | P2 | PASS — development gate | Run #19: 144 tests, signed synthetic SDK HTTP help/status/unlock/reset initiation and cards pass. Actual tenant/client acceptance pending. |
 | P3 | PASS — development gate | Run #29: 174 tests; joined signed SDK/HTTPS synthetic reset, one-time reveal, sanitized handover result, scheme isolation and replay denial passed. Real OIDC, AD and G09 pending. |
-| P4 | IN PROGRESS — 290 tests verified; protected marker candidate | Run #41 emergency latch passed. New protected first-install STOP marker and ACL candidate awaits CI. Actual provisioning, manager/IPC, installer, audit and live acceptance pending. |
-| P5 | PENDING | Development CI includes 290 passing tests; complete integration, clean Windows 11 installation and approved lab acceptance pending. |
-| P6 | BLOCKED — release incomplete | Run #41 inactive development EXE exists; final application and production acceptance incomplete. |
+| P4 | IN PROGRESS — 297 tests verified; local audit CSV candidate | Run #42 marker tests passed. New CSV preparation and receipt candidate awaits CI; actual manager/IPC, installer, storage and live acceptance pending. |
+| P5 | PENDING | Development CI includes 297 passing tests; full integration, clean Windows 11 and approved lab acceptance pending. |
+| P6 | BLOCKED — release incomplete | Run #42 inactive development EXE exists; final application and production acceptance incomplete. |
 
-Current evidence: Run #41 passed 290 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p4-ci-run-41.md. No live AD or production approval.
+Current evidence: Run #42 passed 297 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p4-ci-run-42.md. No live AD or production approval.
 
 Remote: designated private repository on main. P0–P3 development gates passed; P4 in progress. Historical observations below are not current.
 
@@ -391,3 +391,8 @@ Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt.
 
 ### P4 protected initial emergency marker CI run #42
 - [Run 49170155359](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49170155359), source `1ae82770980154e2257c256811cbdd2eb8c694f3`; observed `in_progress`, conclusion pending. Seven new synthetic cases and native installer compilation await CI. Run #41 remains last verified build (290 tests), EXE SHA-256 2C5065D88320F201710553DDC8ECE274AB03978F61F307AAE0E32B5AFBE91CD1. No P4 exit, live changes or production approval. Tracking-only change does not request another build.
+
+## P4 continuation — bounded local audit CSV preparation
+- Run #42 verified 297 tests, zero errors/warnings, locked restore and inactive EXE smoke. Receipt: `evidence/p4-ci-run-42.md`.
+- Add ledger CSV preparation with exact request/actor/target/outcome filters, bounded 90-day half-open UTC interval and up to 1000 rows (reject overflow instead of silent truncation), deterministic ordering, UTC and fixed default IST offset, strict typed column validation, all cells quoted and formula neutralization. No raw details, activity text, SID/DN, DC hostname or secret fields in CSV. Recheck trusted local administrator SID before query, before commit and before returning; persist PREPARED audit event and outbox in one transaction before returning data. No claim of file delivery, manager/IPC authorization or actual export ACL integration. Seven new synthetic tests authored; CI pending. Existing durable JSONL export unchanged. No public route or dependency change.
+- Design choice: local export component returns a bounded string only to a trusted caller; actual role mapping, protected destination/ACL, file save and outcome audit remain pending. Fixed IST output aligns default zone; configurable zone, backup/restore, retention/hold and full acceptance remain open. No live operations or original deadline reset. SOT §§20–21 unchanged.

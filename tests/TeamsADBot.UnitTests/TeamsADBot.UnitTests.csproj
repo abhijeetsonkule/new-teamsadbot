@@ -4,6 +4,7 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="Microsoft.Agents.Hosting.AspNetCore" />
     <Compile Include="..\..\src\TeamsADBot.App\Bot\ChannelJwtRegistration.cs" Link="ChannelJwtRegistration.cs" />
+    <Compile Include="..\..\src\TeamsADBot.App\Bot\TeamsRoutingAgent.cs" Link="TeamsRoutingAgent.cs" />
     <ProjectReference Include="..\..\src\TeamsADBot.Core\TeamsADBot.Core.csproj" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="xunit" />

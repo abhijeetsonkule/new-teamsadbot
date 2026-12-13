@@ -6,13 +6,13 @@ Specification: v2.1. Time-box limit: 300 minutes; no claim that 300 minutes were
 |---|---|---|
 | P0 | PASS — development gate | Run #3: locked build, 11 tests, authenticated synthetic SDK HTTP fixture and single EXE smoke passed. Live Microsoft/SCM acceptance deferred to applicable later gates. |
 | P1 | PASS — development gate | Run #15: 110 tests, locked Windows compile and inactive EXE; core status/unlock/reset primitives and synthetic workflows pass. Native execution remains unregistered; actual AD lab acceptance and P3 secure handover pending. |
-| P2 | IN PROGRESS — 131 tests verified; command router pending CI | RBAC/parser fixtures passed. Synthetic help/status/unlock/reset initiation routing, owned confirmations and read receipts authored; SDK integration and cards remain pending. |
+| P2 | IN PROGRESS — 136 tests verified; SDK message/card candidate pending CI | Synthetic router verified; Adaptive Card v1.4 renderer and isolated SDK message routing authored, HTTP fixture pending. Live channel and invoke acceptance pending. |
 | P3 | PENDING | No browser OIDC or password handover. |
 | P4 | PENDING | No full wizard, SCM installation, ngrok or Teams ZIP. |
 | P5 | PENDING | P0 C# fixture/smoke tests pass; full integration and approved lab acceptance pending. |
 | P6 | BLOCKED — release incomplete | Inactive P0 EXE exists, but final platform and production release are not complete. |
 
-Current evidence: Run #16 passed 131 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p2-ci-run-16.md. No live AD or production approval.
+Current evidence: Run #17 passed 136 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p2-ci-run-17.md. No live AD or production approval.
 
 Remote: designated private repository on main. P0/P1 development gates passed; P2 in progress. Historical local-only observations below are not current.
 
@@ -189,3 +189,8 @@ Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt.
 
 ### P2 durable command router CI run #17
 - [Run 49112369273](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49112369273), source `e82d208a52c7d1d2dddc7dde43faf526c1381713`; observed status `in_progress`, conclusion `pending`. Five additional fixture tests and locked rebuild await evidence. Run #16 is last verified successful build (131 tests). EXE artifact 16675740910, evidence 16675691000, CI EXE SHA-256 4918440F7E7B0D05267B1BA3C740682AC221591655D4A5054F505A99C1F02C0C. No independent binary rehash, live AD or Teams, or production activation.
+
+## P2 continuation — Adaptive Cards and authenticated SDK message fixture
+- Run #17 passed 136 tests (five synthetic command router workflows), locked build and inactive single EXE smoke.
+- Add typed Adaptive Card v1.4 renderer, allowlisted outcome text, unknown status representation, safe names, request IDs, expiry, opaque confirm/cancel payloads and approved HTTPS origin validation. No secret fields or Teams reset confirmation. Actual browser link remains absent in SDK candidate until P3 approved origin wiring.
+- Add isolated official SDK AgentApplication message adapter to extract tenant/OID from channel context, deny missing/conflicting tenant and route plain message/Action.Submit to synthetic router. Linked same source into tests; signed RSA loopback HTTP fixture with real SDK adapter and no external connector. Seven renderer cases and one HTTP integration case authored; CI pending. Release host remains inactive. Verified mention stripping, invoke acknowledgments, actual Microsoft service identity/service URL acceptance, full denial audit, revocation/race hardening and production tenant setup remain pending. No live AD/Teams or P2 exit. Original deadline elapsed; requested continuation.

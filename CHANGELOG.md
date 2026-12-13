@@ -74,3 +74,6 @@
 
 ## 2026-12-13 — P2 command router
 - Verify Run #16 (131 tests). Add synthetic help/status/unlock/reset-initiation routing, durable read receipts, owned confirmation lookup and initial snapshot, five integration fixtures. SDK/card integration pending; no live reset or AD.
+
+## 2026-12-13 — P2 Adaptive Cards and SDK routing fixture
+- Verify Run #17 (136 tests). Add card renderer and isolated SDK message/submit adapter; eight test cases authored. No live channel, browser handover or production activation.

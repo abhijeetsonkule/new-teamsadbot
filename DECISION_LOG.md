@@ -35,3 +35,5 @@
 - P1 exit interpreted according to plan §3 development criteria, not production activation: isolated native primitives plus synthetic core workflows verified; P3 handover and P4/P5 real environment acceptance remain separate. P2 uses trusted channel context distinct from service JWT claims, local verified member inventory and exact tenant/OID, strict parser and no Teams reset confirmation. No live host wiring.
 
 - P2: separate trusted runtime policy and fixture router from SDK host until actual channel context is verified. Teams reset is initiation/cancel only. Store exact immutable binding and initial snapshot locally; changed observed state requires new confirmation except already-unlocked no-op. Combined durable help/status quota 30/min is conservative; no production activation.
+
+- Render only typed allowlisted response fields; omit browser link until approved origin is supplied by protected local configuration. SDK message adapter is candidate only, trusted context must come from authenticated channel route; no invoke or mention acceptance assumed. No production registration.

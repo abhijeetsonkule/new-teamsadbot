@@ -170,3 +170,6 @@
 
 ## 2026-12-14 — P4 backup file platform analyzer recovery
 - Record run #48 failure; annotate two Windows-only SID helpers, retain CA1416 enforcement. Eight file-policy tests await corrective CI. No ACL behavior change.
+
+## 2026-12-14 — P4 restricted audit CSV file delivery candidate
+- Verify run #49 (325 tests). Add restricted redacted CSV persistence, explicit admin/SYSTEM ACL, bounded UTF-8, no overwrite, hash readback and linked receipt; seven synthetic tests await CI. No actual target file delivery.

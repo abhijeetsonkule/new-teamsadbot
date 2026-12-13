@@ -24,3 +24,5 @@ Basis: 5-Hour Implementation Plan §6 (16 checklist items); SOURCE_OF_TRUTH.md v
 Priority after corrective CI: authenticated local manager/control and install transaction are required for P4 exit, not optional polish. Protected export delivery remains pending. No arbitrary file/process IPC methods, broad ACL changes, public manager routes, or production AD mutation.
 
 Latest observed #49: job 151268640397, setup/checkout succeeded, restore/build/test/publish still in progress; no new verified EXE. #47 remains last verified successful build: 317 tests. Original five-hour deadline elapsed; continuation does not reset it.
+
+Update: run #49 subsequently passed 325 tests; see p4-ci-run-49.md. Protected CSV delivery candidate added after this review; fixed-path deployment acceptance remains pending.

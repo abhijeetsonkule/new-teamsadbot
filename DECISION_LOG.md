@@ -99,3 +99,5 @@
 - P4: use canonical admin-only backup directory, receipt-derived pending/final names, no overwrite/delete, explicit ACL at creation, hash readback, linked durable persistence receipt. Partial/orphan files require reconciliation. Independent key/retention policy and effective access approval mandatory; not a portable DR or complete backup manifest.
 
 - P4: fix missing Windows-only helper contracts rather than suppress CA1416 or broaden platform support. Retain protected file ACL and all tests; compile gate remains closed pending corrective CI.
+
+- P4: existing admin-only diagnostics directory for redacted CSV reports, explicit policy and effective parent approval, 2 MiB bound, protected staging and linked receipt. CSV is restricted plaintext, not encrypted; no arbitrary path or external delivery. Partial/orphan files require reconciliation.

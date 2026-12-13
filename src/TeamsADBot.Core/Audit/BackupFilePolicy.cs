@@ -48,7 +48,10 @@ public static class BackupFilePolicy
         return "audit-"+id.ToString("N")+".dpapi"+(pending?".pending":"");
     }
 
-    public static string WriteNewCiphertext(FileStream file,ReadOnlySpan<byte> ciphertext)
+    public static string WriteNewCiphertext(FileStream file,ReadOnlySpan<byte> ciphertext)=>WriteNewPayload(file,ciphertext);
+
+    // Shared byte-write primitive: caller selects format and enforces its bounds.
+    internal static string WriteNewPayload(FileStream file,ReadOnlySpan<byte> ciphertext)
     {
         if(!file.CanRead||!file.CanWrite||!file.CanSeek||file.Length!=0)
             throw new InvalidOperationException("BACKUP_FILE_NOT_NEW");

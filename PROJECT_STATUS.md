@@ -8,11 +8,11 @@ Specification: v2.1. Time-box limit: 300 minutes; no claim that 300 minutes were
 | P1 | PASS — development gate | Run #15: 110 tests, locked Windows compile and inactive EXE; core status/unlock/reset primitives and synthetic workflows pass. Native execution remains unregistered; actual AD lab acceptance and P3 secure handover pending. |
 | P2 | PASS — development gate | Run #19: 144 tests, signed synthetic SDK HTTP help/status/unlock/reset initiation and cards pass. Actual tenant/client acceptance pending. |
 | P3 | PASS — development gate | Run #29: 174 tests; joined signed SDK/HTTPS synthetic reset, one-time reveal, sanitized handover result, scheme isolation and replay denial passed. Real OIDC, AD and G09 pending. |
-| P4 | IN PROGRESS — run #48 analyzer FAIL; corrective candidate | Run #47 remains verified (317 tests). Backup file SID helper annotations corrected; corrective CI pending. Actual persistence, installer, manager/IPC and live acceptance pending. |
-| P5 | PENDING | Development CI includes 317 passing tests; full integration, clean Windows 11 and approved lab acceptance pending. |
-| P6 | BLOCKED — release incomplete | Run #47 inactive development EXE exists; final application and production acceptance incomplete. |
+| P4 | IN PROGRESS — 325 tests verified; protected CSV persistence candidate | Run #49 backup file-policy tests passed. Protected CSV delivery candidate awaits CI. Manager/IPC, installer, storage and live acceptance pending. |
+| P5 | PENDING | Development CI includes 325 passing tests; full integration, clean Windows 11 and approved lab acceptance pending. |
+| P6 | BLOCKED — release incomplete | Run #49 inactive development EXE exists; final application and production acceptance incomplete. |
 
-Current evidence: Run #47 passed 317 tests, zero warnings/errors, locked restore and inactive EXE smoke. Run #48 failed build (4 CA1416 errors, tests not executed). See evidence/p4-ci-run-47.md and evidence/p4-ci-run-48.md. No live AD or production approval.
+Current evidence: Run #49 passed 325 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p4-ci-run-49.md. No live AD or production approval.
 
 Remote: designated private repository on main. P0–P3 development gates passed; P4 in progress. Historical observations below are not current.
 
@@ -457,3 +457,8 @@ Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt.
 - Reopened the original implementation plan §6 and canonical SOT v2.1; reconciled all 16 P4 checklist items against repository source and existing evidence. See `evidence/p4-checklist-reconciliation.md`. No production-complete claims.
 - Run #49 job 151268640397 still in progress at recheck: setup and checkout succeeded, restore/compile/test/publish running, smoke and artifact pending. Last verified run #47 (317 tests). No duplicate workflow or new feature before corrective gate clears.
 - Critical remaining path includes authenticated local IPC and management controls, full install transaction, effective SQLite/storage ACL and SCM service identity/startup, protected export/backup and real maintenance acceptance. Tracking-only update; no source, SOT, deadline or production-state changes.
+
+## P4 continuation — restricted redacted CSV file delivery
+- Run #49 verified 325/325 tests, zero warnings/errors, locked restore and inactive EXE smoke. Evidence `evidence/p4-ci-run-49.md`; run #48 recovered. All 16 P4 checklist items reviewed separately in `evidence/p4-checklist-reconciliation.md`.
+- Add actual elevated administrator SID and trusted exclusive maintenance/export policy checks; fixed canonical ledger and existing administrator-only diagnostics directory; no arbitrary file destination. Reuse verified typed, formula-protected CSV preparation; bounded 2 MiB strict UTF-8 output, protected admin/SYSTEM ACL at creation, receipt-derived .pending/final names, no overwrite, durable flush and SHA-256 readback, linked AUDIT_EXPORT/PERSISTED event and outbox. Seven synthetic file-policy tests authored, CI pending. Existing backup write behavior retained via shared byte helper. No public route or manager caller.
+- Decisions: use existing diagnostics directory only for redacted audit reports (contains identifiers, not public; requires explicit export policy approval), no extra install path; CSV plaintext is ACL-protected, not encrypted, subject to owner-approved retention/export policy. No arbitrary path or external export. Orphan/partial files retained for manual reconciliation; PREPARED does not prove delivery. Actual effective ACL/canonical persistence and local IPC/UI, JSONL manual export, full audit fields, installer/SCM, backup restore/retention remain pending. No actual target files, AD mutation, production approval or deadline reset. SOT §§5.3,20–21 unchanged.

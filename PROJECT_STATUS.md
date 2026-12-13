@@ -5,14 +5,14 @@ Specification: v2.1. Time-box limit: 300 minutes; no claim that 300 minutes were
 | Phase | Status | Evidence / next step |
 |---|---|---|
 | P0 | PASS — development gate | Run #3: locked build, 11 tests, authenticated synthetic SDK HTTP fixture and single EXE smoke passed. Live Microsoft/SCM acceptance deferred to applicable later gates. |
-| P1 | IN PROGRESS — 31 tests passed; guarded fixture pending CI | LDAP factory compiled; ledger/filter fixtures verified. Exact LDAP locks committed; synthetic mutation coordinator/password generator authored. Native lookup/classification/dispatch, configuration and remaining audit pending. |
+| P1 | IN PROGRESS — 40 tests passed; native reader pending CI | Guarded synthetic unlock/reset verified. Native exact scoped reader, parsed ancestry and membership guard authored; native dispatch, configuration, audit completion remain pending. |
 | P2 | PENDING | No live Teams auth/RBAC/commands. |
 | P3 | PENDING | No browser OIDC or password handover. |
 | P4 | PENDING | No full wizard, SCM installation, ngrok or Teams ZIP. |
 | P5 | PENDING | P0 C# fixture/smoke tests pass; full integration and approved lab acceptance pending. |
 | P6 | BLOCKED — release incomplete | Inactive P0 EXE exists, but final platform and production release are not complete. |
 
-Current evidence: run #5 passed 31 tests, zero warnings/errors, candidate restore plus locked build, single inactive EXE smoke. See evidence/p1-ci-run-5.md. No live AD or production approval.
+Current evidence: run #6 passed 40 tests, zero warnings/errors, committed locked restore, single inactive EXE smoke. See evidence/p1-ci-run-6.md. No live AD or production approval.
 
 Remote: designated private repository on main. P0 development gate passed; P1 in progress. Historical local-only observations below are not current.
 
@@ -101,3 +101,8 @@ Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt.
 
 ### P1 guarded synthetic mutation CI run #6
 - [Run 49108983982](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49108983982), source `8a6dbb446273d4ff482812ab58fe7f7c282fdc87`; observed status `in_progress`, conclusion `pending`. Locked-only restore and new synthetic mutation tests require actual CI evidence. Last verified build run #5 (31 tests). No live dispatch or phase-completion claim.
+
+## P1 continuation — native scoped lookup and privilege evidence
+- Run #6 completed success at 2026-12-13T12:24:04Z: 40 tests, zero errors/warnings, committed lock graph, synthetic mutation and audit-failure tests, single EXE smoke. See `evidence/p1-ci-run-6.md`.
+- Add native bounded sAMAccountName/UPN lookup and GUID re-read under approved OUs, one selected Kerberos DC, exact escaped filters, ambiguous-result denial, base-object tokenGroups and SID/primary-group resolution. No raw user-supplied LDAP filters. Parsed DN ancestry rejects unsupported syntax; overlapping OU duplicate same GUID/SID allowed. Privilege inventory and read-rights evidence required; missing/ranged membership, SID history, privileged RIDs and excluded/custom group SIDs deny; foreign-domain and unknown group memberships denied conservatively pending approved classification.
+- Native reader remains disconnected from host and live AD; no actual group evidence or service identity claimed. New source and 18 fixture cases await Windows CI. Native write primitives, approval/config integration, protected path, durable flags/snapshots, rate limits and JSONL pending. P1 exit not met. No deadline reset.

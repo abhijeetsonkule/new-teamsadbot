@@ -41,3 +41,6 @@
 ## 2026-12-13 — P1 guarded synthetic mutation workflow
 - Verified run #5 (31 tests, zero warnings/errors); commit generated LDAP lock graph and restore locked-only CI.
 - Add secure password buffer generation, predispatch no-op, guarded synthetic unlock/reset coordinator and negative/outcome tests. No native mutation dispatch or live handover. CI pending.
+
+## 2026-12-13 — P1 scoped native read adapter
+- Verified run #6 (40 tests, zero warnings/errors). Add native scoped exact read, GUID lookup, base membership snapshot, parsed DN ancestry and conservative SID/privilege evidence tests. CI pending; no real AD traffic or dispatch.

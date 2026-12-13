@@ -5,14 +5,14 @@ Specification: v2.1. Time-box limit: 300 minutes; no claim that 300 minutes were
 | Phase | Status | Evidence / next step |
 |---|---|---|
 | P0 | PASS — development gate | Run #3: locked build, 11 tests, authenticated synthetic SDK HTTP fixture and single EXE smoke passed. Live Microsoft/SCM acceptance deferred to applicable later gates. |
-| P1 | IN PROGRESS — 85 tests verified; disabled draft store pending CI | Corrected DPAPI tests passed; exact generated locks committed. Schema-3 draft validation and encrypted revision store authored. Actual ACL verifier, full active config and native reset pending. |
+| P1 | IN PROGRESS — 95 tests verified; configuration ACL candidate pending CI | Disabled encrypted draft store verified. Windows NTFS configuration descriptor verifier authored; effective token/parent boundary, active configuration and native reset still pending. |
 | P2 | PENDING | No live Teams auth/RBAC/commands. |
 | P3 | PENDING | No browser OIDC or password handover. |
 | P4 | PENDING | No full wizard, SCM installation, ngrok or Teams ZIP. |
 | P5 | PENDING | P0 C# fixture/smoke tests pass; full integration and approved lab acceptance pending. |
 | P6 | BLOCKED — release incomplete | Inactive P0 EXE exists, but final platform and production release are not complete. |
 
-Current evidence: Run #12 passed 85 tests, zero compiler warnings/errors, inactive EXE smoke. See evidence/p1-ci-run-12.md. No live AD or production approval.
+Current evidence: Run #13 passed 95 tests, zero compiler warnings/errors, locked restore and inactive EXE smoke. See evidence/p1-ci-run-13.md. No live AD or production approval.
 
 Remote: designated private repository on main. P0 development gate passed; P1 in progress. Historical local-only observations below are not current.
 
@@ -158,3 +158,8 @@ Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt.
 
 ### P1 encrypted draft store CI run #13
 - [Run 49111156222](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49111156222), source `8bb63f1852a7ae058ea7fc1c7fa71a1c05354efc`; observed status `in_progress`, conclusion `pending`. Ten additional tests and locked-only rebuild await evidence. Run #12 is the last verified successful build (85 tests). EXE artifact 16675260896; evidence artifact 16675031662; CI EXE SHA-256 F0CBC7D071A79BD4FE5EF0E8DF29FE67F67C8B68566CFCBFB11BB656A7085172. No independent rehash or production activation.
+
+## P1 continuation — configuration NTFS structural ACL verification
+- Run #13 passed 95 tests including ten disabled draft/schema/revision storage cases; locked graph, inactive single EXE smoke. See evidence/p1-ci-run-13.md.
+- Add Windows configuration-only path verifier: local NTFS, exact directory/direct child, no ancestor reparse point, owner SYSTEM/Administrators, protected root DACL, explicit allow ACEs for SYSTEM/Admin full and exact domain service SID read/execute only; no extra/deny/callback/object ACEs. Require correct inheritable rights on root. Reject incomplete or broader access rather than normalize. Nine synthetic descriptor cases authored, CI pending.
+- This is structural ACL checking, not actual effective service-token authorization or an installer. Parent directory write/delete-child boundary, service group memberships/privileges, cross-process exclusive ownership and lab verification remain required; no production path or live host wiring. Audit/runtime-cache ACLs need separate policy. Active engineer config and native reset/handover pending. P1 incomplete. No live writes, no deadline reset.

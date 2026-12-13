@@ -62,3 +62,6 @@
 
 ## 2026-12-13 — P1 encrypted disabled draft store
 - Verify Run #12 (85 tests); commit actual generated DPAPI lock graph, return to locked-only CI. Add strict disabled schema-3 validation and encrypted revision persistence, ten tests. Actual ACL verifier and active configuration remain pending.
+
+## 2026-12-13 — P1 configuration ACL verification candidate
+- Verify Run #13 (95 tests, zero warnings/errors). Add Windows configuration path and structural DACL verifier with nine fixture cases. No ACL changes performed; effective access and installation acceptance remain pending.

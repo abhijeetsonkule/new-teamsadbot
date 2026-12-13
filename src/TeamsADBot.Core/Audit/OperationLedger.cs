@@ -192,7 +192,7 @@ AND target_guid=$target AND target_sid=$sid AND dc_fqdn=$dc AND config_revision=
             throw new ArgumentException("Invalid activity ID.", nameof(activityId));
         var key = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(
             new[] { binding.TenantId.ToString("D"), "msteams", binding.ConversationKey, activityId }))));
-        var id = Guid.NewGuid().ToString("N");
+        var id = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
         using var db = Open();
         using var tx = db.BeginTransaction();
         using var insert = Command(db, tx, """
@@ -241,6 +241,11 @@ ON CONFLICT(provider_activity_key) DO NOTHING;
         tx.Commit();
         return true;
     }
+
+    // No dispatch occurred; consume an already claimed confirmation with a durable result.
+    public bool FinishWithoutDispatch(string id, OperationBinding binding, bool noOp, DateTimeOffset now) =>
+        Transition(id, binding, now, "CONFIRMED", noOp ? "NO_OP" : "BLOCKED",
+            noOp ? "NO_ACTION_ALREADY_UNLOCKED" : "GUARD_BLOCKED", false);
 
     public bool Complete(string id, MutationOutcome outcome, DateTimeOffset now)
     {

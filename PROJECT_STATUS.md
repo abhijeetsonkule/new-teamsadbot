@@ -5,14 +5,14 @@ Specification: v2.1. Time-box limit: 300 minutes; no claim that 300 minutes were
 | Phase | Status | Evidence / next step |
 |---|---|---|
 | P0 | PASS — development gate | Run #3: locked build, 11 tests, authenticated synthetic SDK HTTP fixture and single EXE smoke passed. Live Microsoft/SCM acceptance deferred to applicable later gates. |
-| P1 | IN PROGRESS — 26 tests passed; next slice pending CI | Typed status/guard and mock read verified in run #4. Kerberos session factory, filter and durable ledger authored; candidate dependency refresh and tests pending. |
+| P1 | IN PROGRESS — 31 tests passed; guarded fixture pending CI | LDAP factory compiled; ledger/filter fixtures verified. Exact LDAP locks committed; synthetic mutation coordinator/password generator authored. Native lookup/classification/dispatch, configuration and remaining audit pending. |
 | P2 | PENDING | No live Teams auth/RBAC/commands. |
 | P3 | PENDING | No browser OIDC or password handover. |
 | P4 | PENDING | No full wizard, SCM installation, ngrok or Teams ZIP. |
 | P5 | PENDING | P0 C# fixture/smoke tests pass; full integration and approved lab acceptance pending. |
 | P6 | BLOCKED — release incomplete | Inactive P0 EXE exists, but final platform and production release are not complete. |
 
-Current evidence: Run #4 passed 26 tests, zero warnings/errors, locked restore, single EXE publish and inactive process smoke. See evidence/p1-ci-run-4.md. Prior observations are historical. No live AD or production approval.
+Current evidence: run #5 passed 31 tests, zero warnings/errors, candidate restore plus locked build, single inactive EXE smoke. See evidence/p1-ci-run-5.md. No live AD or production approval.
 
 Remote: designated private repository on main. P0 development gate passed; P1 in progress. Historical local-only observations below are not current.
 
@@ -93,3 +93,8 @@ Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt.
 ### P1 LDAP and ledger CI run #5
 - [Run 49108406424](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49108406424), source `cef2819e130fbeb9eea0dd639cd9d6543891f12e`. Observed job status `in_progress`; conclusion `pending`. New package graph and 5 additional tests pending actual results. No live connection invoked, no mutation dispatch. Run #4 is last verified successful artifact at this checkpoint.
 - Do not treat previous Git lock graph as current until new lock candidates are reviewed and committed. Tracking-only commit does not initiate CI.
+
+## P1 continuation — verified LDAP dependency and guarded synthetic mutations
+- Run #5 completed success: 31 tests; native Kerberos factory compiled, filter and ledger tests passed, no live LDAP connection. Exact SDK 10.0.404 and three generated lock files decoded from CI output, JSON reviewed and committed; LDAP 10.0.14 resolved. Removed one-time force-evaluate refresh; next run uses committed locks only.
+- Add cryptographic 128-bit operation IDs, predispatch no-op/blocked outcome, cryptographic bounded password generator and fixture-only mutation coordinator. Guard and immutable target/DC binding rechecked, durable intent before dispatch, no retry, separate rejected/ambiguous/unverified outcomes, clear password buffer. Tests cover replay, already-unlocked, protected target, known policy/handover, audit transaction failure and response verification. New tests not yet executed.
+- No native mutation implementation or browser secret return wired. Current policy/mapping supplied by trusted fixture; production reauthorization/config revision invalidation and fresh classification still required. Reset fixture default-only (no force-change or auto-unlock); flag persistence, cancellation/expiry audit, persistent rates, pre/post audit JSON and JSONL export remain pending. No live rights or handover approval assumed. P1 not complete. Original deadline elapsed; requested continuation only.

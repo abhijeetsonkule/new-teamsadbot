@@ -1,0 +1,6 @@
+Observed in current tool session:
+Linux x86_64; git 2.47.3.
+`command -v dotnet` returned no path; no SDK found in checked paths.
+`curl -IL --max-time 10 https://api.nuget.org/v3/index.json` returned curl error 6: Could not resolve host.
+No Windows runner, pwsh, wine or gh executable found locally. No remote repository selected.
+No corporate connectivity or writes attempted. No C# compilation, restore, or execution performed.

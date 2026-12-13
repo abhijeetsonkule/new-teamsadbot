@@ -1,0 +1,16 @@
+**/bin/
+**/obj/
+artifacts/
+.vs/
+*.user
+*.enc
+*.db*
+*.jsonl
+*.pfx
+*.key
+.env*
+appsettings.Local.json
+LOCAL_ONLY_ENVIRONMENT_EVIDENCE.md
+*Diagnostic*.json
+*Discovery*.json
+*Kerberos-LDAP-Test*.json

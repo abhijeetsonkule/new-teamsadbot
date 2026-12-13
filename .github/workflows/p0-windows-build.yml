@@ -1,0 +1,52 @@
+name: P0 Windows development build (not a release)
+'on':
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  p0:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2, review before use
+        with:
+          persist-credentials: false
+      - name: Restore, compile, test and publish
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force artifacts | Out-Null
+          dotnet --info | Out-File artifacts/sdk-info.txt
+          if ($LASTEXITCODE -ne 0) { throw 'SDK unavailable' }
+          Start-Transcript -Path artifacts/build-transcript.txt
+          try {
+            if (Test-Path global.json) { ./packaging/build-p0.ps1 }
+            else { ./packaging/build-p0.ps1 -InitializeLocks }
+          } finally { Stop-Transcript }
+      - name: Inactive EXE smoke and SHA-256
+        shell: pwsh
+        run: |
+          ./packaging/smoke-p0.ps1 | Tee-Object -FilePath artifacts/smoke.txt
+          Get-FileHash artifacts/publish/win-x64/TeamsADBot.exe -Algorithm SHA256 | Format-List | Out-File artifacts/exe-sha256.txt
+      - name: Upload build and lock review evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2, review before use
+        with:
+          name: p0-build-evidence
+          path: |
+            artifacts/*.txt
+            artifacts/tests/*.trx
+            artifacts/failed-bootstrap-*/**
+            global.json
+            src/**/packages.lock.json
+            tests/**/packages.lock.json
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Upload inactive EXE only after all build and smoke checks succeed
+        if: success()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p0-inactive-development-exe
+          path: artifacts/publish/win-x64/TeamsADBot.exe
+          if-no-files-found: error
+          retention-days: 7

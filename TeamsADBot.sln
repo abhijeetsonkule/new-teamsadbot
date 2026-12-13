@@ -1,0 +1,30 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TeamsADBot.Core", "src\TeamsADBot.Core\TeamsADBot.Core.csproj", "{D0BCBA93-A0C4-4841-9E7E-9C0E6858A782}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TeamsADBot.App", "src\TeamsADBot.App\TeamsADBot.App.csproj", "{4B6D10C5-1811-47D0-8F94-07ED49B83AB1}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TeamsADBot.UnitTests", "tests\TeamsADBot.UnitTests\TeamsADBot.UnitTests.csproj", "{0BEB1E95-5BDF-45C0-A633-265A30A4C077}"
+EndProject
+Global
+  GlobalSection(SolutionConfigurationPlatforms) = preSolution
+    Debug|Any CPU = Debug|Any CPU
+    Release|Any CPU = Release|Any CPU
+  EndGlobalSection
+  GlobalSection(ProjectConfigurationPlatforms) = postSolution
+    {D0BCBA93-A0C4-4841-9E7E-9C0E6858A782}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+    {D0BCBA93-A0C4-4841-9E7E-9C0E6858A782}.Debug|Any CPU.Build.0 = Debug|Any CPU
+    {D0BCBA93-A0C4-4841-9E7E-9C0E6858A782}.Release|Any CPU.ActiveCfg = Release|Any CPU
+    {D0BCBA93-A0C4-4841-9E7E-9C0E6858A782}.Release|Any CPU.Build.0 = Release|Any CPU
+    {4B6D10C5-1811-47D0-8F94-07ED49B83AB1}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+    {4B6D10C5-1811-47D0-8F94-07ED49B83AB1}.Debug|Any CPU.Build.0 = Debug|Any CPU
+    {4B6D10C5-1811-47D0-8F94-07ED49B83AB1}.Release|Any CPU.ActiveCfg = Release|Any CPU
+    {4B6D10C5-1811-47D0-8F94-07ED49B83AB1}.Release|Any CPU.Build.0 = Release|Any CPU
+    {0BEB1E95-5BDF-45C0-A633-265A30A4C077}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+    {0BEB1E95-5BDF-45C0-A633-265A30A4C077}.Debug|Any CPU.Build.0 = Debug|Any CPU
+    {0BEB1E95-5BDF-45C0-A633-265A30A4C077}.Release|Any CPU.ActiveCfg = Release|Any CPU
+    {0BEB1E95-5BDF-45C0-A633-265A30A4C077}.Release|Any CPU.Build.0 = Release|Any CPU
+  EndGlobalSection
+EndGlobal

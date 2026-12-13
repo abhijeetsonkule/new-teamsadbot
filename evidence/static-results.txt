@@ -1,0 +1,7 @@
+PASS: XML parses (6 files)
+PASS: single entry project declares single-file publish (static only)
+PASS: closed host wiring markers present (not an HTTP runtime test)
+PASS: supplied corporate domain/IP markers absent from scanned source and documentation (not a full secret scan)
+PASS: canonical SOT SQL executes in Python SQLite (not C# audit implementation)
+PASS: workflow YAML parses
+PASS: canonical specification byte-identical

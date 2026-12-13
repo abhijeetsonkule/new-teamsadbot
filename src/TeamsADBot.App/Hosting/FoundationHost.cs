@@ -1,0 +1,70 @@
+using System.Net;
+using System.Text.Encodings.Web;
+using Microsoft.Agents.Builder;
+using Microsoft.Agents.Hosting.AspNetCore;
+using Microsoft.Agents.Storage;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using TeamsADBot.App.Bot;
+
+namespace TeamsADBot.App.Hosting;
+
+// Deliberately closed auth scheme, not a production Microsoft token validator.
+// P2 must replace it with verified channel auth and RBAC; no runtime bypass flag.
+internal sealed class ClosedAuthenticationHandler(
+    IOptionsMonitor<AuthenticationSchemeOptions> options,
+    ILoggerFactory logger,
+    UrlEncoder encoder) : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
+{
+    protected override Task<AuthenticateResult> HandleAuthenticateAsync() =>
+        Task.FromResult(AuthenticateResult.NoResult());
+}
+
+internal static class FoundationHost
+{
+    public static async Task<int> RunAsync()
+    {
+        // Bundled native SQLite must load before this inactive development host opens a socket.
+        if (!TeamsADBot.Core.FixtureProbe.SqliteNativeSmoke()) return 1;
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+        {
+            Args = [], ContentRootPath = AppContext.BaseDirectory, EnvironmentName = Environments.Production
+        });
+        ((Microsoft.Extensions.Configuration.IConfigurationBuilder)builder.Configuration).Sources.Clear(); // No appsettings/env/command overrides in this inactive scaffold.
+        builder.Logging.ClearProviders();
+        builder.Host.UseWindowsService(o => o.ServiceName = "TeamsADBot");
+        builder.WebHost.ConfigureKestrel(o =>
+        {
+            o.Listen(IPAddress.Loopback, 3978);
+            o.Limits.MaxRequestBodySize = 256 * 1024;
+            o.AddServerHeader = false;
+        });
+        builder.Services.AddHttpClient();
+        builder.Services.AddSingleton<IStorage, MemoryStorage>();
+        builder.AddAgentApplicationOptions();
+        builder.AddAgent<FoundationAgent>();
+        builder.Services.AddAuthentication("FoundationClosed")
+            .AddScheme<AuthenticationSchemeOptions, ClosedAuthenticationHandler>("FoundationClosed", _ => { });
+        builder.Services.AddAuthorization(o => o.AddPolicy("FoundationClosed", p =>
+        {
+            p.AddAuthenticationSchemes("FoundationClosed");
+            p.RequireAuthenticatedUser();
+            p.RequireAssertion(_ => false);
+        }));
+        var app = builder.Build();
+        app.UseAuthentication();
+        app.UseAuthorization();
+        app.MapPost("/api/messages", async (HttpRequest request, HttpResponse response,
+            IAgentHttpAdapter adapter, IAgent agent, CancellationToken cancellationToken) =>
+            await adapter.ProcessAsync(request, response, agent, cancellationToken))
+            .RequireAuthorization("FoundationClosed");
+        await app.RunAsync();
+        return 0;
+    }
+}

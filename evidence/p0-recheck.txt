@@ -1,0 +1,11 @@
+UTC: 2026-12-13T01:00:26Z
+OS: Linux x86_64
+Git: git version 2.47.3
+bash: line 132: dotnet: command not found
+dotnet_exit=127
+bash: line 134: dotnet: command not found
+dotnet_exit=127
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0curl: (6) Could not resolve host: api.nuget.org
+curl_exit=6

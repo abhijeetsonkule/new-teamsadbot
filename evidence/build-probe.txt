@@ -1,0 +1,11 @@
+2026-12-13T00:53:09Z
+Linux 6.18.64 x86_64
+git version 2.47.3
+$ dotnet --info
+bash: line 8: dotnet: command not found
+exit=127
+$ curl -IL --max-time 10 https://api.nuget.org/v3/index.json
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0curl: (6) Could not resolve host: api.nuget.org
+exit=6

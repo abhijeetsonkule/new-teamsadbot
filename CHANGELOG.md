@@ -95,3 +95,6 @@
 
 ## 2026-12-13 — P3 HTTPS fixture TLS recovery
 - Run #23 compiled successfully (0 warnings/errors) but 160/161 tests passed; HTTPS initial login handshake failed with unexpected EOF. Improve test-only TLS server certificate and Windows key import, loopback hostname and SHA-256 pinning. No production or security bypass. Corrective CI pending; Run #21 remains last verified EXE.
+
+## 2026-12-13 — P3 Entra OIDC candidate
+- Verify Run #24 (161 tests), add official OIDC middleware configuration and separate browser cookie, strict tenant and callback, protected DPAPI key ring registration candidate and seven cases. One-time dependency graph refresh for review; CI pending. No live registration.

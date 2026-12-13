@@ -2,6 +2,7 @@
   <!-- P0 pins resolved by CI run #2; exact development locks committed; release review pending. -->
   <PropertyGroup><ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally></PropertyGroup>
   <ItemGroup>
+    <PackageVersion Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Agents.Hosting.AspNetCore" Version="1.6.150" />
     <PackageVersion Include="Microsoft.Agents.Authentication.Msal" Version="1.6.150" />
     <PackageVersion Include="Microsoft.Extensions.Hosting.WindowsServices" Version="10.0.12" />

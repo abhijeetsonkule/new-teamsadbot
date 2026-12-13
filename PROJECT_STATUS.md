@@ -7,12 +7,12 @@ Specification: v2.1. Time-box limit: 300 minutes; no claim that 300 minutes were
 | P0 | PASS — development gate | Run #3: locked build, 11 tests, authenticated synthetic SDK HTTP fixture and single EXE smoke passed. Live Microsoft/SCM acceptance deferred to applicable later gates. |
 | P1 | PASS — development gate | Run #15: 110 tests, locked Windows compile and inactive EXE; core status/unlock/reset primitives and synthetic workflows pass. Native execution remains unregistered; actual AD lab acceptance and P3 secure handover pending. |
 | P2 | PASS — development gate | Run #19: 144 tests, signed synthetic SDK HTTP help/status/unlock/reset initiation and cards pass. Actual tenant/client acceptance pending. |
-| P3 | IN PROGRESS — Run #23 compiled; 160/161 tests passed | HTTPS fixture failed at TLS handshake before login; explicit server certificate profile and Windows user-key import candidate committed. Corrective CI pending. |
+| P3 | IN PROGRESS — 161 tests verified; Entra OIDC candidate pending CI | HTTPS cookie/antiforgery/reveal fixture passed. Official OIDC registration, explicit schemes, callback and protected key-ring candidate authored; actual provider/native/host acceptance pending. |
 | P4 | PENDING | No full wizard, SCM installation, ngrok or Teams ZIP. |
 | P5 | PENDING | P0 C# fixture/smoke tests pass; full integration and approved lab acceptance pending. |
 | P6 | BLOCKED — release incomplete | Inactive P0 EXE exists, but final platform and production release are not complete. |
 
-Current evidence: Run #23 compiled with zero warnings/errors; 160 passed, 1 failed (HTTPS fixture TLS handshake), no EXE publish. Run #21 remains last successful full build. See evidence/p3-ci-run-23.md. No live AD or production approval.
+Current evidence: Run #24 passed 161 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p3-ci-run-24.md. No live AD or production approval.
 
 Remote: designated private repository on main. P0/P1/P2 development gates passed; P3 in progress. Historical local-only observations below are not current.
 
@@ -244,3 +244,8 @@ Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt.
 
 ### P3 HTTPS TLS recovery CI run #24
 - [Run 49119516564](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49119516564), source `f5f2e5cf88a3a97e17a4db909b11ab2f87b92e78`; observed status `in_progress`, conclusion `pending`. Corrected TLS fixture and full locked build await verification. Run #21 remains last verified successful build (160 tests), EXE artifact 16677630075. P3 exit pending; no live activation or independent binary rehash.
+
+## P3 continuation — Entra OIDC candidate registration
+- Run #24 verified 161 passing tests, including recovered HTTPS fixture and single-response masked reveal, CSRF and duplicate denial. No exact root cause proven for prior TLS failure, but corrected fixture passes. Locked Windows build and inactive EXE smoke.
+- Add official ASP.NET Core OpenIdConnect 10.0.16 candidate (NuGet release listing verified), separate browser cookie and OIDC scheme without changing bearer default, single-tenant v2 issuer/audience/lifetime/signature checks, authorization code + PKCE, middleware state/nonce, exact callback and local reset return, minimal identity claims and no saved tokens, short non-sliding secure cookies, antiforgery and DPAPI user-bound key ring registration conditional on independent ACL evidence. Seven synthetic options/identity/return-path cases authored, CI pending. No actual OIDC callback integration tested yet.
+- Intentional one-time dependency graph refresh in CI; successful restore/build/test required, then import actual generated lock candidates and restore locked-only workflow before next phase. No production key ring provisioning, verified proxy or Entra credentials, no registered live route. Native session and sanitized notification still pending. P3 exit not claimed, original deadline elapsed; no live AD or tenant access.

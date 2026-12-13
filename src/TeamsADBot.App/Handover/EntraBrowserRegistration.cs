@@ -1,0 +1,139 @@
+using System.IO;
+using System.Runtime.Versioning;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.IdentityModel.Protocols.OpenIdConnect;
+using Microsoft.IdentityModel.Tokens;
+
+namespace TeamsADBot.App.Handover;
+
+// Candidate registration only. Caller must supply decrypted protected config
+// and current G09 evidence. Release host deliberately does not register it.
+internal static class EntraBrowserRegistration
+{
+    internal static IServiceCollection AddEngineerBrowser(this IServiceCollection services,
+        Guid tenant,Guid webApp,Guid botApp,string clientSecret,Uri origin,int sessionMinutes,bool approved)
+    {
+        if(!approved||tenant==Guid.Empty||webApp==Guid.Empty||botApp==Guid.Empty||webApp==botApp||
+            string.IsNullOrWhiteSpace(clientSecret)||clientSecret.Length>8192||
+            !origin.IsAbsoluteUri||origin.Scheme!="https"||origin.HostNameType!=UriHostNameType.Dns||
+            origin.UserInfo.Length!=0||origin.AbsolutePath!="/"||origin.Query.Length!=0||origin.Fragment.Length!=0||
+            sessionMinutes is <1 or >15)
+            throw new InvalidOperationException("BROWSER_AUTH_CONFIGURATION_NOT_APPROVED");
+
+        string authority="https://login.microsoftonline.com/"+tenant.ToString("D")+"/v2.0";
+        string callback=new Uri(origin,"/signin-oidc").AbsoluteUri;
+        var lifetime=TimeSpan.FromMinutes(sessionMinutes);
+        // Do not replace the existing channel bearer default.
+        services.AddAuthentication()
+            .AddCookie(BrowserResetEndpoints.CookieScheme,o=>
+            {
+                o.Cookie.Name="__Host-TeamsADBotEngineer";
+                o.Cookie.Path="/";o.Cookie.HttpOnly=true;o.Cookie.SecurePolicy=CookieSecurePolicy.Always;
+                o.Cookie.SameSite=SameSiteMode.Lax;o.SlidingExpiration=false;o.ExpireTimeSpan=lifetime;
+                o.Events.OnRedirectToLogin=c=>{c.Response.StatusCode=403;return Task.CompletedTask;};
+                o.Events.OnRedirectToAccessDenied=c=>{c.Response.StatusCode=403;return Task.CompletedTask;};
+            })
+            .AddOpenIdConnect(BrowserResetEndpoints.OidcScheme,o=>
+            {
+                o.SignInScheme=BrowserResetEndpoints.CookieScheme;
+                o.Authority=authority;o.RequireHttpsMetadata=true;
+                o.ClientId=webApp.ToString("D");o.ClientSecret=clientSecret;
+                o.CallbackPath="/signin-oidc";
+                o.ResponseType=OpenIdConnectResponseType.Code;o.ResponseMode=OpenIdConnectResponseMode.FormPost;
+                o.UsePkce=true;o.SaveTokens=false;o.GetClaimsFromUserInfoEndpoint=false;o.MapInboundClaims=false;
+                o.UseTokenLifetime=true;o.RemoteAuthenticationTimeout=TimeSpan.FromMinutes(5);
+                o.Scope.Clear();o.Scope.Add("openid");o.Scope.Add("profile");
+                o.CorrelationCookie.SecurePolicy=CookieSecurePolicy.Always;o.CorrelationCookie.HttpOnly=true;
+                o.CorrelationCookie.SameSite=SameSiteMode.None;
+                o.NonceCookie.SecurePolicy=CookieSecurePolicy.Always;o.NonceCookie.HttpOnly=true;
+                o.NonceCookie.SameSite=SameSiteMode.None;
+                o.TokenValidationParameters=new TokenValidationParameters
+                {
+                    ValidIssuer=authority,ValidAudience=webApp.ToString("D"),
+                    ValidateIssuer=true,ValidateAudience=true,ValidateLifetime=true,
+                    ValidateIssuerSigningKey=true,RequireSignedTokens=true,RequireExpirationTime=true,
+                    ValidAlgorithms=[SecurityAlgorithms.RsaSha256],ClockSkew=TimeSpan.FromMinutes(1)
+                };
+                o.Events.OnRedirectToIdentityProvider=c=>
+                {
+                    if(!TrustedOrigin(c.Request,origin)||!IsResetReturn(c.Properties.RedirectUri))
+                    {c.HandleResponse();c.Response.StatusCode=403;return Task.CompletedTask;}
+                    c.ProtocolMessage.RedirectUri=callback;return Task.CompletedTask;
+                };
+                o.Events.OnMessageReceived=c=>
+                {
+                    if(!TrustedOrigin(c.Request,origin)||c.Request.Path!="/signin-oidc")
+                        c.Fail("BROWSER_CALLBACK_DENIED");
+                    return Task.CompletedTask;
+                };
+                o.Events.OnTokenValidated=c=>
+                {
+                    if(!TryIdentity(c.Principal,tenant,out _))c.Fail("BROWSER_IDENTITY_DENIED");
+                    return Task.CompletedTask;
+                };
+                o.Events.OnTicketReceived=c=>
+                {
+                    if(!IsResetReturn(c.ReturnUri)||!TryIdentity(c.Principal,tenant,out var oid))
+                    {c.Fail("BROWSER_TICKET_DENIED");return Task.CompletedTask;}
+                    // Keep only stable validated claims. No access/refresh/ID token
+                    // is saved in the cookie. Antiforgery uses the stable name ID.
+                    c.Principal=new ClaimsPrincipal(new ClaimsIdentity(
+                        [new Claim("tid",tenant.ToString("D")),new Claim("oid",oid.ToString("D")),
+                         new Claim(ClaimTypes.NameIdentifier,oid.ToString("D"))],BrowserResetEndpoints.CookieScheme));
+                    var now=DateTimeOffset.UtcNow;
+                    var max=now.Add(lifetime);
+                    if(c.Properties is null||c.Properties.ExpiresUtc is not DateTimeOffset expiry||expiry<=now)
+                    {c.Fail("BROWSER_TICKET_EXPIRED");return Task.CompletedTask;}
+                    c.Properties.IssuedUtc=now;
+                    c.Properties.ExpiresUtc=expiry<max?expiry:max;
+                    c.Properties.IsPersistent=false;c.Properties.AllowRefresh=false;
+                    return Task.CompletedTask;
+                };
+                o.Events.OnRemoteFailure=c=>
+                {
+                    c.HandleResponse();c.Response.StatusCode=403;
+                    c.Response.Headers.CacheControl="no-store";c.Response.Headers["Referrer-Policy"]="no-referrer";
+                    return c.Response.WriteAsync("Sign-in unavailable.");
+                };
+            });
+        services.AddAntiforgery(o=>
+        {
+            o.FormFieldName=BrowserResetEndpoints.FormToken;
+            o.Cookie.Name="__Host-TeamsADBotCsrf";o.Cookie.Path="/";o.Cookie.HttpOnly=true;
+            o.Cookie.SecurePolicy=CookieSecurePolicy.Always;o.Cookie.SameSite=SameSiteMode.Strict;
+        });
+        return services;
+    }
+
+    internal static bool IsResetReturn(string? path)=>path is {Length:39}&&
+        path.StartsWith("/reset/",StringComparison.Ordinal)&&path[7..].All(Uri.IsHexDigit);
+    private static bool TrustedOrigin(HttpRequest request,Uri origin)=>request.IsHttps&&
+        string.Equals(request.Host.Value,origin.Authority,StringComparison.OrdinalIgnoreCase);
+    internal static bool TryIdentity(ClaimsPrincipal? principal,Guid tenant,out Guid oid)
+    {
+        oid=Guid.Empty;
+        if(principal?.Identity?.IsAuthenticated!=true||tenant==Guid.Empty)return false;
+        var t=principal.FindAll("tid").Select(x=>x.Value).ToArray();
+        var a=principal.FindAll("oid").Select(x=>x.Value).ToArray();
+        return t.Length==1&&a.Length==1&&Guid.TryParse(t[0],out var actual)&&actual==tenant&&
+            Guid.TryParse(a[0],out oid)&&oid!=Guid.Empty;
+    }
+
+    // Requires independently verified service-owned writable NTFS key-ring ACL,
+    // no reparse points and effective access. Not a provisioning implementation.
+    [SupportedOSPlatform("windows")]
+    internal static IDataProtectionBuilder AddProtectedBrowserKeyRing(this IServiceCollection services,
+        string path,Func<string,bool> verified)
+    {
+        if(!Path.IsPathFullyQualified(path)||!System.IO.Directory.Exists(path)||!verified(path))
+            throw new InvalidOperationException("KEY_RING_NOT_APPROVED");
+        return services.AddDataProtection().SetApplicationName("TeamsADBot.EngineerBrowser.v1")
+            .PersistKeysToFileSystem(new DirectoryInfo(path)).ProtectKeysWithDpapi();
+    }
+}

@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2, review before use
         with:
           persist-credentials: false
-      - name: Restore, compile, test and publish (P3 HTTPS certificate fixture recovery, locked dependencies)
+      - name: Restore, compile, test and publish (P3 Entra OIDC dependency candidate)
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -24,6 +24,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'SDK unavailable' }
           Start-Transcript -Path artifacts/build-transcript.txt
           try {
+            dotnet restore TeamsADBot.sln --force-evaluate -p:RestoreLockedMode=false
+            if ($LASTEXITCODE -ne 0) { throw 'OIDC lock candidate restore failed' }
             if (Test-Path global.json) { ./packaging/build-p0.ps1 }
             else { ./packaging/build-p0.ps1 -InitializeLocks }
           } finally { Stop-Transcript }

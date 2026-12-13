@@ -2,6 +2,8 @@
   <PropertyGroup><TargetFramework>net10.0</TargetFramework><IsTestProject>true</IsTestProject><IsPackable>false</IsPackable></PropertyGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" />
+    <Compile Include="..\..\src\TeamsADBot.App\Handover\EntraBrowserRegistration.cs" Link="EntraBrowserRegistration.cs" />
     <PackageReference Include="Microsoft.Agents.Hosting.AspNetCore" />
     <Compile Include="..\..\src\TeamsADBot.App\Bot\ChannelJwtRegistration.cs" Link="ChannelJwtRegistration.cs" />
     <Compile Include="..\..\src\TeamsADBot.App\Bot\TeamsRoutingAgent.cs" Link="TeamsRoutingAgent.cs" />

@@ -194,3 +194,6 @@
 
 ## 2026-12-14 — P4 exclusive installer and connected staging candidate
 - Verify run #56 (395 tests). Add protected global mutex and connected fresh directory/stop-marker/executable staging with current approvals and final verification. Seven new synthetic cases await CI; no complete installation or service startup.
+
+## 2026-12-14 — P4 protected initial configuration staging
+- Verify run #57 (402 tests). Extend exclusive fresh staging with disabled revision-1 config, service identity binding, protected AES-GCM/DPAPI envelope, no-overwrite staging and exact decrypt/readback. Eight new synthetic cases await CI. No completed install or service start.

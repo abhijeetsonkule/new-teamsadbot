@@ -117,3 +117,5 @@
 - P4: prioritize canonical fresh executable staging while role persistence design remains blocked. Use bounded 512 MiB streaming copy of actual current EXE, approved hash, exact protected parent/file ACL, no overwrite or automatic rollback. Partial artifacts require reconciliation; actual exclusive ownership, UAC transaction and SCM validation still required.
 
 - P4: protected global mutex must be newly created, reject existing/squatted name, synchronous same-thread ownership and readback. Connect protected fresh staging steps; 128 MiB preliminary reserve, fail closed and preserve uncertain partial files. Full installer transaction/rollback/lock continuity and native acceptance remain required.
+
+- P4: fresh config must be revision 1, schema 3 and disabled, exact approved service SID plus independently resolved UPN/account, protected encrypted same-directory creation with no overwrite. Keep mutex and current approval through final config verification. No layout/schema change, plaintext export or activation; native service-context proof and audit/SCM transaction remain open.

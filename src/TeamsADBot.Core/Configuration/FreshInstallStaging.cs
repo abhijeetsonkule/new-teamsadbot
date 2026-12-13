@@ -25,18 +25,18 @@ public static class InstallerMutexPolicy
     }
 }
 
-public enum FreshStagingStep { Precheck, Directories, StopMarker, Executable, FinalVerification }
+public enum FreshStagingStep { Precheck, Directories, StopMarker, Executable, FinalVerification, Configuration }
 public sealed record FreshStagingResult(bool Staged,FreshStagingStep Step,bool ReconciliationRequired)
 {
     public bool InstallationComplete=>false;
 }
 
-// Synchronous, fresh-install staging ONLY. No secret storage or service
-// registration/start. Each action is supplied by the trusted installer.
+// Synchronous fresh-install staging. No service registration/start.
+// Each action is supplied by the trusted installer.
 public static class FreshInstallStaging
 {
     public static FreshStagingResult Run(Func<bool> currentApproval,Action precheck,Action directories,
-        Action stopMarker,Action executable,Action finalVerification)
+        Action stopMarker,Action executable,Action finalVerification,Action? configuration=null)
     {
         ArgumentNullException.ThrowIfNull(currentApproval);
         ArgumentNullException.ThrowIfNull(precheck);ArgumentNullException.ThrowIfNull(directories);
@@ -51,6 +51,7 @@ public static class FreshInstallStaging
             step=FreshStagingStep.Directories;attempted=true;directories();Check();
             step=FreshStagingStep.StopMarker;stopMarker();Check();
             step=FreshStagingStep.Executable;executable();Check();
+            if(configuration is not null){step=FreshStagingStep.Configuration;configuration();Check();}
             step=FreshStagingStep.FinalVerification;finalVerification();Check();
             return new(true,step,false);
         }

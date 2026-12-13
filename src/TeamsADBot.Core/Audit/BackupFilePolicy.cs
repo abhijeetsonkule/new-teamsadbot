@@ -10,7 +10,9 @@ namespace TeamsADBot.Core.Audit;
 public static class BackupFilePolicy
 {
     public const int MaximumCiphertext=16*1024*1024+65536;
+    [SupportedOSPlatform("windows")]
     private static SecurityIdentifier Admin()=>new(WellKnownSidType.BuiltinAdministratorsSid,null);
+    [SupportedOSPlatform("windows")]
     private static SecurityIdentifier SystemAccount()=>new(WellKnownSidType.LocalSystemSid,null);
 
     [SupportedOSPlatform("windows")]

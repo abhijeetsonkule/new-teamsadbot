@@ -8,11 +8,11 @@ Specification: v2.1. Time-box limit: 300 minutes; no claim that 300 minutes were
 | P1 | PASS — development gate | Run #15: 110 tests, locked Windows compile and inactive EXE; core status/unlock/reset primitives and synthetic workflows pass. Native execution remains unregistered; actual AD lab acceptance and P3 secure handover pending. |
 | P2 | PASS — development gate | Run #19: 144 tests, signed synthetic SDK HTTP help/status/unlock/reset initiation and cards pass. Actual tenant/client acceptance pending. |
 | P3 | PASS — development gate | Run #29: 174 tests; joined signed SDK/HTTPS synthetic reset, one-time reveal, sanitized handover result, scheme isolation and replay denial passed. Real OIDC, AD and G09 pending. |
-| P4 | IN PROGRESS — 317 tests verified; protected backup persistence candidate | Run #47 backup rehearsal passed. Fixed protected ciphertext storage candidate awaits CI; actual manager/IPC, installer, storage and live acceptance pending. |
+| P4 | IN PROGRESS — run #48 analyzer FAIL; corrective candidate | Run #47 remains verified (317 tests). Backup file SID helper annotations corrected; corrective CI pending. Actual persistence, installer, manager/IPC and live acceptance pending. |
 | P5 | PENDING | Development CI includes 317 passing tests; full integration, clean Windows 11 and approved lab acceptance pending. |
 | P6 | BLOCKED — release incomplete | Run #47 inactive development EXE exists; final application and production acceptance incomplete. |
 
-Current evidence: Run #47 passed 317 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p4-ci-run-47.md. No live AD or production approval.
+Current evidence: Run #47 passed 317 tests, zero warnings/errors, locked restore and inactive EXE smoke. Run #48 failed build (4 CA1416 errors, tests not executed). See evidence/p4-ci-run-47.md and evidence/p4-ci-run-48.md. No live AD or production approval.
 
 Remote: designated private repository on main. P0–P3 development gates passed; P4 in progress. Historical observations below are not current.
 
@@ -444,3 +444,8 @@ Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt.
 
 ### P4 protected backup persistence CI run #48
 - [Run 49172698975](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49172698975), source `3a8d805f8fe3d048adf9de17ea500a62f04c8703`; observed `in_progress`, conclusion pending. Eight synthetic file policy tests await verification (325 expected total); actual canonical-path persistence and effective ACL not exercised. Run #47 remains latest verified EXE (317 tests); EXE artifact 16700492772, SHA-256 66E3624DCFFEF1B55C8A3F59050E10AC31BE4590C2F116953846B4275F11F00B. No real restore, P4 exit or production changes. Tracking-only commit does not trigger another build.
+
+## P4 corrective continuation — backup file platform analyzer recovery
+- Run #48 FAIL: four CA1416 errors, zero warnings; tests/publish/smoke skipped. Evidence `evidence/p4-ci-run-48.md`.
+- Mark both private SecurityIdentifier factory helpers Windows-only to match their existing annotated callers. Keep analyzer enabled, no ACL behavior, dependency, test count or other security changes. Eight new file-policy cases await corrective CI.
+- Rechecked original 300-minute plan (P4 55 minutes, compile-first) and SOT §§5.3,24: restricted ACL, approved encryption-key handling and tested restore mandatory. Current work is requested recovery after original timebox, not completion within deadline. Actual fixed-path persistence, key policy, backup manifest, archives/settings, scheduled backup and stopped-service restore remain pending; no live writes or production approval. Do not advance before corrective gate clears.

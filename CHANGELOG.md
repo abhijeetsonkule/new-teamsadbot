@@ -167,3 +167,6 @@
 
 ## 2026-12-14 — P4 protected backup persistence candidate
 - Verify run #47 (317 tests). Add fixed canonical protected ciphertext storage, explicit admin/SYSTEM ACL, no-overwrite staged write/hash verification, linked persistence receipt and eight file-policy tests. CI pending; no real target persistence or restore.
+
+## 2026-12-14 — P4 backup file platform analyzer recovery
+- Record run #48 failure; annotate two Windows-only SID helpers, retain CA1416 enforcement. Eight file-policy tests await corrective CI. No ACL behavior change.

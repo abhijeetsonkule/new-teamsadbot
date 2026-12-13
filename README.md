@@ -9,6 +9,8 @@ Authoritative requirements: [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md), v2.1. Phas
 - [Run #47](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49172138895): 317 passing tests, zero warnings/errors, locked restore, inactive EXE and smoke passed. Backup WAL snapshot correction verified.
 - [Run #47 EXE artifact](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49172138895/artifacts/16700492772) (CI retention applies); SHA-256 reported by CI: `66E3624DCFFEF1B55C8A3F59050E10AC31BE4590C2F116953846B4275F11F00B`. Inactive development artifact only.
 
+Run #48 failed four Windows platform analyzer checks in backup file SID helpers; no new executable. Corrective CI pending; run #47 remains verified.
+
 ## Locked development build
 
 On an approved Windows x64 development machine (not a production DC), install the SDK pinned in global.json, use NuGet connectivity and PowerShell. Review committed central package pins/locks and current vulnerabilities. From repository root, archive earlier output and run:

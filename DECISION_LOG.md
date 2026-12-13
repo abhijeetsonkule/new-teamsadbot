@@ -97,3 +97,5 @@
 - P4: SQLite deserialize requires rollback-mode header on copied image. Use documented normalization only after supported BackupDatabase, known header and magic validation; live WAL unchanged and full read-only integrity rehearsal remains mandatory. No bypass or live restore.
 
 - P4: use canonical admin-only backup directory, receipt-derived pending/final names, no overwrite/delete, explicit ACL at creation, hash readback, linked durable persistence receipt. Partial/orphan files require reconciliation. Independent key/retention policy and effective access approval mandatory; not a portable DR or complete backup manifest.
+
+- P4: fix missing Windows-only helper contracts rather than suppress CA1416 or broaden platform support. Retain protected file ACL and all tests; compile gate remains closed pending corrective CI.

@@ -7,12 +7,12 @@ Specification: v2.1. Time-box limit: 300 minutes; no claim that 300 minutes were
 | P0 | PASS — development gate | Run #3: locked build, 11 tests, authenticated synthetic SDK HTTP fixture and single EXE smoke passed. Live Microsoft/SCM acceptance deferred to applicable later gates. |
 | P1 | PASS — development gate | Run #15: 110 tests, locked Windows compile and inactive EXE; core status/unlock/reset primitives and synthetic workflows pass. Native execution remains unregistered; actual AD lab acceptance and P3 secure handover pending. |
 | P2 | PASS — development gate | Run #19: 144 tests, signed synthetic SDK HTTP help/status/unlock/reset initiation and cards pass. Actual tenant/client acceptance pending. |
-| P3 | IN PROGRESS — Run #22 failed compilation; correction pending CI | 160 tests last verified in Run #21. Missing System.IO import corrected; HTTPS cookie/antiforgery/reveal fixture awaits validation. OIDC registration pending. |
+| P3 | IN PROGRESS — Run #23 compiled; 160/161 tests passed | HTTPS fixture failed at TLS handshake before login; explicit server certificate profile and Windows user-key import candidate committed. Corrective CI pending. |
 | P4 | PENDING | No full wizard, SCM installation, ngrok or Teams ZIP. |
 | P5 | PENDING | P0 C# fixture/smoke tests pass; full integration and approved lab acceptance pending. |
 | P6 | BLOCKED — release incomplete | Inactive P0 EXE exists, but final platform and production release are not complete. |
 
-Current evidence: Run #21 passed 160 tests, zero warnings/errors, locked restore and inactive EXE smoke. Run #22 failed compilation (CS0246). See evidence/p3-ci-run-22.md. No live AD or production approval.
+Current evidence: Run #23 compiled with zero warnings/errors; 160 passed, 1 failed (HTTPS fixture TLS handshake), no EXE publish. Run #21 remains last successful full build. See evidence/p3-ci-run-23.md. No live AD or production approval.
 
 Remote: designated private repository on main. P0/P1/P2 development gates passed; P3 in progress. Historical local-only observations below are not current.
 
@@ -236,3 +236,8 @@ Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt.
 
 ### P3 browser endpoint correction CI run #23
 - [Run 49118221471](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49118221471), source `641886e3f6e58b2c52fd5fc0be91891d25299ee6`; observed status `in_progress`, conclusion `pending`. Corrected compile, HTTPS browser fixture and locked rebuild await verification. Run #21 remains last verified successful build (160 tests). No P3 exit or production activation claimed.
+
+## P3 corrective checkpoint — HTTPS fixture TLS handshake
+- Run #23 `49118221471`, job `151093301979`, source `641886e3f6e58b2c52fd5fc0be91891d25299ee6`, completed 2026-12-13T13:56:54Z with failure. Windows compile recovered: zero warnings/errors. Test outcome 160 passed, 1 failed, 0 skipped. BrowserHttpFixtureTests.HttpsCookieAndAntiforgeryFixtureRevealsOnlyOnce failed at line 86 initial HTTPS login: HttpRequestException SSL connection could not be established, inner IOException unexpected EOF/zero bytes. Test did not reach browser POST. Publish/smoke skipped; no new EXE. Exact TLS root cause is not established.
+- Corrective candidate changes test-only certificate profile (server-auth EKU, key usage, SAN localhost/loopback IP, non-CA), reimport generated PFX with normal Windows user key storage instead of in-memory certificate alone, clear PFX bytes, align approved host and Host header to localhost, disable external proxy for local test, pin exact generated certificate SHA-256. No trust-store changes, no persisted PFX, no production TLS relaxation, no assertion removal. The suspected certificate/key/hostname mismatch requires CI verification; not claimed resolved yet.
+- Plan §5 and SOT §15 reopened. P3 exit remains pending, P4 not started. Real Entra OIDC, protected key ring, native adapter, proxy approval and notification remain pending. No real AD/Teams/OIDC or deadline reset.

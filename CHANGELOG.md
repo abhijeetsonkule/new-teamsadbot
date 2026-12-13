@@ -92,3 +92,6 @@
 
 ## 2026-12-13 — P3 browser endpoint compile correction
 - Run #22 failed with CS0246 at BrowserResetEndpoints.cs line 118. Add explicit System.IO import for StreamWriter, no package change or security/test weakening. Corrective Windows CI pending; Run #21 remains last verified EXE (160 tests).
+
+## 2026-12-13 — P3 HTTPS fixture TLS recovery
+- Run #23 compiled successfully (0 warnings/errors) but 160/161 tests passed; HTTPS initial login handshake failed with unexpected EOF. Improve test-only TLS server certificate and Windows key import, loopback hostname and SHA-256 pinning. No production or security bypass. Corrective CI pending; Run #21 remains last verified EXE.

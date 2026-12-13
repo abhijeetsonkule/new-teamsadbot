@@ -1,0 +1,5 @@
+# P3 CI run #23 — HTTPS fixture failure after compile recovery
+
+- [Run 49118221471](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49118221471), job 151093301979, source `641886e3f6e58b2c52fd5fc0be91891d25299ee6`, completed 2026-12-13T13:56:54Z, failure.
+- Build succeeded, 0 warnings/errors. 160 passed, 1 failed, 0 skipped (161 total). `BrowserHttpFixtureTests.HttpsCookieAndAntiforgeryFixtureRevealsOnlyOnce` line 86: `System.Net.Http.HttpRequestException: The SSL connection could not be established` / inner `System.IO.IOException: Received an unexpected EOF or 0 bytes from the transport stream.` Initial login request failed before browser operation handling. Lock emission, smoke and executable artifact skipped; evidence upload succeeded.
+- Correction candidate: explicit TLS server certificate extensions, normal Windows user key import of transient PFX, localhost alignment, no proxy for loopback, exact SHA-256 certificate pin. Root cause not definitively established; corrected CI required. No test skip, production auth change or live AD. Run #21 remains last successful full build (160 tests).

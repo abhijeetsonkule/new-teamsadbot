@@ -33,13 +33,37 @@ public sealed class BrowserHttpFixtureTests
         {Writes++;account=a with{PasswordLastSet=DateTimeOffset.UtcNow.ToFileTime()};return DispatchResult.Accepted;}
         public void Dispose(){}
     }
+    private static X509Certificate2 ImportFixtureCertificate(byte[] pfx,string password)
+    {
+        try
+        {
+            // No PersistKeySet or machine-wide trust-store installation. On Windows
+            // allow the TLS provider to use a normal user key rather than ephemeral key.
+            return X509CertificateLoader.LoadPkcs12(pfx,password,OperatingSystem.IsWindows()
+                ?X509KeyStorageFlags.UserKeySet:X509KeyStorageFlags.DefaultKeySet);
+        }
+        finally{CryptographicOperations.ZeroMemory(pfx);}
+    }
+
     [Fact]
     public async Task HttpsCookieAndAntiforgeryFixtureRevealsOnlyOnce()
     {
         using var timeout=new CancellationTokenSource(TimeSpan.FromSeconds(45));var ct=timeout.Token;
         using var rsa=RSA.Create(2048);
         var req=new CertificateRequest("CN=localhost",rsa,HashAlgorithmName.SHA256,RSASignaturePadding.Pkcs1);
-        using var cert=req.CreateSelfSigned(DateTimeOffset.UtcNow.AddMinutes(-1),DateTimeOffset.UtcNow.AddHours(1));
+        // Explicit TLS-server certificate profile and Windows key import.
+        // The in-memory CreateSelfSigned key alone may not be usable by Schannel.
+        var san=new SubjectAlternativeNameBuilder();
+        san.AddDnsName("localhost");san.AddIpAddress(IPAddress.Loopback);
+        req.CertificateExtensions.Add(san.Build());
+        req.CertificateExtensions.Add(new X509BasicConstraintsExtension(false,false,0,true));
+        req.CertificateExtensions.Add(new X509KeyUsageExtension(X509KeyUsageFlags.DigitalSignature|X509KeyUsageFlags.KeyEncipherment,true));
+        req.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension(new OidCollection{new Oid("1.3.6.1.5.5.7.3.1")},true));
+        using var generated=req.CreateSelfSigned(DateTimeOffset.UtcNow.AddMinutes(-5),DateTimeOffset.UtcNow.AddHours(1));
+        string pfxPassword=Convert.ToHexString(RandomNumberGenerator.GetBytes(24));
+        byte[] pfx=generated.Export(X509ContentType.Pkcs12,pfxPassword);
+        using var cert=ImportFixtureCertificate(pfx,pfxPassword);
+        Assert.True(cert.HasPrivateKey);
         string folder=Path.Combine(Path.GetTempPath(),"teamsadbot-browser-http-"+Guid.NewGuid().ToString("N"));
         System.IO.Directory.CreateDirectory(folder);
         try
@@ -75,14 +99,14 @@ public sealed class BrowserHttpFixtureTests
                     new AuthenticationProperties{ExpiresUtc=DateTimeOffset.UtcNow.AddMinutes(10)});
             });
             // Use a fixed trusted host in this fixture; requests carry the same Host.
-            app.MapBrowserReset(new Uri("https://fixture.invalid/"));
+            app.MapBrowserReset(new Uri("https://localhost/"));
             await app.StartAsync(ct);
             try
             {
-                using var handler=new HttpClientHandler{AllowAutoRedirect=false,UseCookies=false,
-                    ServerCertificateCustomValidationCallback=(_,presented,_,_)=>presented?.GetCertHashString()==cert.GetCertHashString()};
+                using var handler=new HttpClientHandler{AllowAutoRedirect=false,UseCookies=false,UseProxy=false,
+                    ServerCertificateCustomValidationCallback=(_,presented,_,_)=>presented is not null&&CryptographicOperations.FixedTimeEquals(presented.GetCertHash(HashAlgorithmName.SHA256),cert.GetCertHash(HashAlgorithmName.SHA256))};
                 using var client=new HttpClient(handler){BaseAddress=new Uri(app.Urls.Single()),Timeout=TimeSpan.FromSeconds(10)};
-                client.DefaultRequestHeaders.Host="fixture.invalid";
+                client.DefaultRequestHeaders.Host="localhost";
                 using var login=await client.PostAsync("/fixture-login",null,ct);Assert.Equal(HttpStatusCode.OK,login.StatusCode);
                 string authCookie=login.Headers.GetValues("Set-Cookie").Single().Split(';')[0];
                 client.DefaultRequestHeaders.TryAddWithoutValidation("Cookie",authCookie);

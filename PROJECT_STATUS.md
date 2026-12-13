@@ -8,11 +8,11 @@ Specification: v2.1. Time-box limit: 300 minutes; no claim that 300 minutes were
 | P1 | PASS — development gate | Run #15: 110 tests, locked Windows compile and inactive EXE; core status/unlock/reset primitives and synthetic workflows pass. Native execution remains unregistered; actual AD lab acceptance and P3 secure handover pending. |
 | P2 | PASS — development gate | Run #19: 144 tests, signed synthetic SDK HTTP help/status/unlock/reset initiation and cards pass. Actual tenant/client acceptance pending. |
 | P3 | PASS — development gate | Run #29: 174 tests; joined signed SDK/HTTPS synthetic reset, one-time reveal, sanitized handover result, scheme isolation and replay denial passed. Real OIDC, AD and G09 pending. |
-| P4 | IN PROGRESS — 410 tests verified; protected fresh audit initialization candidate | Run #58 configuration tests passed. Administrator-only fresh SQLite staging under same mutex awaits CI. Effective service DB/WAL/SHM access, full transaction, manager and SCM acceptance pending. |
+| P4 | IN PROGRESS — run #59 compile FAIL; namespace correction candidate | Run #58 remains verified (410 tests). Fresh audit namespace collision corrected; corrective CI pending. Effective DB/WAL/SHM permissions, full installer, manager and SCM acceptance pending. |
 | P5 | PENDING | Development CI includes 410 passing tests; full integration, clean Windows 11 and approved lab acceptance pending. |
 | P6 | BLOCKED — release incomplete | Run #58 inactive development EXE exists; final application and production acceptance incomplete. |
 
-Current evidence: Run #58 passed 410 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p4-ci-run-58.md. No live AD or production approval.
+Current evidence: Run #58 passed 410 tests, zero warnings/errors, locked restore and inactive EXE smoke. Run #59 failed with one CS0234 compile error; tests not executed. See evidence/p4-ci-run-58.md and evidence/p4-ci-run-59.md. No live AD or production approval.
 
 Remote: designated private repository on main. P0–P3 development gates passed; P4 in progress. Historical observations below are not current.
 
@@ -542,3 +542,8 @@ Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt.
 
 ### P4 protected fresh audit initialization CI run #59
 - [Run 49177124537](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49177124537), source `ebfc10d573639677517c74ec0c2cef87f0b54604`; observed `queued`, conclusion pending. Ten new synthetic fresh SQLite/sequence cases await verification (420 expected total). Admin-only staged DB is not service-ready; actual protected installation, final service file/sidecar ACLs and effective WAL/SHM lifecycle, complete installer and SCM startup remain pending. Run #58 is latest verified EXE (410 tests), artifact 16702317344, SHA-256 F3E0828873F1E6E2291EB5DF8C0DAA6F853C51C2BF9937DA6BB19528790C4853. No P4 exit or production changes. Tracking-only commit does not trigger another build.
+
+## P4 recovery — fresh audit namespace correction
+- Rechecked the actual uploaded 5-Hour Implementation Plan §6 and Source of Truth v2.1 §§5.3,16.1,20. Canonical audit.db path, separate per-path ACLs, no broad parent Modify, WAL where tested on local NTFS, and actual service validation remain mandatory.
+- Run #59 FAIL: one CS0234 namespace resolution error, zero warnings; no tests/publish/smoke. Evidence `evidence/p4-ci-run-59.md`. Correct `System.IO.Directory.Exists` qualification in fresh audit sidecar guard; no behavior, dependency, schema, ACL or test changes. Ten new tests await corrective CI.
+- Keep compile-first gate closed until correction validated. Admin-only fresh DB staging remains distinct from final service access; do not widen parent ACL, relocate database, adopt unknown sidecars or register/start service based on staging. Original 300-minute deadline elapsed; requested recovery does not reset it. No production changes.

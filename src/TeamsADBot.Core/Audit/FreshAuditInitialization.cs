@@ -21,7 +21,7 @@ public sealed partial class OperationLedger
             (initialized?file.Length==0:file.Length!=0))
             throw new InvalidOperationException("AUDIT_FRESH_FILE_REQUIRED");
         foreach(string suffix in new[]{"-wal","-shm","-journal"})
-            if(File.Exists(path+suffix)||Directory.Exists(path+suffix))
+            if(File.Exists(path+suffix)||System.IO.Directory.Exists(path+suffix))
                 throw new InvalidOperationException("AUDIT_FRESH_SIDECAR_PRESENT");
     }
 

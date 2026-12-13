@@ -200,3 +200,6 @@
 
 ## 2026-12-14 — P4 protected fresh audit initialization
 - Verify run #58 (410 tests). Integrate admin-only fresh SQLite initialization, schema/integrity/reopen checks, existing file/sidecar rejection and ten new tests. CI pending; final service DB/WAL/SHM permissions unresolved.
+
+## 2026-12-14 — P4 fresh audit namespace recovery
+- Record run #59 compile failure; qualify System.IO.Directory.Exists in sidecar guard. No behavior or ACL changes. Ten new tests await corrective CI.

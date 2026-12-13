@@ -206,3 +206,6 @@
 
 ## 2026-12-14 — P4 restricted audit storage structural gate
 - Verify run #60 (420 tests). Add exact file ACL policy for DB/WAL/SHM and structural checks to disabled SCM registration; nine cases await CI. No permission grant or sidecar provisioning. Document persistent WAL feasibility and required actual service-token tests.
+
+## 2026-12-14 — P4 locked SQLite provider lifecycle experiment
+- Verify run #61 (429 tests). Add four disposable WAL/SHM lifecycle experiments with existing provider and explicit checkpoint; CI pending. No live connection changes or service readiness claim.

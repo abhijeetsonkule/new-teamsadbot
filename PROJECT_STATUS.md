@@ -8,11 +8,11 @@ Specification: v2.1. Time-box limit: 300 minutes; no claim that 300 minutes were
 | P1 | PASS — development gate | Run #15: 110 tests, locked Windows compile and inactive EXE; core status/unlock/reset primitives and synthetic workflows pass. Native execution remains unregistered; actual AD lab acceptance and P3 secure handover pending. |
 | P2 | PASS — development gate | Run #19: 144 tests, signed synthetic SDK HTTP help/status/unlock/reset initiation and cards pass. Actual tenant/client acceptance pending. |
 | P3 | PASS — development gate | Run #29: 174 tests; joined signed SDK/HTTPS synthetic reset, one-time reveal, sanitized handover result, scheme isolation and replay denial passed. Real OIDC, AD and G09 pending. |
-| P4 | IN PROGRESS — 420 tests verified; restricted audit storage ACL gate candidate | Run #60 corrected fresh audit initialization. Per-file structural ACL and SCM guard await CI; persistent WAL lifecycle, effective access, full installer and live acceptance pending. |
-| P5 | PENDING | Development CI includes 420 passing tests; integration, clean Windows 11 and approved lab acceptance pending. |
-| P6 | BLOCKED — release incomplete | Run #60 inactive development EXE exists; final application and production acceptance incomplete. |
+| P4 | IN PROGRESS — 429 tests verified; locked SQLite WAL lifecycle experiment | Run #61 structural ACL tests passed. Four provider lifecycle cases await CI; restricted service access, final permissions, full installer and SCM acceptance pending. |
+| P5 | PENDING | Development CI includes 429 passing tests; integration, clean Windows 11 and approved lab acceptance pending. |
+| P6 | BLOCKED — release incomplete | Run #61 inactive development EXE exists; final application and production acceptance incomplete. |
 
-Current evidence: Run #60 recovered #59 and passed 420 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p4-ci-run-60.md. No live AD or production approval.
+Current evidence: Run #61 passed 429 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p4-ci-run-61.md. No live AD or production approval.
 
 Remote: designated private repository on main. P0–P3 development gates passed; P4 in progress. Historical observations below are not current.
 
@@ -558,3 +558,8 @@ Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt.
 
 ### P4 restricted audit storage ACL gate CI run #61
 - [Run 49177943879](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49177943879), source `4340b33e6ec1fc1dab4272601b5ded5f1db9deac`; observed `in_progress`, conclusion pending. Nine new synthetic file-policy cases await verification (429 expected total). Actual persistent WAL/SHM lifecycle, service-effective access and protected provisioning remain blocked. Run #60 is latest verified EXE (420 tests), artifact 16702222660, CI SHA-256 AAC2D327A6E134C3065424A3EA023E896C9F9E76B4F54FE133914361A8BEEDBD. No actual ACL change, service registration, P4 exit or production operation. Tracking-only commit does not trigger another build.
+
+## P4 continuation — locked provider WAL/SHM lifecycle capability experiment
+- Reopened actual uploaded plan §6 and SOT §§5.3,16.1,20. Run #61 passed 429/429; evidence `evidence/p4-ci-run-61.md`. Reviewed exact locked packages and SQLite public documentation. Canonical layout and parent ACL unchanged.
+- Exact v2.1.13 PERSIST_WAL wrapper could not be confirmed. Add four disposable fixture tests using supported candidate sqlite3_db_config NO_CKPT_ON_CLOSE with setting/query readback, FULL synchronous and FK checks, default-close control, committed event/outbox reopen, explicit TRUNCATE checkpoint and repeated close/reopen, rollback. Expected 433 tests; compile and execution pending. This is an experiment, not a runtime switch. No extra library, changed dependency, actual ACL grant, service start or production operation.
+- Document distinction between PERSIST_WAL and NO_CKPT_ON_CLOSE, explicit checkpoint requirements, actual restricted Windows token/sidecar lifecycle and crash/maintenance acceptance outstanding in `evidence/p4-audit-storage-acceptance.md`. No root widening, layout change or claim of readiness. Original 300-minute deadline elapsed; continuation does not reset it.

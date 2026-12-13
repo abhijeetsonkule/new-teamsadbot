@@ -5,9 +5,8 @@ namespace TeamsADBot.Core.Audit;
 
 public sealed partial class OperationLedger
 {
-    // Applies only to explicitly selected fresh provisioning connections.
-    // Normal ledger connections remain unchanged until the operational
-    // retention strategy and actual service-token access are validated.
+    // Applies only to explicitly selected provisioning or retained-mode
+    // connections. Ordinary fixture connections keep their default behavior.
     private static void ConfigureRetainedWal(SqliteConnection db)
     {
         var handle=db.Handle??throw new InvalidOperationException("AUDIT_SQLITE_HANDLE");
@@ -21,6 +20,7 @@ public sealed partial class OperationLedger
     // initialize a missing database, or create a business audit event.
     public void PrepareFreshRetainedSidecars()
     {
+        RequireProvisioningMode();
         VerifyFreshEmpty();
         using(var db=Open(retainOnClose:true))
         {
@@ -62,6 +62,7 @@ public sealed partial class OperationLedger
 
     public void VerifyRetainedFreshEmpty()
     {
+        RequireProvisioningMode();
         RequireRetainedFreshFiles();
         using(var db=Open(retainOnClose:true))
         {

@@ -19,6 +19,7 @@ public sealed partial class OperationLedger
 {
     private const string Version = "0.1.0";
     private readonly string path;
+    private readonly Func<bool>? retainedStorageApproved;
     public OperationLedger(string databasePath)
     {
         if (!Path.IsPathFullyQualified(databasePath))
@@ -101,6 +102,12 @@ CREATE INDEX idx_outbox_pending ON audit_export_outbox(exported_utc,created_utc)
 
     private SqliteConnection Open(bool create = false,bool retainOnClose = false)
     {
+        bool operationalRetention=retainedStorageApproved is not null;
+        if(operationalRetention)
+        {
+            if(create||retainOnClose)throw new InvalidOperationException("AUDIT_RETAINED_INITIALIZATION_DENIED");
+            RequireOperationalRetainedStorage();
+        }
         var connection = new SqliteConnection(new SqliteConnectionStringBuilder
         {
             DataSource = path,
@@ -110,10 +117,15 @@ CREATE INDEX idx_outbox_pending ON audit_export_outbox(exported_utc,created_utc)
         try
         {
             connection.Open();
-            if(retainOnClose)ConfigureRetainedWal(connection);
+            if(retainOnClose||operationalRetention)ConfigureRetainedWal(connection);
             using var cmd = connection.CreateCommand();
             cmd.CommandText = "PRAGMA synchronous=FULL;";
             cmd.ExecuteNonQuery();
+            if(operationalRetention)
+            {
+                ConfigureOperationalRetainedConnection(connection);
+                RequireOperationalRetainedStorage();
+            }
             return connection;
         }
         catch { connection.Dispose(); throw; }

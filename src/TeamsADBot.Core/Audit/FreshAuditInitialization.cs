@@ -10,6 +10,7 @@ public sealed partial class OperationLedger
     // No path creation, migration, recovery or live service access here.
     public void InitializeFreshEmpty()
     {
+        RequireProvisioningMode();
         RequireFreshFile(false);
         InitializeSchema(false);
         VerifyFreshEmpty();
@@ -28,6 +29,7 @@ public sealed partial class OperationLedger
 
     public void VerifyFreshEmpty()
     {
+        RequireProvisioningMode();
         RequireFreshFile(true);
         using(var db=Open())VerifyFreshSchema(db);
         RequireFreshFile(true);

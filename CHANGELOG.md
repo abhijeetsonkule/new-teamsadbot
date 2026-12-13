@@ -212,3 +212,6 @@
 
 ## 2026-12-14 — P4 fresh retained audit storage provisioning candidate
 - Verify run #62 (433 tests). Add fresh-only retained sidecar preparation, checkpoint and schema readback, Windows mutex/approval-gated file ACL provisioning candidate, nine new cases pending CI. No live installation or operational retention switch.
+
+## 2026-12-14 — P4 opt-in operational retained ledger candidate
+- Verify run #63 (442 tests). Add approval-gated retained operational ledger factory, central connection safeguards, exclusive checkpoint and eight new synthetic tests. No host activation or actual service access.

@@ -6,8 +6,8 @@ Authoritative requirements: [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md), v2.1. Phas
 
 ## Current verified Windows build
 
-- [Run #62](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49178304598): 433 passing tests, zero warnings/errors, locked restore, inactive EXE and smoke passed. Locked SQLite provider retention/checkpoint experiments verified.
-- [Run #62 EXE artifact](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49178304598/artifacts/16703570187) (CI retention applies); SHA-256 reported by CI: `F56F948418702A664BDE9AE34E23C2198600C5212191BFA7E086BF4653C02510`. Inactive development artifact only.
+- [Run #63](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49178708848): 442 passing tests, zero warnings/errors, locked restore, inactive EXE and smoke passed. Fresh retained audit provisioning fixture tests verified.
+- [Run #63 EXE artifact](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49178708848/artifacts/16703153253) (CI retention applies); SHA-256 reported by CI: `F330766C183D4AD15C2665F14DCA03CCF905D0F5105C56A85FE529B2855CA702`. Inactive development artifact only.
 
 ## Locked development build
 

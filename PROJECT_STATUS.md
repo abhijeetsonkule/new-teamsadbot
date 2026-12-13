@@ -64,3 +64,8 @@ Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt.
 - Run #2 succeeded; 10/10 tests, zero warnings/errors, single inactive EXE smoke. Evidence: `evidence/p0-ci-run-2.md`. Exact SDK and three dependency locks committed from logged candidates; review and locked rebuild pending.
 - Added a test-only loopback Kestrel fixture using pinned official Agents SDK CloudAdapter/AgentApplication, local RSA metadata, expected-replies delivery, and a no-network channel factory. Tests missing/invalid authorization and a synthetic signed message returning synthetic status. This is not a real Teams token or tenant; no fixture bypass or credentials in production host. New test has not executed yet.
 - Workflow file change initiates bounded run #3; no deployment, no AD access, no plan upgrade. P0 remains partial until actual SDK fixture and remaining gates; P1–P5 pending, P6 blocked. Original time box elapsed; requested recovery only.
+
+### Locked rebuild and SDK HTTP fixture run #3
+- Run `49107778686`: https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49107778686
+- Source commit `4e2193550e94539d9c70d7552783efb495d8f461`; observed status `in_progress`, conclusion `not yet reported`. Exact locks now tracked in Git. New test and locked rebuild must be assessed from actual result.
+- Run #2 remains last verified successful development build. No production activation, no P1 advance or final release claimed.

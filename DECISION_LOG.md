@@ -29,3 +29,5 @@
 - Pin actual Run #12 lock graph. Draft validation deliberately accepts only disabled features and empty engineer inventory; protected store requires actual NTFS verification and exclusive local ownership before production. Preserve encrypted prior revision, never silently fall back on corruption. No live writes.
 
 - Configuration ACL verification is deliberately conservative and separate from writable audit/cache policy. Reject unexpected ACEs and service write permissions, require admin/SYSTEM ownership and inherited read-only service grants. Structural descriptor checks are not proof of effective rights, parent safety or service group membership. Actual provisioning and SCM acceptance belong to later installer/lab gates.
+
+- P1 reset-engine completion work separated from P3 live handover: native request primitive remains unregistered, only accepts server-owned exact approval evidence. Optional attribute batch requires independent lab proof; no automatic sequential fallback. Durable dispatch receipt commits before native send. Actual OIDC, authorization and response outcome integration required before activation.

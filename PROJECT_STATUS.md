@@ -5,14 +5,14 @@ Specification: v2.1. Time-box limit: 300 minutes; no claim that 300 minutes were
 | Phase | Status | Evidence / next step |
 |---|---|---|
 | P0 | PASS — development gate | Run #3: locked build, 11 tests, authenticated synthetic SDK HTTP fixture and single EXE smoke passed. Live Microsoft/SCM acceptance deferred to applicable later gates. |
-| P1 | IN PROGRESS — 95 tests verified; configuration ACL candidate pending CI | Disabled encrypted draft store verified. Windows NTFS configuration descriptor verifier authored; effective token/parent boundary, active configuration and native reset still pending. |
+| P1 | IN PROGRESS — 104 tests verified; native reset candidate pending CI | Configuration ACL fixtures verified. Separate internal native reset primitive, atomic flag plan, verification and durable dispatch receipt authored; no browser/host wiring or live AD. |
 | P2 | PENDING | No live Teams auth/RBAC/commands. |
 | P3 | PENDING | No browser OIDC or password handover. |
 | P4 | PENDING | No full wizard, SCM installation, ngrok or Teams ZIP. |
 | P5 | PENDING | P0 C# fixture/smoke tests pass; full integration and approved lab acceptance pending. |
 | P6 | BLOCKED — release incomplete | Inactive P0 EXE exists, but final platform and production release are not complete. |
 
-Current evidence: Run #13 passed 95 tests, zero compiler warnings/errors, locked restore and inactive EXE smoke. See evidence/p1-ci-run-13.md. No live AD or production approval.
+Current evidence: Run #14 passed 104 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p1-ci-run-14.md. No live AD or production approval.
 
 Remote: designated private repository on main. P0 development gate passed; P1 in progress. Historical local-only observations below are not current.
 
@@ -166,3 +166,8 @@ Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt.
 
 ### P1 configuration ACL CI run #14
 - [Run 49111399880](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49111399880), source `19548263146d8fbde4922a53a46a717372571999`; observed status `in_progress`, conclusion `pending`. Nine additional descriptor tests and locked rebuild await evidence. Run #13 is last verified successful build (95 tests). EXE artifact 16674699093, evidence artifact 16674614571, CI EXE SHA-256 1AA957E1443CCC9D68A856A1A88F5530962BD657E2811E91BCCD02742B896810. No independent rehash, actual service-token verification, ACL changes or production activation.
+
+## P1 continuation — isolated native reset primitive
+- Run #14 passed 104 tests, including nine structural configuration ACL fixtures. No real service-token or parent access evidence.
+- Prioritize actual P1 reset-engine gap per plan rather than expanding installer work. Add isolated native administrator reset candidate (unicodePwd replace, optional separately approved pwdLastSet/lockoutTime in ordered atomic batch only if lab proof; no fallback sequential writes), current actor/revision/operation/handover evidence, effective policy and target guard re-read. Generic fixture reset remains denied by native session; internal method is not registered or exposed to HTTP/Teams. P3 must implement actual authenticated same-actor handover, current authorization and durable outcome/response orchestration before any native reset activation.
+- Add metadata-only reset verification model and durable native dispatch receipt before sending request, preventing duplicate dispatch across ledger instances; interrupted execution remains unknown. Six synthetic tests authored, locked CI pending. Native LDAP traffic and optional batch behavior not lab tested. No production credentials or access; P1 exit not claimed. Original deadline elapsed.

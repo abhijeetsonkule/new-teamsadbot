@@ -299,6 +299,21 @@ ON CONFLICT(provider_activity_key) DO NOTHING;
         return true;
     }
 
+    // A durable dispatch receipt prevents a second session from sending the
+    // same mutation. If the process dies after this claim, do not retry.
+    public bool ClaimNativeDispatch(string id,OperationBinding binding,DateTimeOffset now)
+    {
+        Validate(binding);
+        using var db=Open();using var tx=db.BeginTransaction();
+        using var cmd=Command(db,tx,"SELECT count(*) FROM operations WHERE operation_id=$id AND state='EXECUTING' AND expires_utc>$now AND "+Match+
+            " AND EXISTS (SELECT 1 FROM audit_events e JOIN audit_export_outbox o ON o.event_guid=e.event_guid WHERE e.operation_id=$id AND e.event_type='WRITE_INTENT')"+
+            " AND NOT EXISTS (SELECT 1 FROM audit_events WHERE operation_id=$id AND event_type='NATIVE_DISPATCH_CLAIMED');",
+            [..Binding(binding),("$id",id),("$now",Utc(now))]);
+        if(Convert.ToInt64(cmd.ExecuteScalar(),CultureInfo.InvariantCulture)!=1){tx.Commit();return false;}
+        Append(db,tx,id,"NATIVE_DISPATCH_CLAIMED","EXECUTING",now);
+        tx.Commit();return true;
+    }
+
     // Read-only proof of committed intent, bound to the complete server-owned operation.
     public bool HasExecutingIntent(string id, OperationBinding binding, DateTimeOffset now)
     {

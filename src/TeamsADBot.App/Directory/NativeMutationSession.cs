@@ -75,7 +75,43 @@ internal sealed class NativeMutationSession : IDirectoryMutationSession, IDispos
         return DispatchResult.Rejected;
     }
 
-    // Request construction only; not called by any live or public path.
+    // P1 native reset primitive. The generic fixture interface still rejects
+    // reset. This separate internal path is NOT registered or callable from
+    // HTTP/Teams. P3 must provide a verified same-actor handover and durable
+    // outcome orchestration before using it.
+    internal DispatchResult ResetForApprovedHandover(DirectoryAccount expected,
+        ReadOnlySpan<char> password,Func<ResetDispatchEvidence> currentEvidence,
+        out ResetModificationPlan? plan)
+    {
+        plan=null;
+        var fresh=Revalidate(expected,MutationKind.ResetPassword);
+        if(fresh is null)return DispatchResult.Rejected;
+        var evidence=currentEvidence();
+        var policy=ReadPolicy(fresh);
+        plan=ResetModificationPlan.Create(operationId,binding,fresh,evidence,policy,password.Length,clock.GetUtcNow());
+        if(plan is null)return DispatchResult.Rejected;
+        byte[] encoded=EncodeResetValue(password);
+        try
+        {
+            var request=new ModifyRequest(fresh.DistinguishedName,DirectoryAttributeOperation.Replace,"unicodePwd",encoded);
+            if(plan.WriteForceChange)
+            {
+                var change=new DirectoryAttributeModification{Name="pwdLastSet",Operation=DirectoryAttributeOperation.Replace};
+                change.Add("0");request.Modifications.Add(change);
+            }
+            if(plan.WriteUnlock)
+            {
+                var unlock=new DirectoryAttributeModification{Name="lockoutTime",Operation=DirectoryAttributeOperation.Replace};
+                unlock.Add("0");request.Modifications.Add(unlock);
+            }
+            var finalEvidence=currentEvidence();
+            if(finalEvidence!=evidence||!finalEvidence.Matches(operationId,binding))return DispatchResult.Rejected;
+            return SendOnce(request);
+        }
+        finally{CryptographicOperations.ZeroMemory(encoded);}
+    }
+
+    // Request encoding; no live or public path is wired.
     // The caller must clear the returned byte buffer after the library call;
     // managed/library internal copies cannot be guaranteed erased.
     internal static byte[] EncodeResetValue(ReadOnlySpan<char> password)
@@ -93,8 +129,8 @@ internal sealed class NativeMutationSession : IDirectoryMutationSession, IDispos
 
     private DispatchResult SendOnce(ModifyRequest request)
     {
-        if(!authorize().Approved || !ledger.HasExecutingIntent(operationId,binding,clock.GetUtcNow()) ||
-            Interlocked.Exchange(ref dispatched,1)!=0) return DispatchResult.Rejected;
+        if(!authorize().Approved || Interlocked.Exchange(ref dispatched,1)!=0 ||
+            !ledger.ClaimNativeDispatch(operationId,binding,clock.GetUtcNow())) return DispatchResult.Rejected;
         try
         {
             var response=(ModifyResponse)ldap.SendRequest(request);

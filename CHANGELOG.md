@@ -65,3 +65,6 @@
 
 ## 2026-12-13 — P1 configuration ACL verification candidate
 - Verify Run #13 (95 tests, zero warnings/errors). Add Windows configuration path and structural DACL verifier with nine fixture cases. No ACL changes performed; effective access and installation acceptance remain pending.
+
+## 2026-12-13 — P1 isolated native reset primitive
+- Verified Run #14 (104 tests). Add isolated native reset request path, approved flag plan, metadata verification and durable native dispatch claim; six synthetic tests pending CI. Generic native reset remains denied; no host/handover wiring or production writes.

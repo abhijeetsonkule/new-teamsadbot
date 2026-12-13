@@ -105,3 +105,5 @@
 - P4 local manager: first protocol allows only bounded read-only overview, exact current peer SID and approved role recheck; fixed versioned binary frame, no request-supplied identity or path. Native local-only pipe transport, role store, first-instance ownership, client and audited controls require separate validation. No live listener enabled.
 
 - P4: fixed named pipe, native remote rejection and first-instance flag, 1–32 exact approved client SIDs, service/SYSTEM server rights only, client rights exclude create-instance, bounded one-shot connection and current approval recheck. Actual client/server authentication, listener lifecycle and effective-token proof remain required before wiring.
+
+- P4: non-elevated overview client only, exact local pipe access, bounded I/O and freshness window, server PID plus exact ACL and independent installed-SCM proof required. Existing SCM ACL restricts ordinary users; no unapproved widening. Actual proof provider, role policy, integration and lab acceptance pending.

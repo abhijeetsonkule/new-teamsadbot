@@ -179,3 +179,6 @@
 
 ## 2026-12-14 — P4 restricted local named pipe candidate
 - Verify run #51 (342 tests). Add explicit SID policy, protected ACL excluding client create-instance, native local-only first-instance one-shot server and ten structural tests. CI pending. No listener registered or real pipe acceptance.
+
+## 2026-12-14 — P4 restricted local management client candidate
+- Verify run #52 (352 tests). Add bounded typed overview client and native fixed-pipe client candidate, independent installed-process verification callback, fresh role/ACL/PID checks and twelve protocol tests. CI pending; no live client or server registration.

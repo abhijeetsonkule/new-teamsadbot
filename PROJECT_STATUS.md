@@ -8,11 +8,11 @@ Specification: v2.1. Time-box limit: 300 minutes; no claim that 300 minutes were
 | P1 | PASS — development gate | Run #15: 110 tests, locked Windows compile and inactive EXE; core status/unlock/reset primitives and synthetic workflows pass. Native execution remains unregistered; actual AD lab acceptance and P3 secure handover pending. |
 | P2 | PASS — development gate | Run #19: 144 tests, signed synthetic SDK HTTP help/status/unlock/reset initiation and cards pass. Actual tenant/client acceptance pending. |
 | P3 | PASS — development gate | Run #29: 174 tests; joined signed SDK/HTTPS synthetic reset, one-time reveal, sanitized handover result, scheme isolation and replay denial passed. Real OIDC, AD and G09 pending. |
-| P4 | IN PROGRESS — 342 tests verified; restricted native local pipe candidate | Run #51 overview protocol passed. Native one-shot listener/explicit SID ACL candidate awaits CI; actual role store, client/UI, installer, storage and live acceptance pending. |
-| P5 | PENDING | Development CI includes 342 passing tests; full integration, clean Windows 11 and approved lab acceptance pending. |
-| P6 | BLOCKED — release incomplete | Run #51 inactive development EXE exists; final application and production acceptance incomplete. |
+| P4 | IN PROGRESS — 352 tests verified; restricted local client candidate | Run #52 pipe-policy tests passed. Client protocol/native transport candidate awaits CI; installed-process proof, role store, manager UI, installer and actual acceptance pending. |
+| P5 | PENDING | Development CI includes 352 passing tests; full integration, clean Windows 11 and approved lab acceptance pending. |
+| P6 | BLOCKED — release incomplete | Run #52 inactive development EXE exists; final application and production acceptance incomplete. |
 
-Current evidence: Run #51 passed 342 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p4-ci-run-51.md. No live AD or production approval.
+Current evidence: Run #52 passed 352 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p4-ci-run-52.md. No live AD or production approval.
 
 Remote: designated private repository on main. P0–P3 development gates passed; P4 in progress. Historical observations below are not current.
 
@@ -481,3 +481,8 @@ Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt.
 
 ### P4 restricted native local pipe CI run #52
 - [Run 49174284496](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49174284496), source `f7680bcf46b384d1d2e2938486db4e7b54d6572f`; observed `in_progress`, conclusion pending. Ten new structural/policy cases await validation (352 expected total); native pipe creation, effective ACL, actual remote rejection, peer impersonation and client/server connection not exercised. Run #51 remains latest verified EXE (342 tests), artifact 16700902494, SHA-256 D170BC2B4B064FEDC418BEAC4D14A8D88F1D26B263908C2B17580E0971B4BD07. No live listener registered, P4 exit or production changes. Tracking-only commit does not trigger another build.
+
+## P4 continuation — restricted management client protocol and transport
+- Reopened exact original 5-hour plan §6 and SOT §§21–22. Run #52 verified 352/352 tests, zero warnings/errors, locked build and smoke. Evidence `evidence/p4-ci-run-52.md`.
+- Add typed client overview request/response, fixed frame and reserved byte checks, current trusted server/role verification before writing and before accepting response, response role equality, enum validation and timestamp freshness (30 seconds old / 5 seconds future), 5-second async I/O cancellation. Native client candidate opens only local fixed pipe with exact individual client rights, static effective-only impersonation, refuses elevated or already impersonated clients; checks connected server PID, exact protected owner/DACL and independent current installed-SCM process proof callback twice per verification. Twelve synthetic client protocol cases authored; native adapter compilation and CI pending. No host/UI registration, external route, control methods or new dependencies.
+- Decisions: non-elevated read-only client to avoid lending an administrator token to service; no busy retry and no new path. Independent SCM process proof callback is NOT implemented or supplied by actual manager. Existing service DACL is SYSTEM/admin only; non-elevated client cannot assume SCM query access. Any narrow QUERY_STATUS/read-only proof change needs explicit approval and effective token/identity, PID reuse and server-squatting lab validation, not blanket ACL expansion. Pipe ACL alone is not server authentication. Client/server lifecycle, role-policy storage, actual native connection, effective ACL and remote rejection tests, UI and authorized controls remain pending. No production operations, source-of-truth changes or original deadline reset.

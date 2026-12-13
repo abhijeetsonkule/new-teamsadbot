@@ -116,3 +116,6 @@
 
 ## 2026-12-13 — P4 Windows domain/DC discovery and preliminary probe
 - Verify Run #30 (181 tests); add joined-domain locator, exact DC candidate validation, explicitly invoked TCP 389 and Kerberos RootDSE wizard check with separate service-context pending status. Twelve pure tests; native/interactive acceptance and CI pending.
+
+## 2026-12-13 — P4 ngrok acquisition and launch policy
+- Verify Run #31 (193 tests); add approved vendor ZIP/download/hash and protected staging candidate, fixed loopback/inspection-off config, separate launch prerequisites and bounded retry delay. Fifteen synthetic cases, CI pending. No actual agent acquisition, service or tunnel started.

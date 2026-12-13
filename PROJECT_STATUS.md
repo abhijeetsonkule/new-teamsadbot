@@ -8,11 +8,11 @@ Specification: v2.1. Time-box limit: 300 minutes; no claim that 300 minutes were
 | P1 | PASS — development gate | Run #15: 110 tests, locked Windows compile and inactive EXE; core status/unlock/reset primitives and synthetic workflows pass. Native execution remains unregistered; actual AD lab acceptance and P3 secure handover pending. |
 | P2 | PASS — development gate | Run #19: 144 tests, signed synthetic SDK HTTP help/status/unlock/reset initiation and cards pass. Actual tenant/client acceptance pending. |
 | P3 | PASS — development gate | Run #29: 174 tests; joined signed SDK/HTTPS synthetic reset, one-time reveal, sanitized handover result, scheme isolation and replay denial passed. Real OIDC, AD and G09 pending. |
-| P4 | IN PROGRESS — 181 tests verified; domain/DC preflight candidate | WPF draft compiled; joined-domain Windows locator, exact selected FQDN and preliminary TCP/Kerberos read added. CI pending. SCM/ACL/ngrok/package/manager pending. |
+| P4 | IN PROGRESS — 193 tests verified; ngrok acquisition/launch policy candidate | Domain/DC compilation and pure validation passed. Approved vendor ZIP/hash verification, safe staging, fixed tunnel configuration and launch prerequisites authored; actual acquisition/supervisor/SCM pending. |
 | P5 | PENDING | P0 C# fixture/smoke tests pass; full integration and approved lab acceptance pending. |
 | P6 | BLOCKED — release incomplete | Inactive P0 EXE exists, but final platform and production release are not complete. |
 
-Current evidence: Run #30 passed 181 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p4-ci-run-30.md. No live AD or production approval.
+Current evidence: Run #31 passed 193 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p4-ci-run-31.md. No live AD or production approval.
 
 Remote: designated private repository on main. P0/P1/P2 development gates passed; P3 in progress. Historical local-only observations below are not current.
 
@@ -300,3 +300,9 @@ Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt.
 
 ### P4 domain/DC preflight CI run #31
 - [Run 49163158621](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49163158621), source `768b69c6968273117bbcf8014dbe6d92e5b1e204`; observed status `in_progress`, conclusion `pending`. Twelve candidate cases and native discovery/preliminary probe compilation await verification. Run #30 remains last successful locked build (181 tests); EXE artifact 16681816612, evidence 16682155956; CI EXE SHA-256 ED6B192EFA1E3969A0B4CF83C1CE63CF73E76874066C2A40D187E7FEA9C1AAA9. No local domain probes, interactive UI, service-context acceptance, live AD writes, actual install or runtime patch verification.
+
+## P4 continuation — ngrok acquisition and launch policy
+- Run #31 verified 193 passing tests, including twelve DC candidate/approval tests, locked build and inactive EXE smoke. Native locator and preliminary LDAP probe compiled, not exercised on a real domain.
+- Add approval-bound official vendor ZIP download (HTTPS bin.equinox.io only, no redirects, bounded timeout/size), independently approved archive and binary SHA-256, exact single-root ngrok.exe extraction and no overwrite protected staging, existing binary hash verification. No vendor binary/version/hash approval has been fabricated or acquired. Signature, exact agent version/config-check and ACL/effective access remain installer gates; redirecting download URLs fail closed.
+- Add candidate ngrok v2-format config for v3 agent with fixed loopback 3978, HTTPS assigned .ngrok-free.app origin only, inspect/web UI/update/remote management off; token only child-specific environment, never arguments or config; explicit provider/host/inspection/publisher/version/config/path/lifetime prerequisites and bounded 2–60s retry delay. Config syntax must be verified against approved actual pinned binary, not claimed tested. Hostname policy intentionally conservative pending actual assigned domain. No process started, no downloaded executable, no token, no account access. Actual supervisor/Job Object, sanitized health check, acquisition wizard wiring and local acceptance pending. Fifteen synthetic tests authored, CI pending.
+- Official docs reviewed: https://ngrok.com/docs/gateway/agent/config/v2 ; https://ngrok.com/docs/gateway/agent/config ; https://ngrok.com/docs/faq/is-ngrok-a-virus . No production activation. P4 exit pending; original deadline elapsed; SOT unchanged.

@@ -1,0 +1,75 @@
+using System.IO.Compression;
+using System.Security.Cryptography;
+using TeamsADBot.Core.Tunnel;
+using Xunit;
+
+namespace TeamsADBot.UnitTests;
+public sealed class TunnelCandidateTests
+{
+    private static readonly byte[] Binary=[0x4D,0x5A,1,2,3];
+    private static string Hash(byte[] bytes)=>Convert.ToHexString(SHA256.HashData(bytes));
+    private static byte[] Zip(string name="ngrok.exe",bool extra=false)
+    {
+        using var stream=new MemoryStream();
+        using(var zip=new ZipArchive(stream,ZipArchiveMode.Create,true))
+        {
+            using(var entry=zip.CreateEntry(name).Open())entry.Write(Binary);
+            if(extra)zip.CreateEntry("extra.txt");
+        }
+        return stream.ToArray();
+    }
+    private static AgentRelease Release(byte[] zip)=>new(new Uri("https://bin.equinox.io/c/fixture/ngrok-v3-stable-windows-amd64.zip"),
+        "3.39.12",Hash(zip),Hash(Binary),true);
+    [Fact]
+    public void BothHashesAndExactArchiveLayoutRequired()
+    {
+        var zip=Zip();var release=Release(zip);
+        Assert.Equal(Binary,AgentAcquisition.VerifyArchive(release,zip));
+        Assert.Throws<InvalidDataException>(()=>AgentAcquisition.VerifyArchive(release with{Approved=false},zip));
+        Assert.Throws<InvalidDataException>(()=>AgentAcquisition.VerifyArchive(release with{ExeSha256=new string('0',64)},zip));
+        Assert.Throws<InvalidDataException>(()=>AgentAcquisition.VerifyArchive(release with{ArchiveSha256=new string('0',64)},zip));
+    }
+    [Theory]
+    [InlineData("../ngrok.exe",false)]
+    [InlineData("nested/ngrok.exe",false)]
+    [InlineData("ngrok.exe",true)]
+    public void UnapprovedZipLayoutRejected(string name,bool extra)
+    {var zip=Zip(name,extra);Assert.Throws<InvalidDataException>(()=>AgentAcquisition.VerifyArchive(Release(zip),zip));}
+    [Theory]
+    [InlineData("https://evil.invalid/ngrok-v3-stable-windows-amd64.zip")]
+    [InlineData("http://bin.equinox.io/ngrok-v3-stable-windows-amd64.zip")]
+    [InlineData("https://bin.equinox.io/ngrok-v3-stable-windows-amd64.zip?x=1")]
+    public void UnapprovedDownloadSourceRejected(string url)=>Assert.False((Release(Zip()) with{DownloadUri=new Uri(url)}).IsValid);
+    [Fact]
+    public void ConfigOnlyUsesFixedLoopbackAndDisablesInspection()
+    {
+        string config=TunnelLaunchPolicy.BuildConfig(new Uri("https://fixture.ngrok-free.app/"));
+        Assert.Contains("addr: http://127.0.0.1:3978",config);Assert.Contains("web_addr: false",config);
+        Assert.Contains("inspect: false",config);Assert.Contains("update_check: false",config);
+        Assert.Contains("remote_management: false",config);Assert.DoesNotContain("authtoken",config);
+    }
+    [Theory]
+    [InlineData("http://fixture.ngrok-free.app/")]
+    [InlineData("https://fixture.ngrok-free.app.evil.invalid/")]
+    [InlineData("https://fixture.ngrok-free.app/path")]
+    [InlineData("https://fixture.ngrok-free.app:444/")]
+    [InlineData("https://user@fixture.ngrok-free.app/")]
+    public void UnsafeOriginRejected(string url)=>Assert.Throws<InvalidOperationException>(()=>TunnelLaunchPolicy.BuildConfig(new Uri(url)));
+    [Fact]
+    public void LaunchRequiresAllEvidenceAndTokenNeverInArguments()
+    {
+        string exe=Path.Combine(Path.GetTempPath(),"ngrok.exe"),config=Path.Combine(Path.GetTempPath(),"ngrok.yml");
+        var evidence=new TunnelLaunchEvidence(true,true,true,true,true,true,true,true);
+        Assert.Throws<InvalidOperationException>(()=>TunnelLaunchPolicy.BuildLaunch(exe,config,"fixture-only",evidence with{OwnedProcessLifetimeVerified=false}));
+        var launch=TunnelLaunchPolicy.BuildLaunch(exe,config,"fixture-only",evidence);
+        Assert.False(launch.UseShellExecute);Assert.Equal("fixture-only",launch.Environment["NGROK_AUTHTOKEN"]);
+        Assert.DoesNotContain("fixture-only",launch.ArgumentList);
+        Assert.Equal(new[]{"start","teams","--config",config},launch.ArgumentList.ToArray());
+    }
+    [Fact]
+    public void RestartDelayIsBounded()
+    {
+        Assert.Equal(TimeSpan.FromSeconds(2),TunnelLaunchPolicy.RetryDelay(1,0));
+        Assert.Equal(TimeSpan.FromSeconds(60),TunnelLaunchPolicy.RetryDelay(100,1000));
+    }
+}

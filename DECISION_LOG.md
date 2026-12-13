@@ -107,3 +107,5 @@
 - P4: fixed named pipe, native remote rejection and first-instance flag, 1–32 exact approved client SIDs, service/SYSTEM server rights only, client rights exclude create-instance, bounded one-shot connection and current approval recheck. Actual client/server authentication, listener lifecycle and effective-token proof remain required before wiring.
 
 - P4: non-elevated overview client only, exact local pipe access, bounded I/O and freshness window, server PID plus exact ACL and independent installed-SCM proof required. Existing SCM ACL restricts ordinary users; no unapproved widening. Actual proof provider, role policy, integration and lab acceptance pending.
+
+- P4: installed-service proof requires current SCM process identity, protected canonical on-disk artifact, pinned live process and dedicated non-admin token with service SID. Existing ordinary-user SCM/file rights block native proof until approved mechanism; no ACL widening. Hash is not memory attestation. Native acceptance and approved role/installation state pending.

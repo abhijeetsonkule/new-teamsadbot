@@ -5,6 +5,7 @@ using System.Security.AccessControl;
 using System.Security.Principal;
 using Microsoft.Win32.SafeHandles;
 using TeamsADBot.Core.Management;
+using TeamsADBot.Core.Configuration;
 
 namespace TeamsADBot.App.Setup;
 
@@ -13,7 +14,18 @@ namespace TeamsADBot.App.Setup;
 [SupportedOSPlatform("windows")]
 internal static class WindowsLocalManagerClient
 {
-    internal static async Task<LocalManagerClientOverview> ReadOnceAsync(LocalManagerPipePolicy approved,
+    internal static async Task<LocalManagerClientOverview> ReadVerifiedOnceAsync(LocalManagerPipePolicy approved,
+        ServiceRegistrationPlan plan,Func<bool> currentInstallationApproved,Func<string,LocalManagerRole?> currentRole,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(approved);ArgumentNullException.ThrowIfNull(plan);
+        cancellationToken.ThrowIfCancellationRequested();
+        if(approved.ServiceSid!=plan.AccountSid)throw new UnauthorizedAccessException("LOCAL_MANAGER_SERVICE_UNAPPROVED");
+        using var proof=WindowsInstalledServiceProof.Open(plan,currentInstallationApproved);
+        return await ReadOnceAsync(approved,proof.Verify,currentRole,cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task<LocalManagerClientOverview> ReadOnceAsync(LocalManagerPipePolicy approved,
         Func<uint,bool> verifyInstalledServiceProcess,Func<string,LocalManagerRole?> currentRole,
         CancellationToken cancellationToken)
     {

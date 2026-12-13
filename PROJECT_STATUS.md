@@ -8,11 +8,11 @@ Specification: v2.1. Time-box limit: 300 minutes; no claim that 300 minutes were
 | P1 | PASS — development gate | Run #15: 110 tests, locked Windows compile and inactive EXE; core status/unlock/reset primitives and synthetic workflows pass. Native execution remains unregistered; actual AD lab acceptance and P3 secure handover pending. |
 | P2 | PASS — development gate | Run #19: 144 tests, signed synthetic SDK HTTP help/status/unlock/reset initiation and cards pass. Actual tenant/client acceptance pending. |
 | P3 | PASS — development gate | Run #29: 174 tests; joined signed SDK/HTTPS synthetic reset, one-time reveal, sanitized handover result, scheme isolation and replay denial passed. Real OIDC, AD and G09 pending. |
-| P4 | IN PROGRESS — 352 tests verified; restricted local client candidate | Run #52 pipe-policy tests passed. Client protocol/native transport candidate awaits CI; installed-process proof, role store, manager UI, installer and actual acceptance pending. |
-| P5 | PENDING | Development CI includes 352 passing tests; full integration, clean Windows 11 and approved lab acceptance pending. |
-| P6 | BLOCKED — release incomplete | Run #52 inactive development EXE exists; final application and production acceptance incomplete. |
+| P4 | IN PROGRESS — 364 tests verified; installed-service process proof candidate | Run #53 client protocol passed. Native SCM/process proof and matcher await CI; effective read permissions, role store, UI, installer and live acceptance pending. |
+| P5 | PENDING | Development CI includes 364 passing tests; full integration, clean Windows 11 and approved lab acceptance pending. |
+| P6 | BLOCKED — release incomplete | Run #53 inactive development EXE exists; final application and production acceptance incomplete. |
 
-Current evidence: Run #52 passed 352 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p4-ci-run-52.md. No live AD or production approval.
+Current evidence: Run #53 passed 364 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p4-ci-run-53.md. No live AD or production approval.
 
 Remote: designated private repository on main. P0–P3 development gates passed; P4 in progress. Historical observations below are not current.
 
@@ -489,3 +489,9 @@ Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt.
 
 ### P4 restricted management client CI run #53
 - [Run 49174635531](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49174635531), source `b97a63769ce1f1a387a16a522fa068ff7b0b4f5d`; observed `in_progress`, conclusion pending. Twelve client protocol cases await verification (364 expected total); native client/server connectivity, independent installed-SCM process proof, role store and effective ACL not exercised. Run #52 remains latest verified EXE (352 tests), artifact 16700319819, SHA-256 E62DABC60CD0BC3D569BCB4071FF0967D175D6D789BF3A0FD91CF6D708500970. No live listener/client registered, P4 exit or production changes. Tracking-only commit does not trigger another build.
+
+## P4 continuation — independent installed-service process proof candidate
+- Reopened actual original plan schedule and non-negotiable rules, SOT §§21–22 (non-elevated role-filtered UI, actual service identity, typed bounded IPC). Run #53 verified 364/364 tests, zero warnings/errors, locked build and smoke. Evidence `evidence/p4-ci-run-53.md`.
+- Add read-only SCM QUERY_CONFIG/QUERY_STATUS and process QUERY_LIMITED_INFORMATION/SYNCHRONIZE proof; compare current registered command/account SID, running own-process PID, canonical installed executable, protected path and approved on-disk SHA-256, actual process token user and enabled service SID, non-admin status and liveness. Hold original process and image handles for request; recheck SCM/PID and current installation approval. Connect native proof to internal client wrapper; make unconstrained callback entry private. Thirteen synthetic observation-match tests authored; native compilation and CI pending. No SCM change, process launch, elevation, privilege adjustment, package change or live listener/UI registration.
+- Decisions/limits: exact service process and installed-file proof, not memory attestation or activation evidence. Original SCM and installed directory ACLs restrict non-elevated viewers, so candidate fails closed without separately approved read-only proof mechanism/effective rights. Do not broaden ACLs or lend elevated token. Token group/rights, PID reuse, actual SCM/pipe lab tests and trusted install approval source not established. UI and role storage, audited controls, SQLite WAL/SHM storage, installer, actual restore and maintenance remain pending. Original 300-minute deadline elapsed; requested continuation does not reset it. No production changes; SOT unchanged.
+- Windows API references: https://learn.microsoft.com/en-us/windows/win32/api/winsvc/nf-winsvc-queryservicestatusex ; https://learn.microsoft.com/en-us/windows/win32/procthread/process-security-and-access-rights ; https://learn.microsoft.com/en-us/windows/desktop/api/processthreadsapi/nf-processthreadsapi-openprocesstoken .

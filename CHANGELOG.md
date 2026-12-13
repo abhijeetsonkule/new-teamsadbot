@@ -182,3 +182,6 @@
 
 ## 2026-12-14 — P4 restricted local management client candidate
 - Verify run #52 (352 tests). Add bounded typed overview client and native fixed-pipe client candidate, independent installed-process verification callback, fresh role/ACL/PID checks and twelve protocol tests. CI pending; no live client or server registration.
+
+## 2026-12-14 — P4 installed-service process proof candidate
+- Verify run #53 (364 tests). Add read-only native SCM/process identity and protected disk hash proof, pinned handles and client wrapper; thirteen synthetic matcher tests await CI. No permission widening or live integration.

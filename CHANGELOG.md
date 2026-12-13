@@ -71,3 +71,6 @@
 
 ## 2026-12-13 — P1 development exit and P2 start
 - Verify Run #15 (110 passing tests); P1 core development gate passed, no live acceptance. Add P2 tenant/OID engineer authorization and strict command/card parsing, 21 test cases; CI pending. SDK routing and full Teams fixture workflows remain pending.
+
+## 2026-12-13 — P2 command router
+- Verify Run #16 (131 tests). Add synthetic help/status/unlock/reset-initiation routing, durable read receipts, owned confirmation lookup and initial snapshot, five integration fixtures. SDK/card integration pending; no live reset or AD.

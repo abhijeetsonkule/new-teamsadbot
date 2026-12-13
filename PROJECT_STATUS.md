@@ -6,13 +6,13 @@ Specification: v2.1. Time-box limit: 300 minutes; no claim that 300 minutes were
 |---|---|---|
 | P0 | PASS — development gate | Run #3: locked build, 11 tests, authenticated synthetic SDK HTTP fixture and single EXE smoke passed. Live Microsoft/SCM acceptance deferred to applicable later gates. |
 | P1 | PASS — development gate | Run #15: 110 tests, locked Windows compile and inactive EXE; core status/unlock/reset primitives and synthetic workflows pass. Native execution remains unregistered; actual AD lab acceptance and P3 secure handover pending. |
-| P2 | IN PROGRESS — RBAC and command parser candidate | Tenant/OID and personal chat authorization, strict commands and card submission parser authored; SDK adapter integration, routing, cards and fixtures pending CI. |
+| P2 | IN PROGRESS — 131 tests verified; command router pending CI | RBAC/parser fixtures passed. Synthetic help/status/unlock/reset initiation routing, owned confirmations and read receipts authored; SDK integration and cards remain pending. |
 | P3 | PENDING | No browser OIDC or password handover. |
 | P4 | PENDING | No full wizard, SCM installation, ngrok or Teams ZIP. |
 | P5 | PENDING | P0 C# fixture/smoke tests pass; full integration and approved lab acceptance pending. |
 | P6 | BLOCKED — release incomplete | Inactive P0 EXE exists, but final platform and production release are not complete. |
 
-Current evidence: Run #15 passed 110 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p1-ci-run-15.md. P1 development exit passed, no live AD or production approval.
+Current evidence: Run #16 passed 131 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p2-ci-run-16.md. No live AD or production approval.
 
 Remote: designated private repository on main. P0/P1 development gates passed; P2 in progress. Historical local-only observations below are not current.
 
@@ -181,3 +181,8 @@ Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt.
 
 ### P2 tenant authorization and command parser CI run #16
 - [Run 49111874208](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49111874208), source `9f4881a3a6bab8a73577f44bf8239ccc48a5cf79`; observed status `in_progress`, conclusion `pending`. New RBAC/parser fixtures and locked rebuild await evidence. Run #15 is last verified successful build (110 tests). EXE artifact 16674454081; evidence artifact 16674778076; CI EXE SHA-256 51E602AC37E1B912F40F7D7D5914B8FB0EB24166C7E8735C430215E0EA8F4DDA. No independent binary rehash, live AD, Teams or production activation.
+
+## P2 continuation — durable command routing
+- Run #16 passed 131 tests, 0 warnings/errors, locked build, inactive EXE smoke. RBAC/parser fixtures verified.
+- Add synthetic command router using current tenant/OID inventory, action permissions, operator mapping, guarded exact directory read, durable help/status receipt and combined 30/minute read quota. Persist initial confirmation snapshot, retrieve binding only for original tenant/OID/conversation/revision, handle cancel, changed-state reconfirmation, expired/terminal outcome and single-use unlock through existing coordinator. Reset initiation never dispatches from Teams. Five synthetic end-to-end router fixtures authored; CI pending.
+- Router remains disconnected from SDK/production host. Reset initiation fixture does not claim browser handover ready; P3 performs actual policy/handover checks. Card rendering, submit/invoke SDK acknowledgment, verified mention stripping, actual channel context extraction, complete denial audit/activity receipts and queue/throttling integration remain pending. No live operations. Original deadline elapsed; requested continuation only.

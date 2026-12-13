@@ -189,7 +189,7 @@ AND coalesce(requested_flags_json,'{"autoUnlock":false,"forceChange":false}')=$f
 
     // Unique provider key is scoped by authenticated tenant/channel/conversation/activity.
     // Only the hash is stored; no raw message body, token, password, or full activity ID.
-    public string? CreateConfirmation(OperationBinding binding, string activityId, DateTimeOffset now)
+    public string? CreateConfirmation(OperationBinding binding, string activityId, DateTimeOffset now, AuditStatusSnapshot? initial = null)
     {
         Validate(binding);
         if (string.IsNullOrWhiteSpace(activityId) || activityId.Length > 512 || activityId.Any(char.IsControl))
@@ -214,10 +214,10 @@ AND coalesce(requested_flags_json,'{"autoUnlock":false,"forceChange":false}')=$f
         {tx.Commit();return null;}
         using var insert = Command(db, tx, """
 INSERT INTO operations(operation_id,correlation_id,provider_activity_key,created_utc,updated_utc,expires_utc,
- actor_tenant_id,actor_oid,conversation_key,target_guid,target_sid,dc_fqdn,action_type,state,config_revision,app_version,requested_flags_json)
-VALUES($id,$id,$key,$now,$now,$expiry,$tenant,$actor,$conversation,$target,$sid,$dc,$action,'AWAITING_CONFIRMATION',$revision,$version,$flags)
+ actor_tenant_id,actor_oid,conversation_key,target_guid,target_sid,dc_fqdn,action_type,state,config_revision,app_version,requested_flags_json,pre_status_json)
+VALUES($id,$id,$key,$now,$now,$expiry,$tenant,$actor,$conversation,$target,$sid,$dc,$action,'AWAITING_CONFIRMATION',$revision,$version,$flags,$initial)
 ON CONFLICT(provider_activity_key) DO NOTHING;
-""", [.. Binding(binding), ("$id",id),("$key",key),("$now",Utc(now)),("$expiry",Utc(now.AddMinutes(5))),("$version",Version)]);
+""", [.. Binding(binding), ("$id",id),("$key",key),("$now",Utc(now)),("$expiry",Utc(now.AddMinutes(5))),("$version",Version),("$initial",initial is null?DBNull.Value:(object)JsonSerializer.Serialize(initial))]);
         if (insert.ExecuteNonQuery() == 0)
         {
             using var existing = Command(db, tx, "SELECT operation_id FROM operations WHERE provider_activity_key=$key AND " + Match,

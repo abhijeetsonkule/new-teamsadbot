@@ -44,3 +44,6 @@
 
 ## 2026-12-13 — P1 scoped native read adapter
 - Verified run #6 (40 tests, zero warnings/errors). Add native scoped exact read, GUID lookup, base membership snapshot, parsed DN ancestry and conservative SID/privilege evidence tests. CI pending; no real AD traffic or dispatch.
+
+## 2026-12-13 — P1 native mutation and policy foundation
+- Verify run #7 (58 tests, zero warnings/errors). Add guarded native unlock candidate and policy lookup, committed intent proof, reset-value encoding (native reset stays disabled). Eight test cases authored; CI pending.

@@ -46,6 +46,13 @@ internal sealed class NativeDirectoryReader : IDirectoryReader
         if(id==Guid.Empty) return null;
         ct.ThrowIfCancellationRequested();
         using var ldap=KerberosConnectionFactory.OpenReadOnlySession(scope.Endpoint);
+        return ReadById(ldap,id,ct);
+    }
+
+    internal DirectoryAccount? ReadById(LdapConnection ldap, Guid id, CancellationToken ct)
+    {
+        if(id==Guid.Empty) return null;
+        ct.ThrowIfCancellationRequested();
         return Find(ldap,"(&(objectCategory=person)(objectClass=user)(objectGUID="+Octets(id.ToByteArray())+"))",
             e=>GuidValue(e)==id,ct);
     }

@@ -5,14 +5,14 @@ Specification: v2.1. Time-box limit: 300 minutes; no claim that 300 minutes were
 | Phase | Status | Evidence / next step |
 |---|---|---|
 | P0 | PASS — development gate | Run #3: locked build, 11 tests, authenticated synthetic SDK HTTP fixture and single EXE smoke passed. Live Microsoft/SCM acceptance deferred to applicable later gates. |
-| P1 | IN PROGRESS — 40 tests passed; native reader pending CI | Guarded synthetic unlock/reset verified. Native exact scoped reader, parsed ancestry and membership guard authored; native dispatch, configuration, audit completion remain pending. |
+| P1 | IN PROGRESS — 58 tests passed; native write foundation pending CI | Native scoped reader compiled and scope fixtures passed. Native unlock candidate, effective password policy reader and intent proof added; real reset dispatch deliberately disabled until safe handover. Protected config and audit completion pending. |
 | P2 | PENDING | No live Teams auth/RBAC/commands. |
 | P3 | PENDING | No browser OIDC or password handover. |
 | P4 | PENDING | No full wizard, SCM installation, ngrok or Teams ZIP. |
 | P5 | PENDING | P0 C# fixture/smoke tests pass; full integration and approved lab acceptance pending. |
 | P6 | BLOCKED — release incomplete | Inactive P0 EXE exists, but final platform and production release are not complete. |
 
-Current evidence: run #6 passed 40 tests, zero warnings/errors, committed locked restore, single inactive EXE smoke. See evidence/p1-ci-run-6.md. No live AD or production approval.
+Current evidence: run #7 passed 58 tests, zero warnings/errors, locked restore, single inactive EXE smoke. See evidence/p1-ci-run-7.md. No live AD or production approval.
 
 Remote: designated private repository on main. P0 development gate passed; P1 in progress. Historical local-only observations below are not current.
 
@@ -109,3 +109,8 @@ Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt.
 
 ### P1 native scope CI run #7
 - [Run 49109322557](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49109322557), source `5e0023213871ae593428d3e0f9f38dbab452b69d`; observed status `in_progress`, conclusion `pending`. Native adapter compilation and 18 new pure fixture cases await evidence. No LDAP network call or live write. Run #6 remains last verified successful build at this checkpoint.
+
+## P1 continuation — native unlock foundation and effective password policy
+- Run #7 succeeded: 58 tests, zero warnings/errors, locked restore, single EXE smoke; native reader compiled and 18 scope/membership fixtures passed. No live LDAP.
+- Add internal same-connection native unlock candidate, fresh immutable target and guard re-read, exact committed WRITE_INTENT/outbox proof, current approval callback, single-dispatch and conservative ambiguous result mapping. No host registration or actual connection. Native reset method intentionally rejects until P3 same-actor handover and approved flag binding; UTF-16LE quoted password value encoder authored but not invoked. No silent secret loss through fixture coordinator. This is not complete native reset implementation.
+- Add native domain default/resultant PSO policy reader with explicit read-rights approval; unknown, malformed or unsupported minimum blocks reset. Add eight pure policy/ledger tests; new source pending CI. No new packages. Remaining: protected local config, audit snapshots/flags, JSONL export, rate limits, current authorization integration, real native reset dispatch and phase exit. No deadline reset.

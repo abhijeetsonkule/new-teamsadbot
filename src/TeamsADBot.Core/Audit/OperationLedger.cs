@@ -242,6 +242,20 @@ ON CONFLICT(provider_activity_key) DO NOTHING;
         return true;
     }
 
+    // Read-only proof of committed intent, bound to the complete server-owned operation.
+    public bool HasExecutingIntent(string id, OperationBinding binding, DateTimeOffset now)
+    {
+        Validate(binding);
+        using var db = Open();
+        using var tx = db.BeginTransaction();
+        using var cmd = Command(db,tx,"SELECT count(*) FROM operations WHERE operation_id=$id AND state='EXECUTING' AND expires_utc>$now AND " + Match +
+            " AND EXISTS (SELECT 1 FROM audit_events e JOIN audit_export_outbox o ON o.event_guid=e.event_guid WHERE e.operation_id=$id AND e.event_type='WRITE_INTENT');",
+            [.. Binding(binding),("$id",id),("$now",Utc(now))]);
+        bool result=Convert.ToInt64(cmd.ExecuteScalar(),CultureInfo.InvariantCulture)==1;
+        tx.Commit();
+        return result;
+    }
+
     // No dispatch occurred; consume an already claimed confirmation with a durable result.
     public bool FinishWithoutDispatch(string id, OperationBinding binding, bool noOp, DateTimeOffset now) =>
         Transition(id, binding, now, "CONFIRMED", noOp ? "NO_OP" : "BLOCKED",

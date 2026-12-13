@@ -131,3 +131,6 @@
 
 ## 2026-12-13 — P4 ngrok owned factory and durable lease
 - Verify Run #35 (222 tests); add protected exclusive dirty marker, pinned executable/exact config input guard and Windows-owned ngrok factory candidate with approval rechecks and inspector-listener denial. Eight synthetic tests; CI pending. No real endpoint probe, state provisioning or host activation.
+
+## 2026-12-13 — P4 protected install layout and SCM environment candidate
+- Verify Run #36 (230 tests); add fixed layout, per-directory structural ACL policy and protected empty-directory creation, exact native cache/temp environment merge. Sixteen candidate tests; CI pending. No actual directory, registry or SCM changes. Audit WAL/SHM permissions require separate safe reconciliation.

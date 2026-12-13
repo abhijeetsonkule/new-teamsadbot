@@ -123,9 +123,42 @@ internal sealed class SetupWizardWindow : Window
         Input(p,"Separate Entra browser app ID","handover.webAppClientId");Secret(p,"Browser app secret","handover.webAppClientSecret");
         Input(p,"Browser secret expiry (ISO date/time with offset)","handover.webAppSecretExpiryUtc");Input(p,"Exact redirect URI","handover.redirectUri");
         Input(p,"Audit retention days","audit.retentionDays","90");Input(p,"Approved backup path","audit.backupPath");
-        p=pages[5];Note(p,"Review: schema 3; no feature activation, AD writes or plaintext export. SCM, ACL provisioning, agent acquisition, Teams ZIP and external preflight pending.");
+        p=pages[5];Note(p,"Review: schema 3; no feature activation, AD writes or plaintext export. SCM, ACL provisioning, agent acquisition and external preflight pending. Generate a local Teams package candidate below.");
         AddButton(p,"Validate disabled draft",()=>ValidateOrSave(false));AddButton(p,"Save new encrypted draft",()=>ValidateOrSave(true));
         Note(p,"Save requires elevated administrator and pre-existing protected ProgramData root. Existing config is not overwritten.");
+        var packageVersion=new TextBox{Text="2.1.0",MaxLength=32,MinHeight=28};
+        var priorVersion=new TextBox{MaxLength=32,MinHeight=28};
+        p.Children.Add(new Label{Content="Teams package version",Target=packageVersion});p.Children.Add(packageVersion);
+        p.Children.Add(new Label{Content="Previous deployed version (if upgrading)",Target=priorVersion});p.Children.Add(priorVersion);
+        var reviewed=new CheckBox{Content="I reviewed public app IDs, developer metadata and URLs for local package export."};
+        p.Children.Add(reviewed);
+        AddButton(p,"Generate Teams app ZIP candidate",()=>ExportTeamsPackage(packageVersion.Text,priorVersion.Text,reviewed.IsChecked==true));
+        Note(p,"Candidate only. Official schema validation and Teams administrator upload/acceptance still required. No credentials or engineer inventory included.");
+    }
+    private void ExportTeamsPackage(string version,string previous,bool reviewed)
+    {
+        try
+        {
+            string TextValue(string key)=>((TextBox)fields[key]).Text;
+            if(!Guid.TryParseExact(TextValue("teams.appId"),"D",out var app)||
+                !Guid.TryParseExact(TextValue("azureBot.appId"),"D",out var bot))
+                throw new InvalidDataException("TEAMS_PACKAGE_IDS_INVALID");
+            byte[] bytes=TeamsADBot.Core.Teams.TeamsPackageBuilder.Build(new(app,bot,version,
+                TextValue("teams.developerName"),TextValue("teams.websiteUrl"),TextValue("teams.privacyUrl"),
+                TextValue("teams.termsUrl")),reviewed,string.IsNullOrEmpty(previous)?null:previous);
+            var dialog=new Microsoft.Win32.SaveFileDialog{FileName="TeamsADBot-AppPackage.zip",DefaultExt=".zip",
+                Filter="Teams app package (*.zip)|*.zip",AddExtension=true,OverwritePrompt=true};
+            if(dialog.ShowDialog(this)!=true)return;
+            if(!Path.IsPathFullyQualified(dialog.FileName)||dialog.FileName.StartsWith(@"\\",StringComparison.Ordinal))
+                throw new InvalidDataException("TEAMS_PACKAGE_PATH_INVALID");
+            for(DirectoryInfo? parent=new(Path.GetDirectoryName(dialog.FileName)!);parent is not null;parent=parent.Parent)
+                if(!parent.Exists||(parent.Attributes&FileAttributes.ReparsePoint)!=0)
+                    throw new InvalidDataException("TEAMS_PACKAGE_PATH_INVALID");
+            using(var file=new FileStream(dialog.FileName,FileMode.CreateNew,FileAccess.Write,FileShare.None))
+            {file.Write(bytes);file.Flush(true);}
+            status.Text="PASS: local ZIP candidate generated. Teams schema and tenant acceptance remain PENDING.";
+        }
+        catch{status.Text="BLOCKED: review public manifest fields/version and choose a new local ZIP destination. No upload attempted.";}
     }
     private bool checkingDirectory;
     private async void RunDirectoryCheck(Func<Task> check)

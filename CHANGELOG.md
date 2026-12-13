@@ -137,3 +137,6 @@
 
 ## 2026-12-13 — P4 native disabled SCM registration candidate
 - Verify Run #37 (246 tests); add fixed dedicated service plan, native disabled-only creation, credential pointer zero/free, restricted service control ACL, SID and service environment readback, new-service-only rollback. Thirteen pure tests; CI pending. No actual service registration or activation.
+
+## 2026-12-13 — P4 local Teams app package candidate
+- Verify Run #38 (259 tests); add public-only Teams schema 1.25 candidate generator, personal bot, fixed root ZIP/icons, metadata/version checks and wizard export. Fourteen synthetic cases; CI pending. Official full-schema validation and tenant acceptance pending. No actual SCM registration or upload.

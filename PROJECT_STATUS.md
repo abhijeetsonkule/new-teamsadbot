@@ -425,3 +425,6 @@ Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt.
 ## P4 corrective continuation — backup test analyzer recovery
 - Run #45 FAIL: xUnit2031, zero warnings, one error, no tests/publish/smoke. Evidence `evidence/p4-ci-run-45.md`.
 - Replace Where before Assert.Single with predicate overload; assertion semantics preserved. No production source, test count, dependency or safety gate change. Six backup cases still await actual runtime validation. Corrective CI triggered through existing workflow-file push. Do not advance feature checkpoint before build clears. No live changes or original deadline reset.
+
+### P4 backup test analyzer correction CI run #46
+- [Run 49171913826](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49171913826), source `cd946e49bd3491c80cfec7743abcd5b12b466394`; observed `in_progress`, conclusion pending. Six backup tests await runtime verification (316 expected total). Run #44 remains verified with 310 tests; run #45 failed test compilation, no tests executed. No actual backup persistence, restore, P4 exit or production changes. Tracking-only commit does not trigger another build.

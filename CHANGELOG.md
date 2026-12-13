@@ -143,3 +143,6 @@
 
 ## 2026-12-13 — P4 read-only manager and local preflight candidate
 - Verify Run #39 (273 tests); add same-EXE manager/preflight WPF modes, observed local SCM state, host/path checks, typed redacted report UTC/IST and pending G01–G12. Eight report cases; CI pending. No service controls, secret/audit access or production approval.
+
+## 2026-12-13 — P4 durable emergency write-stop candidate
+- Verify Run #40 (281 tests); add fail-closed one-way local marker, current administrator gate, durable stop persistence, activation overload and mandatory native dispatch checks. Nine synthetic cases; CI pending. No manager control, marker provisioning or live host registration yet.

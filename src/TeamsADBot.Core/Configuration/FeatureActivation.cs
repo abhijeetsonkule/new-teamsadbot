@@ -12,6 +12,10 @@ public sealed record RequestedFeatures(bool ReadOnlyEnabled=false,bool UnlockEna
 
 public sealed record EffectiveFeatures(bool Status,bool Unlock,bool Reset)
 {
+    // Production activation must additionally consult the durable local stop latch.
+    public static EffectiveFeatures Evaluate(RequestedFeatures requested,ActivationEvidence evidence,EmergencyWriteLatch emergency)=>
+        Evaluate(requested,evidence with{EmergencyStop=evidence.EmergencyStop||emergency.IsStopped()});
+
     public static EffectiveFeatures Evaluate(RequestedFeatures requested,ActivationEvidence evidence)
     {
         bool common=evidence.ConfigurationValidated && evidence.ProtectedAclVerified &&

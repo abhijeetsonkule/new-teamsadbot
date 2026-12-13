@@ -10,6 +10,7 @@ public sealed class InstallLayoutPlan
     public string Executable=>Path.Combine(ProgramRoot,"TeamsADBot.exe");
     public string AgentFolder=>Path.Combine(ProgramRoot,"runtime");
     public string Config=>Path.Combine(DataRoot,"config.enc");
+    public string EmergencyMarker=>Path.Combine(DataRoot,"emergency-write-stop");
     public string AuditDatabase=>Path.Combine(DataRoot,"audit.db");
     public string ServiceCache=>Path.Combine(DataRoot,"runtime-cache","service");
     public string ServiceTemp=>Path.Combine(DataRoot,"runtime-cache","temp");

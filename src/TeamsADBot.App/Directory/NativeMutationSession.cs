@@ -22,17 +22,19 @@ internal sealed class NativeMutationSession : IDirectoryMutationSession, IBrowse
     private readonly Func<(OperatorIdentity Actor,TargetPolicy Policy,bool Approved)> authorize;
     private readonly TimeProvider clock;
     private readonly bool policyReadRightsVerified;
+    private readonly TeamsADBot.Core.Configuration.EmergencyWriteLatch emergency;
     private int dispatched;
 
     internal NativeMutationSession(ApprovedReadScope scope,OperationLedger ledger,OperationBinding binding,
         string operationId,Func<(OperatorIdentity Actor,TargetPolicy Policy,bool Approved)> authorize,
-        TimeProvider clock,bool policyReadRightsVerified)
+        TimeProvider clock,bool policyReadRightsVerified,TeamsADBot.Core.Configuration.EmergencyWriteLatch emergency)
     {
         // Session construction itself is a local, approved read operation.
         this.scope=scope;this.ledger=ledger;this.binding=binding;this.operationId=operationId;
         this.authorize=authorize;this.clock=clock;this.policyReadRightsVerified=policyReadRightsVerified;
+        this.emergency=emergency??throw new ArgumentNullException(nameof(emergency));
         if(!string.Equals(scope.Endpoint.Fqdn,binding.DcFqdn,StringComparison.OrdinalIgnoreCase) ||
-            !authorize().Approved) throw new InvalidOperationException("NATIVE_OPERATION_NOT_APPROVED");
+            (!authorize().Approved||emergency.IsStopped())) throw new InvalidOperationException("NATIVE_OPERATION_NOT_APPROVED");
         reader=new NativeDirectoryReader(scope);
         ldap=KerberosConnectionFactory.OpenReadOnlySession(scope.Endpoint);
     }
@@ -51,7 +53,7 @@ internal sealed class NativeMutationSession : IDirectoryMutationSession, IBrowse
             Volatile.Read(ref dispatched)!=0) return null;
         var now=clock.GetUtcNow();
         var approval=authorize();
-        if(!approval.Approved || !ledger.HasExecutingIntent(operationId,binding,now)) return null;
+        if(emergency.IsStopped()||!approval.Approved || !ledger.HasExecutingIntent(operationId,binding,now)) return null;
         var fresh=ReadById(binding.TargetId);
         if(fresh is null || fresh!=expected || !TargetGuard.Allows(fresh,approval.Actor,approval.Policy,
             kind==MutationKind.Unlock?DirectoryAction.Unlock:DirectoryAction.Reset,now)) return null;
@@ -134,8 +136,10 @@ internal sealed class NativeMutationSession : IDirectoryMutationSession, IBrowse
 
     private DispatchResult SendOnce(ModifyRequest request)
     {
-        if(!authorize().Approved || Interlocked.Exchange(ref dispatched,1)!=0 ||
+        if(emergency.IsStopped()||!authorize().Approved || Interlocked.Exchange(ref dispatched,1)!=0 ||
             !ledger.ClaimNativeDispatch(operationId,binding,clock.GetUtcNow())) return DispatchResult.Rejected;
+        // Last local stop check after the durable dispatch claim. No LDAP call if observed stopped.
+        if(emergency.IsStopped())return DispatchResult.Rejected;
         try
         {
             var response=(ModifyResponse)ldap.SendRequest(request);

@@ -7,12 +7,12 @@ Specification: v2.1. Time-box limit: 300 minutes; no claim that 300 minutes were
 | P0 | PASS — development gate | Run #3: locked build, 11 tests, authenticated synthetic SDK HTTP fixture and single EXE smoke passed. Live Microsoft/SCM acceptance deferred to applicable later gates. |
 | P1 | PASS — development gate | Run #15: 110 tests, locked Windows compile and inactive EXE; core status/unlock/reset primitives and synthetic workflows pass. Native execution remains unregistered; actual AD lab acceptance and P3 secure handover pending. |
 | P2 | PASS — development gate | Run #19: 144 tests, signed synthetic SDK HTTP help/status/unlock/reset initiation and cards pass. Actual tenant/client acceptance pending. |
-| P3 | IN PROGRESS — Run #28 compiled; 172/173 tests passed | Joined SDK/HTTPS fixture reached verified reset and replay rejection; terminal Teams handover receipt assertion failed. Corrected propagation and owner-only regression test committed, CI pending. |
-| P4 | PENDING | No full wizard, SCM installation, ngrok or Teams ZIP. |
+| P3 | PASS — development gate | Run #29: 174 tests; joined signed SDK/HTTPS synthetic reset, one-time reveal, sanitized handover result, scheme isolation and replay denial passed. Real OIDC, AD and G09 pending. |
+| P4 | IN PROGRESS — six-screen setup draft candidate | WPF wizard, local DNS suffix candidate, masked input, inactive engineer candidates, schema-3 validation and protected first-save authored. SCM/ACL provision, ngrok, package, manager pending. |
 | P5 | PENDING | P0 C# fixture/smoke tests pass; full integration and approved lab acceptance pending. |
 | P6 | BLOCKED — release incomplete | Inactive P0 EXE exists, but final platform and production release are not complete. |
 
-Current evidence: Run #28 compiled with zero warnings/errors, 172 passed, 1 failed; no new EXE. Run #27 remains last successful locked build. See evidence/p3-ci-run-28.md. No live AD or production approval.
+Current evidence: Run #29 passed 174 tests, zero warnings/errors, locked restore and inactive EXE smoke. P3 synthetic development exit passed. See evidence/p3-ci-run-29.md. No live AD or production approval.
 
 Remote: designated private repository on main. P0/P1/P2 development gates passed; P3 in progress. Historical local-only observations below are not current.
 
@@ -284,3 +284,8 @@ Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt.
 
 ### P3 terminal receipt correction CI run #29
 - [Run 49124728481](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49124728481), source `49443e5237f0310d726a9922bee81214e1127fd3`; observed status `in_progress`, conclusion `pending`. Full joined Teams/HTTPS fixture and one new owner-only regression case await verification. Run #27 remains last verified successful locked build (172 tests); EXE artifact 16679128943. P3 exit not claimed, no P4 start, live AD/Teams/OIDC, runtime patch verification or production activation.
+
+## P3 development exit / P4 start
+- Run #29 verified 174 tests, locked build and inactive EXE smoke; full joined signed SDK/HTTPS synthetic reset/reveal, scheme isolation, CSRF, duplicate/refresh rejection, sanitized terminal Teams result and password non-disclosure assertions passed. Plan §5 synthetic exit met; actual Entra OIDC callback, native LDAP lab, G09, trusted proxy and key-ring provisioning remain unverified. SOT §15 permitted fresh status fallback; no proactive connector delivery.
+- P4 §16 six-screen WPF draft-only wizard authored and default GUI opens it. DNS suffix candidate only, masked secret inputs, inactive/unverified proposed engineers, strict same-tenant OID uniqueness, disabled schema-3 draft builder and guarded first encrypted save through existing AES-GCM/DPAPI store. Requires elevated administrator and pre-existing structurally protected ProgramData root; no overwrite, SCM password or feature activation. Seven new tests; build and interactive UI verification pending. No effective ACL verification or provisioning yet. Managed memory erasure not guaranteed.
+- Remaining P4: domain/DC discovery and service-context preflight, ACL/native cache provisioning, SCM install transaction, ngrok acquisition/supervision, Teams ZIP, manager/maintenance/audit export/backup and Windows acceptance. No live operations or deadline reset; SOT unchanged.

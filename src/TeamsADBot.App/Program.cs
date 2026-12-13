@@ -18,18 +18,18 @@ internal static class Program
             }
             if (args is ["--version"] or ["--help"])
             {
-                MessageBox.Show("TeamsADBot 0.1.0 — P0 source foundation, not a release.\nNo live operations available.", "TeamsADBot");
+                MessageBox.Show("TeamsADBot 0.1.0 — Development build, not a release.\nNo live operations available.", "TeamsADBot");
                 return 0;
             }
             if (args.Length != 0)
                 return 2; // Pending maintenance modes are not simulated as successful.
-            return new Application().Run(new FoundationWindow());
+            return new Application().Run(new SetupWizardWindow());
         }
         catch
         {
             // No raw exception, secret or input logging.
             if (args.Length == 0)
-                MessageBox.Show("Foundation startup failed. No AD operation was attempted.", "TeamsADBot");
+                MessageBox.Show("Setup startup failed. No AD operation was attempted.", "TeamsADBot");
             return 1;
         }
     }

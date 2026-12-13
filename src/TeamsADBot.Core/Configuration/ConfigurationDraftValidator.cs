@@ -3,7 +3,7 @@ using TeamsADBot.Core.Directory;
 
 namespace TeamsADBot.Core.Configuration;
 
-// Setup-only schema-3 draft: no active features or engineer records accepted.
+// Setup-only schema-3 draft: no active features or active/verified engineer records accepted.
 // Full deployment validation and independent approvals belong to later wiring.
 public static class ConfigurationDraftValidator
 {
@@ -91,7 +91,7 @@ public static class ConfigurationDraftValidator
             var rates=security.GetProperty("rateLimits");
             Range(rates,"statusPerMinutePerEngineer",1,30);Range(rates,"confirmPerMinutePerEngineer",1,5);
             Range(rates,"resetPerHourPerEngineer",1,10);Range(rates,"writesPerHour",1,30);
-            if(root.GetProperty("authorizedEngineers").GetArrayLength()!=0)throw Invalid();
+            ValidateCandidates(root.GetProperty("authorizedEngineers"),Str(bot,"tenantId"));
             var handover=root.GetProperty("handover");
             Fixed(handover,"mode","AuthenticatedBrowser");Fixed(handover,"approved",false);
             Fixed(handover,"providerDataPathApproved",false);GuidOrBlank(handover,"webAppClientId");
@@ -117,7 +117,9 @@ public static class ConfigurationDraftValidator
             case JsonValueKind.Object:
                 var remaining=expected.EnumerateObject().ToDictionary(x=>x.Name,x=>x.Value,StringComparer.Ordinal);
                 foreach(var p in actual.EnumerateObject())
-                {if(!remaining.Remove(p.Name,out var field))throw Invalid();CheckShape(p.Value,field);}
+                {if(!remaining.Remove(p.Name,out var field))throw Invalid();
+                     if(p.Name=="authorizedEngineers"){if(p.Value.ValueKind!=JsonValueKind.Array)throw Invalid();}
+                     else CheckShape(p.Value,field);}
                 if(remaining.Count!=0)throw Invalid();
                 break;
             case JsonValueKind.String:
@@ -131,6 +133,29 @@ public static class ConfigurationDraftValidator
                 foreach(var item in actual.EnumerateArray())
                     if(item.ValueKind!=JsonValueKind.String||item.GetString() is not {Length:>0 and <=4096} v||v.Any(char.IsControl))throw Invalid();
                 break;
+        }
+    }
+    private static void ValidateCandidates(JsonElement array,string expectedTenant)
+    {
+        if(array.GetArrayLength()>256)throw Invalid();
+        using var shape=JsonDocument.Parse("""
+{"tenantId":"","oid":"","upn":"","mappedAdSid":"","role":"","verificationReference":"","notes":"",
+ "active":false,"verifiedMember":false,"permittedActions":[]}
+""");
+        var seen=new HashSet<Guid>();
+        foreach(var e in array.EnumerateArray())
+        {
+            CheckShape(e,shape.RootElement);Fixed(e,"active",false);Fixed(e,"verifiedMember",false);
+            if(!Guid.TryParseExact(expectedTenant,"D",out var tenant)||tenant==Guid.Empty||
+                !Guid.TryParseExact(Str(e,"tenantId"),"D",out var actual)||actual!=tenant||
+                !Guid.TryParseExact(Str(e,"oid"),"D",out var oid)||oid==Guid.Empty||!seen.Add(oid))throw Invalid();
+            string upn=Str(e,"upn"),sid=Str(e,"mappedAdSid");
+            if(upn.Length is <3 or >256||upn.Any(char.IsWhiteSpace)||upn.Count(c=>c=='@')!=1||
+                upn.StartsWith('@')||upn.EndsWith('@')||Str(e,"role")!="Engineer"||
+                Str(e,"verificationReference").Length>256||Str(e,"notes").Length>512||
+                (sid.Length!=0&&(sid.Length>184||!sid.StartsWith("S-1-",StringComparison.Ordinal)||
+                sid.Skip(1).Any(c=>c!='-'&&!char.IsAsciiDigit(c)))))throw Invalid();
+            if(Strings(e,"permittedActions",3).Any(a=>a is not ("status" or "unlock" or "reset")))throw Invalid();
         }
     }
     private static string Str(JsonElement e,string n)=>e.GetProperty(n).GetString()??throw Invalid();

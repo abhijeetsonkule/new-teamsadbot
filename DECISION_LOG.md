@@ -59,3 +59,5 @@
 - P3: reset must be enabled and have fixed approved HTTPS origin before lookup; only server-owned policy supplies card URL. No proactive Teams delivery available in inactive host; use SOT §15 sanctioned status command fallback and owned terminal card outcome, no password in Teams. Joined fixture uses synthetic sign-in only, not proof of real OIDC or provider acceptance. Keep release host closed.
 
 - P3: fix terminal owned-operation response by projecting existing durable handover state, not inferring human receipt or changing AD result. Preserve actor/conversation/revision checks and no retry. Add targeted regression; keep full HTTPS fixture mandatory. Do not start P4 until synthetic P3 gate verified.
+
+- P3 synthetic exit per plan §5. P4 wizard draft-only; no SCM password or feature approval switches. Proposed engineer entries explicitly inactive/unverified and same tenant, with proposed permissions only. First save requires elevated administrator and pre-existing structurally protected root; no overwrite until installer/manager ownership verified. DNS suffix is not proof of domain join; no live activation.

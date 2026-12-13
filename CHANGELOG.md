@@ -110,3 +110,6 @@
 
 ## 2026-12-13 — P3 terminal handover receipt correction
 - Run #28 compiled but joined integration failed on omitted browser handover status (172/173 passed). Propagate owned receipt through terminal card response and add regression case; preserve all existing tests and locked restore. Corrective CI pending; Run #27 remains last verified EXE.
+
+## 2026-12-13 — P3 development exit and P4 setup wizard
+- Verify Run #29 (174 tests); joined synthetic Teams/browser workflow passes. Add six-screen disabled WPF draft, local DNS suffix candidate, masked inputs, inactive engineer candidates, schema-3 validation and protected first-save; seven tests. CI pending; installation and live preflight not claimed.

@@ -79,3 +79,7 @@ Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt.
 - Add typed directory snapshot with nullable/unknown state, computed lockout/password expiry, file-time and never-expiry handling, target classification/OU/DC checks, immutable exclusions, self/service/privileged RID guards, optional pilot narrowing, and action-specific write switches/mapping. Real LDAP classification must establish server-owned evidence, not client assertions.
 - Add exact synthetic reader and guarded status service; no live connector or mutation methods yet. Test historical lockout, sentinels, malformed state, protected identities, scope and operator mapping. New tests authored, CI pending. No AD network access. Next: native Kerberos adapter, durable intent/idempotency, mock write outcomes, configuration and reset primitives.
 - Existing package graph unchanged; run locked Windows CI. P0 remains verified against run #3, P1 exit not met. No original deadline reset or production activation.
+
+### P1 first core slice CI run #4
+- Run ID 49108066443: https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49108066443; source `4af0f0233fe86035195a13fc9944971504b21af4`. Observed status `in_progress`, conclusion `pending`.
+- P0 run #3 remains last verified successful build. P1 source is unverified until CI result. No native LDAP or AD writes. Tracking-only update does not trigger extra CI.

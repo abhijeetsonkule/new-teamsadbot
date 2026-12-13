@@ -113,3 +113,6 @@
 
 ## 2026-12-13 — P3 development exit and P4 setup wizard
 - Verify Run #29 (174 tests); joined synthetic Teams/browser workflow passes. Add six-screen disabled WPF draft, local DNS suffix candidate, masked inputs, inactive engineer candidates, schema-3 validation and protected first-save; seven tests. CI pending; installation and live preflight not claimed.
+
+## 2026-12-13 — P4 Windows domain/DC discovery and preliminary probe
+- Verify Run #30 (181 tests); add joined-domain locator, exact DC candidate validation, explicitly invoked TCP 389 and Kerberos RootDSE wizard check with separate service-context pending status. Twelve pure tests; native/interactive acceptance and CI pending.

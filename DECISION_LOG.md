@@ -61,3 +61,5 @@
 - P3: fix terminal owned-operation response by projecting existing durable handover state, not inferring human receipt or changing AD result. Preserve actor/conversation/revision checks and no retry. Add targeted regression; keep full HTTPS fixture mandatory. Do not start P4 until synthetic P3 gate verified.
 
 - P3 synthetic exit per plan §5. P4 wizard draft-only; no SCM password or feature approval switches. Proposed engineer entries explicitly inactive/unverified and same tenant, with proposed permissions only. First save requires elevated administrator and pre-existing structurally protected root; no overwrite until installer/manager ownership verified. DNS suffix is not proof of domain join; no live activation.
+
+- P4: use native Windows NetGetJoinInformation and DsGetDcNameW (Microsoft Learn documentation reviewed) for nonsecret local candidate discovery, not DNS suffix as evidence. Explicit administrator-selected DC only, no automatic runtime failover. TCP and signed/sealed Kerberos RootDSE preliminary check under wizard identity is not a service-context or delegation approval. No live probing from CI; no AD write or feature activation.

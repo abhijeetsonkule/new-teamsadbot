@@ -1,6 +1,7 @@
 using System.DirectoryServices.Protocols;
 using System.Net;
 using System.Security.Principal;
+using TeamsADBot.Core.Configuration;
 
 namespace TeamsADBot.App.Directory;
 
@@ -25,7 +26,24 @@ internal static class KerberosConnectionFactory
             !identity.User.Value.Equals(endpoint.ServiceSid, StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("SERVICE_IDENTITY_MISMATCH");
 
-        var connection = new LdapConnection(new LdapDirectoryIdentifier(endpoint.Fqdn, 389, true, false))
+        return OpenValidated(endpoint.Fqdn,endpoint.BaseDn);
+    }
+
+    // Explicitly user-invoked preliminary wizard read. This method never
+    // provides service-context or deployment approval and cannot write.
+    internal static LdapConnection OpenPreliminaryWizardSession(SetupDirectoryCandidate selected)
+    {
+        if(SetupDirectoryCandidate.Create(selected.DomainFqdn,selected.DcFqdn)!=selected)
+            throw new InvalidOperationException("WIZARD_DC_INVALID");
+        using var identity=WindowsIdentity.GetCurrent();
+        if(identity.User is null||identity.IsSystem||identity.IsAnonymous||!identity.IsAuthenticated)
+            throw new InvalidOperationException("WIZARD_IDENTITY_INVALID");
+        return OpenValidated(selected.DcFqdn,selected.BaseDn);
+    }
+
+    private static LdapConnection OpenValidated(string fqdn,string baseDn)
+    {
+        var connection = new LdapConnection(new LdapDirectoryIdentifier(fqdn, 389, true, false))
         {
             AuthType = AuthType.Kerberos,
             Timeout = TimeSpan.FromSeconds(10),
@@ -58,8 +76,8 @@ internal static class KerberosConnectionFactory
                 return a is not null && a.Count == 1 ? a.GetValues(typeof(string))[0] as string : null;
             }
             var capabilities = entry.Attributes["supportedCapabilities"]?.GetValues(typeof(string));
-            if (!string.Equals(Single(entry, "dnsHostName"), endpoint.Fqdn, StringComparison.OrdinalIgnoreCase) ||
-                !string.Equals(Single(entry, "defaultNamingContext"), endpoint.BaseDn, StringComparison.OrdinalIgnoreCase) ||
+            if (!string.Equals(Single(entry, "dnsHostName"), fqdn, StringComparison.OrdinalIgnoreCase) ||
+                !string.Equals(Single(entry, "defaultNamingContext"), baseDn, StringComparison.OrdinalIgnoreCase) ||
                 !string.Equals(Single(entry, "isSynchronized"), "TRUE", StringComparison.OrdinalIgnoreCase) ||
                 capabilities is null || !capabilities.Contains("1.2.840.113556.1.4.800") ||
                 capabilities.Contains("1.2.840.113556.1.4.1920"))

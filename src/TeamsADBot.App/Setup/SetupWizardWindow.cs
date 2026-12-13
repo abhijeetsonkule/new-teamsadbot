@@ -1,5 +1,5 @@
 using System.IO;
-using System.Net.NetworkInformation;
+
 using System.Security.Cryptography;
 using System.Security.Principal;
 using System.Threading;
@@ -65,15 +65,25 @@ internal sealed class SetupWizardWindow : Window
     {
         var p=pages[0];Note(p,"Review domain/DC and employee OU candidates. Domain join, writable DC and service-context Kerberos checks are pending.");
         var domain=Input(p,"Domain FQDN","activeDirectory.domainFqdn");var dn=Input(p,"Base DN","activeDirectory.baseDn");
-        AddButton(p,"Detect local DNS suffix candidate",()=>
+        var dc=Input(p,"Selected writable DC FQDN","activeDirectory.domainControllerFqdn");
+        AddButton(p,"Detect joined domain and DC candidate",()=>
         {
-            try{string v=IPGlobalProperties.GetIPGlobalProperties().DomainName.TrimEnd('.');
-                if(v.Contains('.')&&Uri.CheckHostName(v)==UriHostNameType.Dns)
-                {domain.Text=v;dn.Text=string.Join(",",v.Split('.').Select(x=>"DC="+x));status.Text="DNS suffix candidate only; review required.";}
-                else status.Text="No DNS suffix candidate; enter reviewed domain.";}
-            catch{status.Text="Local detection unavailable.";}
+            RunDirectoryCheck(async ()=>
+            {
+                var candidate=await Task.Run(WindowsDirectoryDiscovery.Discover);
+                if(candidate is null){status.Text="FAILED: joined domain/writable DC candidate not found. Review with AD administrator.";return;}
+                domain.Text=candidate.DomainFqdn;dc.Text=candidate.DcFqdn;dn.Text=candidate.BaseDn;
+                status.Text="Candidate found by Windows locator. Review DC and scope; service-context verification PENDING.";
+            });
         });
-        Input(p,"Approved writable DC FQDN","activeDirectory.domainControllerFqdn");
+        AddButton(p,"Test selected DC (preliminary read only)",()=>RunDirectoryCheck(async ()=>
+        {
+            var selected=SetupDirectoryCandidate.Create(domain.Text,dc.Text);
+            if(selected is null||!selected.MatchesBaseDn(dn.Text))
+            {status.Text="FAILED: domain/DC/base DN mismatch. No connection attempted.";return;}
+            var result=await Task.Run(()=>WindowsDirectoryDiscovery.ProbeAsync(selected));
+            status.Text=$"TCP 389: {result.Tcp389}; Kerberos signed/sealed RootDSE (wizard identity): {result.KerberosRootDse}. Service-context verification PENDING.";
+        }));
         Input(p,"Approved employee OU DNs (one per line)","activeDirectory.approvedUserOus",multiline:true);
         Input(p,"Dedicated service account UPN","activeDirectory.serviceAccountUpn");Input(p,"Dedicated service account SID","activeDirectory.serviceAccountSid");
         Note(p,"Kerberos-only TCP 389; signing and sealing required. No SCM password stored.");
@@ -116,6 +126,16 @@ internal sealed class SetupWizardWindow : Window
         p=pages[5];Note(p,"Review: schema 3; no feature activation, AD writes or plaintext export. SCM, ACL provisioning, agent acquisition, Teams ZIP and external preflight pending.");
         AddButton(p,"Validate disabled draft",()=>ValidateOrSave(false));AddButton(p,"Save new encrypted draft",()=>ValidateOrSave(true));
         Note(p,"Save requires elevated administrator and pre-existing protected ProgramData root. Existing config is not overwritten.");
+    }
+    private bool checkingDirectory;
+    private async void RunDirectoryCheck(Func<Task> check)
+    {
+        if(checkingDirectory)return;
+        checkingDirectory=true;pages[0].IsEnabled=false;next.IsEnabled=false;
+        status.Text="Checking selected local domain/DC; no AD mutation.";
+        try{await check();}
+        catch{status.Text="FAILED: directory check unavailable. Review with AD administrator.";}
+        finally{checkingDirectory=false;pages[0].IsEnabled=true;next.IsEnabled=step<5;}
     }
     private void ValidateOrSave(bool save)
     {

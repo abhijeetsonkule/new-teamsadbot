@@ -8,11 +8,11 @@ Specification: v2.1. Time-box limit: 300 minutes; no claim that 300 minutes were
 | P1 | PASS — development gate | Run #15: 110 tests, locked Windows compile and inactive EXE; core status/unlock/reset primitives and synthetic workflows pass. Native execution remains unregistered; actual AD lab acceptance and P3 secure handover pending. |
 | P2 | PASS — development gate | Run #19: 144 tests, signed synthetic SDK HTTP help/status/unlock/reset initiation and cards pass. Actual tenant/client acceptance pending. |
 | P3 | PASS — development gate | Run #29: 174 tests; joined signed SDK/HTTPS synthetic reset, one-time reveal, sanitized handover result, scheme isolation and replay denial passed. Real OIDC, AD and G09 pending. |
-| P4 | IN PROGRESS — six-screen setup draft candidate | WPF wizard, local DNS suffix candidate, masked input, inactive engineer candidates, schema-3 validation and protected first-save authored. SCM/ACL provision, ngrok, package, manager pending. |
+| P4 | IN PROGRESS — 181 tests verified; domain/DC preflight candidate | WPF draft compiled; joined-domain Windows locator, exact selected FQDN and preliminary TCP/Kerberos read added. CI pending. SCM/ACL/ngrok/package/manager pending. |
 | P5 | PENDING | P0 C# fixture/smoke tests pass; full integration and approved lab acceptance pending. |
 | P6 | BLOCKED — release incomplete | Inactive P0 EXE exists, but final platform and production release are not complete. |
 
-Current evidence: Run #29 passed 174 tests, zero warnings/errors, locked restore and inactive EXE smoke. P3 synthetic development exit passed. See evidence/p3-ci-run-29.md. No live AD or production approval.
+Current evidence: Run #30 passed 181 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p4-ci-run-30.md. No live AD or production approval.
 
 Remote: designated private repository on main. P0/P1/P2 development gates passed; P3 in progress. Historical local-only observations below are not current.
 
@@ -292,3 +292,8 @@ Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt.
 
 ### P4 six-screen setup draft CI run #30
 - [Run 49127495648](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49127495648), source `f24a556f828a9232662b4b0cf0e77589452b2bc7`; observed status `in_progress`, conclusion `pending`. Seven draft tests and WPF compilation await evidence. Run #29 remains last verified successful locked build (174 tests); EXE artifact 16680174659, evidence 16680259121. CI EXE SHA-256 184D78A3D22A7EBF83BA812642EA968BBB1571C2A8A8BE72A73998BE70B027B2. No actual UI interaction, local install, live AD/Teams/OIDC, provider approval, runtime patch verification or independent binary rehash.
+
+## P4 continuation — domain join/DC candidate and preliminary connectivity
+- Run #30 verified 181 passing tests including seven new draft cases, WPF compilation, locked build and inactive EXE smoke. Actual interactive WPF wizard has not been exercised.
+- Replace DNS suffix hint with explicit local Windows NetGetJoinInformation and DsGetDcNameW discovery (joined domain, writable/KDC DNS candidate, free native buffers). Manual FQDN selection retained. Strict exact DNS/domain/base DN validation; no IP, arbitrary cross-domain target or runtime automatic failover. Wizard button performs bounded TCP 389 probe followed by signed/sealed Kerberos-only RootDSE read under current interactive identity; separate result codes; no service identity/transport approval granted. Shared LDAP connection validation preserves original service gate and RODC rejection. No native discovery/connectivity invoked by CI or this agent; actual local domain acceptance pending. Twelve pure candidate/approval cases added; compilation/tests pending.
+- Remaining P4: actual UI interaction, service-context preflight, SCM/ACL/extraction provisioning, ngrok verified acquisition/supervision, Teams ZIP, manager/audit/maintenance and install acceptance. No live AD mutations, production operations or deadline reset. SOT unchanged.

@@ -4,7 +4,7 @@ Specification: v2.1. Time-box limit: 300 minutes; no claim that 300 minutes were
 
 | Phase | Status | Evidence / next step |
 |---|---|---|
-| P0 | BLOCKED — source draft | Project, draft SCM host and synthetic fixture written. Restore/build/publish not executed; local SDK missing and NuGet DNS failed. Official channel JWT validation remains pending. |
+| P0 | IN PROGRESS — Windows CI | Run #1 started; actual restore/build/tests/publish result pending. Official channel JWT validation remains pending. |
 | P1 | PENDING | Strict compile-first gate not met. No AD mutation primitives or durable audit implemented. |
 | P2 | PENDING | No live Teams auth/RBAC/commands. |
 | P3 | PENDING | No browser OIDC or password handover. |
@@ -43,3 +43,8 @@ Handoff evidence collected at 2026-12-13T00:53:10Z. The actual SDK/network probe
 - Add a push trigger limited to changes to the P0 workflow itself on main, retaining manual dispatch. This requests one bounded Windows 2025 development build; documentation and tracking-only changes do not trigger it. No deployment, corporate secrets, or production connectivity. No plan upgrade or spending settings changed; runner quota and billing availability not verified.
 - Build result, locked dependencies, tests, and exact EXE hash remain PENDING until GitHub reports evidence. The all-deny foundation still lacks official authenticated SDK fixture and SCM acceptance. Do not start P1 on a mere compile or a queued job.
 - Original 300-minute elapsed-time directive is preserved; no reset or extension is assumed. This is a separately requested build-recovery action after the earlier handoff, not a claim that original five-hour delivery succeeded.
+
+### First observed Windows CI run
+- Run #1, ID `49101251376`: https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49101251376
+- Source commit `b699a90461cd7bc7a19f5e00ba6699da8c5aa1c2`; push-triggered at 2026-12-13 10:59:57 UTC (16:29:57 IST). Observed `in_progress`; job setup completed successfully, checkout in progress, all build/test/publish/smoke steps pending.
+- No executable, checksum, passing runtime test, or P0 exit approval claimed. Tracking-only commit does not trigger another build.

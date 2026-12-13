@@ -123,3 +123,5 @@
 - P4: stage fresh empty audit.db under installer mutex with explicit admin/SYSTEM-only ACL; preserve canonical path and ServiceRead parent. No implicit DB recreation, existing sidecar adoption, deletion or journal downgrade. Final service rights and actual WAL/SHM lifecycle proof required before SCM startup; staging is not service readiness.
 
 - P4: correct namespace resolution explicitly, retain sidecar protection and compile-first gate. Final service-effective DB/WAL/SHM permission design remains blocked; no scope or layout change.
+
+- P4: candidate per-file data read/write only on three ledger files, unchanged ServiceRead parent; exact protected DACL and required sidecars guard SCM registration. Persistent WAL lifecycle remains a design/test dependency, not approved readiness. See evidence/p4-audit-storage-acceptance.md. No root broadening or journal downgrade.

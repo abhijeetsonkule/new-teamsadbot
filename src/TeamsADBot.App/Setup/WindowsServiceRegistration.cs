@@ -7,6 +7,7 @@ using System.Security.Principal;
 using Microsoft.Win32;
 using Microsoft.Win32.SafeHandles;
 using TeamsADBot.Core.Configuration;
+using TeamsADBot.Core.Audit;
 
 namespace TeamsADBot.App.Setup;
 
@@ -37,6 +38,9 @@ internal static class WindowsServiceRegistration
         if(!configPaths.IsApproved(plan.Layout.Config,false)||!programPaths.IsApproved(plan.Layout.Executable,false))
             throw new InvalidOperationException("SCM_FILE_ACL_MISMATCH");
 
+        var auditPolicy=new AuditStorageFilePolicy(plan.AccountSid);
+        if(!auditPolicy.VerifyExisting(plan.Layout))throw new InvalidOperationException("SCM_AUDIT_STORAGE_ACL_BLOCKED");
+
         // Independent disabled-config approval is required. Hold the binary
         // read handle through registration to deny ordinary write/delete races.
         using var image=new FileStream(plan.Layout.Executable,FileMode.Open,FileAccess.Read,FileShare.Read);
@@ -45,7 +49,7 @@ internal static class WindowsServiceRegistration
             throw new InvalidOperationException("SCM_ARTIFACT_MISMATCH");
         using var scm=OpenSCManagerW(null,null,0x0003); // CONNECT | CREATE_SERVICE
         if(scm.IsInvalid)throw new InvalidOperationException("SCM_OPEN_FAILED");
-        if(!current().Ready)throw new InvalidOperationException("SCM_PREREQUISITES_BLOCKED");
+        if(!current().Ready||!auditPolicy.VerifyExisting(plan.Layout))throw new InvalidOperationException("SCM_PREREQUISITES_BLOCKED");
         IntPtr secret=IntPtr.Zero;
         ServiceHandle created;
         try

@@ -8,11 +8,11 @@ Specification: v2.1. Time-box limit: 300 minutes; no claim that 300 minutes were
 | P1 | PASS — development gate | Run #15: 110 tests, locked Windows compile and inactive EXE; core status/unlock/reset primitives and synthetic workflows pass. Native execution remains unregistered; actual AD lab acceptance and P3 secure handover pending. |
 | P2 | PASS — development gate | Run #19: 144 tests, signed synthetic SDK HTTP help/status/unlock/reset initiation and cards pass. Actual tenant/client acceptance pending. |
 | P3 | PASS — development gate | Run #29: 174 tests; joined signed SDK/HTTPS synthetic reset, one-time reveal, sanitized handover result, scheme isolation and replay denial passed. Real OIDC, AD and G09 pending. |
-| P4 | IN PROGRESS — run #59 compile FAIL; namespace correction candidate | Run #58 remains verified (410 tests). Fresh audit namespace collision corrected; corrective CI pending. Effective DB/WAL/SHM permissions, full installer, manager and SCM acceptance pending. |
-| P5 | PENDING | Development CI includes 410 passing tests; full integration, clean Windows 11 and approved lab acceptance pending. |
-| P6 | BLOCKED — release incomplete | Run #58 inactive development EXE exists; final application and production acceptance incomplete. |
+| P4 | IN PROGRESS — 420 tests verified; restricted audit storage ACL gate candidate | Run #60 corrected fresh audit initialization. Per-file structural ACL and SCM guard await CI; persistent WAL lifecycle, effective access, full installer and live acceptance pending. |
+| P5 | PENDING | Development CI includes 420 passing tests; integration, clean Windows 11 and approved lab acceptance pending. |
+| P6 | BLOCKED — release incomplete | Run #60 inactive development EXE exists; final application and production acceptance incomplete. |
 
-Current evidence: Run #58 passed 410 tests, zero warnings/errors, locked restore and inactive EXE smoke. Run #59 failed with one CS0234 compile error; tests not executed. See evidence/p4-ci-run-58.md and evidence/p4-ci-run-59.md. No live AD or production approval.
+Current evidence: Run #60 recovered #59 and passed 420 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p4-ci-run-60.md. No live AD or production approval.
 
 Remote: designated private repository on main. P0–P3 development gates passed; P4 in progress. Historical observations below are not current.
 
@@ -550,3 +550,8 @@ Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt.
 
 ### P4 fresh audit namespace correction CI run #60
 - [Run 49177394686](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49177394686), source `4e22797f9ddd4b601a639df5bef9bb71a89189ab`; observed `in_progress`, conclusion pending. Ten fresh audit/sequence tests await verification (420 expected total). Run #59 failed compilation (1 CS0234, 0 warnings, no tests executed). Run #58 remains latest verified EXE (410 tests), artifact 16702317344, CI SHA-256 F3E0828873F1E6E2291EB5DF8C0DAA6F853C51C2BF9937DA6BB19528790C4853. No feature advancement, live installation, service access, P4 exit or production changes. Tracking-only commit does not trigger another build.
+
+## P4 continuation — exact audit storage file policy and SCM guard
+- Reopened the actual uploaded original plan §6 and SOT §§5.3,16.1,20. Run #60 verified 420/420 tests, zero warnings/errors, locked build and smoke; evidence `evidence/p4-ci-run-60.md`.
+- Add structural ACL policy for exactly audit.db, audit.db-wal, audit.db-shm: admin/SYSTEM full, exact service Read|Write|Synchronize, no delete/execute/ACL/owner rights, protected DACL, approved owner, exact three ACEs; require unchanged ServiceRead root and no reparse, missing sidecars or rollback journal. Add explicit structural precondition and rechecks to existing disabled SCM registration before create and after configuration; independent AuditStorageVerified and other gates remain mandatory. Nine synthetic policy cases authored, 429 expected, CI pending. No actual permissions granted or sidecars created; admin-only staged audit remains blocked.
+- Reviewed SQLite persistent WAL documentation and documented candidate approach and exact acceptance checklist in `evidence/p4-audit-storage-acceptance.md`. SQLite retention flag alone does not prove restricted Windows writer access. Exact provider API, all connection close paths, protected sidecar preparation, effective service-context write/checkpoint/close/reopen/crash and negative tests still required. No new dependency, native DLL binding, root ACL change, WAL downgrade, layout change, live service registration or production operation. Do not claim P4 exit; original 300-minute deadline elapsed and has not been reset.

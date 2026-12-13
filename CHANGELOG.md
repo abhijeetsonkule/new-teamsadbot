@@ -203,3 +203,6 @@
 
 ## 2026-12-14 — P4 fresh audit namespace recovery
 - Record run #59 compile failure; qualify System.IO.Directory.Exists in sidecar guard. No behavior or ACL changes. Ten new tests await corrective CI.
+
+## 2026-12-14 — P4 restricted audit storage structural gate
+- Verify run #60 (420 tests). Add exact file ACL policy for DB/WAL/SHM and structural checks to disabled SCM registration; nine cases await CI. No permission grant or sidecar provisioning. Document persistent WAL feasibility and required actual service-token tests.

@@ -38,3 +38,5 @@ Update: run #57 verified 402 tests, including seven mutex/staging cases. Require
 Update: run #58 verified 410 tests, including eight config/staging cases. Admin-only fresh audit initialization candidate integrated under existing mutex; final service-effective DB/WAL/SHM permissions, actual installation and SCM readiness remain open.
 
 Update: run #59 fresh audit initialization failed compilation due to a namespace collision; corrected candidate pending CI. Latest verified #58 (410 tests). No service readiness or P4 exit.
+
+Update: run #60 verified 420 tests, correcting #59. Audit ACL structural guard now proposed; persistent sidecar lifecycle, effective identity access and actual installer/SCM integration remain incomplete.

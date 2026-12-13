@@ -39,3 +39,5 @@
 - Render only typed allowlisted response fields; omit browser link until approved origin is supplied by protected local configuration. SDK message adapter is candidate only, trusted context must come from authenticated channel route; no invoke or mention acceptance assumed. No production registration.
 
 - P2: resolve SDK fixture compiler error using existing pinned SDK namespace from passing reference fixture; do not skip integration cases or alter authentication. Keep P2 exit pending until actual successful tests. P3 withheld; no live Teams/AD or production activation.
+
+- P2 development exit per plan §4 synthetic workflow, not live tenant acceptance. P3 browser identity separate from channel bearer; recover conversation from original server-owned row only, require current actor/tenant/revision and explicit approval, claim final flags atomically. Conservative optional flags require atomic-batch evidence. Handover status separate from AD result; no secret in ledger and no live routes until actual approvals.

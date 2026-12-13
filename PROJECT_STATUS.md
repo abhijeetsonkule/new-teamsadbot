@@ -1,4 +1,4 @@
-# PROJECT_STATUS — P0/P1 DEVELOPMENT PASS; P2 IN DEVELOPMENT
+# PROJECT_STATUS — P0/P1/P2 DEVELOPMENT PASS; P3 IN DEVELOPMENT
 
 Specification: v2.1. Time-box limit: 300 minutes; no claim that 300 minutes were spent. Execution ends in this conversation turn, not a background job.
 
@@ -6,15 +6,15 @@ Specification: v2.1. Time-box limit: 300 minutes; no claim that 300 minutes were
 |---|---|---|
 | P0 | PASS — development gate | Run #3: locked build, 11 tests, authenticated synthetic SDK HTTP fixture and single EXE smoke passed. Live Microsoft/SCM acceptance deferred to applicable later gates. |
 | P1 | PASS — development gate | Run #15: 110 tests, locked Windows compile and inactive EXE; core status/unlock/reset primitives and synthetic workflows pass. Native execution remains unregistered; actual AD lab acceptance and P3 secure handover pending. |
-| P2 | IN PROGRESS — Run #18 failed compilation; correction pending CI | 136 tests last verified in Run #17. SDK test missing Builder namespace corrected; new renderer/HTTP fixtures await verification. P3 not started. |
-| P3 | PENDING | No browser OIDC or password handover. |
+| P2 | PASS — development gate | Run #19: 144 tests, signed synthetic SDK HTTP help/status/unlock/reset initiation and cards pass. Actual tenant/client acceptance pending. |
+| P3 | IN PROGRESS — browser binding and claim candidate | Same-actor browser authorization, atomic selected flags and separate handover receipt authored; OIDC/HTTP, coordinator and one-time reveal pending. |
 | P4 | PENDING | No full wizard, SCM installation, ngrok or Teams ZIP. |
 | P5 | PENDING | P0 C# fixture/smoke tests pass; full integration and approved lab acceptance pending. |
 | P6 | BLOCKED — release incomplete | Inactive P0 EXE exists, but final platform and production release are not complete. |
 
-Current evidence: Run #17 passed 136 tests, zero warnings/errors, locked restore and inactive EXE smoke. Run #18 failed compilation (CS0246 and CS0311). See evidence/p2-ci-run-18.md. No live AD or production approval.
+Current evidence: Run #19 passed 144 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p2-ci-run-19.md. P2 development exit passed; no live AD/Teams or production approval.
 
-Remote: designated private repository on main. P0/P1 development gates passed; P2 in progress. Historical local-only observations below are not current.
+Remote: designated private repository on main. P0/P1/P2 development gates passed; P3 in progress. Historical local-only observations below are not current.
 
 Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt. Later Windows builds supersede the initial missing-EXE observation.
 
@@ -205,3 +205,7 @@ Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt.
 
 ### P2 SDK correction CI run #19
 - [Run 49114923988](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49114923988), source `15cf44b3f7877ee69d3683ca970a2a49a594be4d`; observed status `in_progress`, conclusion `pending`. Corrected compilation, eight new renderer/SDK tests and locked build await actual evidence. Run #17 remains last verified successful build (136 tests). No P2 exit, P3 start or live activation claimed.
+
+## P2 development exit / P3 start
+- Run #19 verified 144 passing tests, including real SDK loopback signed synthetic JWT, tenant denial, help/status, unlock confirmation and duplicate, reset initiation, and card rendering. Prior compiler errors resolved. Plan §4 fixture exit passed; no real Microsoft-issued token, actual Teams client/invoke/mention acceptance, service URL verification or live AD. These remain production acceptance blockers.
+- P3 §15: add server-created browser identity and current engineer/provider/delegation gate, read original conversation from owned reset intent without accepting conversation from browser, atomically claim selected approved flags after validated antiforgery, durable handover state separate from AD outcome. Eight new fixture cases authored; CI pending. Optional flags conservatively require atomic-batch approval even when unlock might be unnecessary. No password generated or stored by this slice; no actual browser route, OIDC, cookie/CSRF middleware or response/reveal yet. Complete synthetic browser coordinator and HTTP flow before P3 exit. Provider G09 and production reset remain disabled. No deadline reset.

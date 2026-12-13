@@ -80,3 +80,6 @@
 
 ## 2026-12-13 — P2 SDK fixture build correction
 - Run #18 failed compilation with CS0246/CS0311 at TeamsSdkRoutingTests.cs line 65. Add Microsoft.Agents.Builder import consistent with the previously successful SDK HTTP fixture. No package changes or weakened tests. Corrective Windows CI pending; Run #17 remains last verified EXE (136 tests).
+
+## 2026-12-13 — P2 development exit and P3 browser ownership
+- Verify Run #19 (144 tests); P2 signed synthetic SDK integration passed. Add browser ownership and authorization, atomic one-time reset claim with selected flags, separate handover receipt and eight fixture cases. OIDC/HTTP and actual secret delivery pending.

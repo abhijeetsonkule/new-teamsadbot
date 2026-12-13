@@ -16,7 +16,7 @@ public sealed partial class OperationLedger
         value.All(c=>char.IsAsciiLetterUpper(c)||char.IsAsciiDigit(c)||c=='_');
     private static bool LocalSid(string sid)=>sid.Length is >0 and <=184 &&
         sid.StartsWith("S-1-5-21-",StringComparison.Ordinal)&&
-        sid.Split('-').Skip(4).Count()==4&&sid.Split('-').Skip(4).All(x=>uint.TryParse(x,NumberStyles.None,CultureInfo.InvariantCulture));
+        sid.Split('-').Skip(4).Count()==4&&sid.Split('-').Skip(4).All(x=>uint.TryParse(x,NumberStyles.None,CultureInfo.InvariantCulture,out _));
 
     // Always quote cells and neutralize formulas, even after leading whitespace.
     // No raw request text or arbitrary audit details are selected by this API.
@@ -64,7 +64,8 @@ ORDER BY timestamp_utc,event_id LIMIT $limit;
                 var v=Enumerable.Range(0,8).Select(reader.GetString).ToArray();
                 if(!Guid.TryParseExact(v[0],"N",out _)||
                     (v[1].Length!=0&&(v[1].Length!=32||!v[1].All(Uri.IsHexDigit)))||
-                    !DateTimeOffset.TryParseExact(v[2],"O",CultureInfo.InvariantCulture,DateTimeStyles.AssumeUniversal,out var time)||
+                    !DateTimeOffset.TryParseExact(v[2],"yyyy-MM-dd'T'HH:mm:ss.fffffff'Z'",CultureInfo.InvariantCulture,
+                        DateTimeStyles.AssumeUniversal|DateTimeStyles.AdjustToUniversal,out var time)||
                     !AuditToken(v[3])||
                     (v[4].Length!=0&&!Guid.TryParseExact(v[4],"D",out _))||
                     (v[5].Length!=0&&!Guid.TryParseExact(v[5],"D",out _))||

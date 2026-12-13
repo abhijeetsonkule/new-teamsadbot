@@ -87,3 +87,5 @@
 - P4: initialize new emergency marker to STOP=1, not zero. Explicit ACL at creation, no replacement or reset API, exact canonical protected parent, separate approval and exclusive installer ownership. Interrupted initialization is fail-closed. No real activation or manager control until audited local integration and effective access are verified.
 
 - P4: audit CSV preparation is bounded (90 days/1000 rows), typed allowlist only, reject overflow/corrupt data, formula neutralization and current administrator SID rechecks; PREPARED receipt is not file delivery. No public route or arbitrary output path. Local IPC/auth, protected file saving, configured zone and complete maintenance acceptance remain pending.
+
+- P4: enforce compile gate after failed run #43; fix missing UInt32.TryParse out parameter and parse exact canonical ledger UTC Z timestamps. Add negative SID and interval regression coverage, preserve authorization/receipt behavior and locked packages; no next feature until corrective CI evidence.

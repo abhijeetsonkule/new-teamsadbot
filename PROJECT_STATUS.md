@@ -8,11 +8,11 @@ Specification: v2.1. Time-box limit: 300 minutes; no claim that 300 minutes were
 | P1 | PASS — development gate | Run #15: 110 tests, locked Windows compile and inactive EXE; core status/unlock/reset primitives and synthetic workflows pass. Native execution remains unregistered; actual AD lab acceptance and P3 secure handover pending. |
 | P2 | PASS — development gate | Run #19: 144 tests, signed synthetic SDK HTTP help/status/unlock/reset initiation and cards pass. Actual tenant/client acceptance pending. |
 | P3 | PASS — development gate | Run #29: 174 tests; joined signed SDK/HTTPS synthetic reset, one-time reveal, sanitized handover result, scheme isolation and replay denial passed. Real OIDC, AD and G09 pending. |
-| P4 | IN PROGRESS — 297 tests verified; local audit CSV candidate | Run #42 marker tests passed. New CSV preparation and receipt candidate awaits CI; actual manager/IPC, installer, storage and live acceptance pending. |
+| P4 | IN PROGRESS — run #43 FAIL; corrective candidate | Run #42 remains verified (297 tests). CSV compile failure corrected in source; corrective CI pending. Manager/IPC, installer, storage and live acceptance pending. |
 | P5 | PENDING | Development CI includes 297 passing tests; full integration, clean Windows 11 and approved lab acceptance pending. |
 | P6 | BLOCKED — release incomplete | Run #42 inactive development EXE exists; final application and production acceptance incomplete. |
 
-Current evidence: Run #42 passed 297 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p4-ci-run-42.md. No live AD or production approval.
+Current evidence: Run #42 passed 297 tests, zero warnings/errors, locked restore and inactive EXE smoke. Run #43 failed compile (3 errors, no tests). See evidence/p4-ci-run-42.md and evidence/p4-ci-run-43.md. No live AD or production approval.
 
 Remote: designated private repository on main. P0–P3 development gates passed; P4 in progress. Historical observations below are not current.
 
@@ -399,3 +399,8 @@ Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt.
 
 ### P4 bounded audit CSV CI run #43
 - [Run 49170839710](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49170839710), source `d238b162a0c3dd95e9955fe4f3bc90e2e33bb8d4`; observed `in_progress`, conclusion pending. Seven authored synthetic tests await verification. Run #42 remains last verified build (297 tests); EXE artifact 16700195474, SHA-256 689DD18773915FC2CEEB820349BA3144A16EB286F927E77FE3F153A0ADFE5259. No P4 exit, live changes or production approval. Tracking-only change does not request another build.
+
+## P4 corrective continuation — audit CSV build recovery
+- Run #43 FAIL, 3 compiler errors, zero warnings, no tests/publish/smoke. Exact evidence `evidence/p4-ci-run-43.md`. Last verified artifact remains run #42 (297 tests).
+- Correct the UInt32.TryParse call with out discard, retain strict invariant numeric SID validation; explicitly parse the ledger's canonical UTC DateTime round-trip Z representation rather than depending on DateTimeOffset offset parsing. Add six synthetic cases (five malformed/builtin SID inputs, one UTC/IST and half-open interval). Existing seven CSV cases remain unverified. No security gate, test or dependency removed.
+- README refreshed to match actual development state and locked build; no claim of complete release. Corrective Windows CI requested by existing workflow-file push trigger; results pending. Do not advance to next P4 feature until corrective build evidence. No AD/service changes, original deadline reset or production approval. Remaining P4 items unchanged.

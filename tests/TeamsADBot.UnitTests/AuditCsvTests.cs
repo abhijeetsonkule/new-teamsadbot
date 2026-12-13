@@ -77,5 +77,29 @@ public sealed class AuditCsvTests:IDisposable
         Assert.Throws<SqliteException>(()=>new OperationLedger(Db).PrepareAuditCsv(Filter(),()=>Sid,Now));
         Assert.False(File.Exists(Db));
     }
+    [Theory]
+    [InlineData("S-1-5-18")]
+    [InlineData("S-1-5-21-1-2-3")]
+    [InlineData("S-1-5-21-1-2-3-4294967296")]
+    [InlineData("S-1-5-21-1-2-3-+1101")]
+    [InlineData("S-1-5-21-1-2-3-1101-99")]
+    public void MalformedOrBuiltinAdministratorSidRejected(string sid)
+    {
+        var ledger=Open();
+        Assert.Throws<UnauthorizedAccessException>(()=>ledger.PrepareAuditCsv(Filter(),()=>sid,Now));
+        Assert.Equal(0L,Count("SELECT count(*) FROM audit_events WHERE event_type='AUDIT_EXPORT'"));
+    }
+    [Fact]
+    public void CanonicalUtcAndHalfOpenIntervalArePreserved()
+    {
+        var ledger=Open();
+        var start=Assert.IsType<string>(ledger.CreateConfirmation(Bind(),"start",Now));
+        var end=Assert.IsType<string>(ledger.CreateConfirmation(Bind(),"end",Now.AddDays(1)));
+        var result=ledger.PrepareAuditCsv(Filter(),()=>Sid,Now.AddDays(2));
+        Assert.Equal(1,result.Rows);
+        Assert.Contains(start,result.Csv);Assert.DoesNotContain(end,result.Csv);
+        Assert.Contains("2026-01-01T00:00:00.0000000Z",result.Csv);
+        Assert.Contains("2026-01-01T05:30:00.0000000+05:30",result.Csv);
+    }
     public void Dispose(){if(System.IO.Directory.Exists(folder))System.IO.Directory.Delete(folder,true);}
 }

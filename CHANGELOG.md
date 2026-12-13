@@ -152,3 +152,6 @@
 
 ## 2026-12-14 — P4 bounded local audit CSV candidate
 - Verify Run #42 (297 tests); add typed filtered CSV preparation, formula guard, administrator rechecks, durable PREPARED event/outbox and seven synthetic cases. CI pending. No protected file delivery or live manager wiring.
+
+## 2026-12-14 — P4 audit CSV compilation recovery
+- Record Run #43 failure (three errors, tests not run). Correct UInt32 parsing overload and canonical UTC parsing; add six synthetic regression cases; locked CI pending. Update README to current checkpoint. Run #42 remains latest verified build.

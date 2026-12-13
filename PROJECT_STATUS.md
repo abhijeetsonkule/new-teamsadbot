@@ -1,20 +1,20 @@
-# PROJECT_STATUS — P0 PASS; P1 CORE IN DEVELOPMENT
+# PROJECT_STATUS — P0/P1 DEVELOPMENT PASS; P2 IN DEVELOPMENT
 
 Specification: v2.1. Time-box limit: 300 minutes; no claim that 300 minutes were spent. Execution ends in this conversation turn, not a background job.
 
 | Phase | Status | Evidence / next step |
 |---|---|---|
 | P0 | PASS — development gate | Run #3: locked build, 11 tests, authenticated synthetic SDK HTTP fixture and single EXE smoke passed. Live Microsoft/SCM acceptance deferred to applicable later gates. |
-| P1 | IN PROGRESS — 104 tests verified; native reset candidate pending CI | Configuration ACL fixtures verified. Separate internal native reset primitive, atomic flag plan, verification and durable dispatch receipt authored; no browser/host wiring or live AD. |
-| P2 | PENDING | No live Teams auth/RBAC/commands. |
+| P1 | PASS — development gate | Run #15: 110 tests, locked Windows compile and inactive EXE; core status/unlock/reset primitives and synthetic workflows pass. Native execution remains unregistered; actual AD lab acceptance and P3 secure handover pending. |
+| P2 | IN PROGRESS — RBAC and command parser candidate | Tenant/OID and personal chat authorization, strict commands and card submission parser authored; SDK adapter integration, routing, cards and fixtures pending CI. |
 | P3 | PENDING | No browser OIDC or password handover. |
 | P4 | PENDING | No full wizard, SCM installation, ngrok or Teams ZIP. |
 | P5 | PENDING | P0 C# fixture/smoke tests pass; full integration and approved lab acceptance pending. |
 | P6 | BLOCKED — release incomplete | Inactive P0 EXE exists, but final platform and production release are not complete. |
 
-Current evidence: Run #14 passed 104 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p1-ci-run-14.md. No live AD or production approval.
+Current evidence: Run #15 passed 110 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p1-ci-run-15.md. P1 development exit passed, no live AD or production approval.
 
-Remote: designated private repository on main. P0 development gate passed; P1 in progress. Historical local-only observations below are not current.
+Remote: designated private repository on main. P0/P1 development gates passed; P2 in progress. Historical local-only observations below are not current.
 
 Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt. Later Windows builds supersede the initial missing-EXE observation.
 
@@ -174,3 +174,7 @@ Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt.
 
 ### P1 isolated native reset CI run #15
 - [Run 49111646154](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49111646154), source `ed8c9a6f9735ccce0df4a2818c78504f5915a33a`; observed status `in_progress`, conclusion `pending`. Six additional fixture tests and locked build await evidence. Run #14 is last verified successful build (104 tests). EXE artifact 16675535238; evidence artifact 16674493641; CI EXE SHA-256 943326D7769E58481FC17ED9B6191532D5CEFEDB9EC6E35B664F9B223BC884E3. No live AD dispatch, independent binary rehash or production activation.
+
+## P1 development exit / P2 start
+- Verified Run #15 success (110 passing tests). Rechecked plan §3: all 15 implementation items represented in source; synthetic core workflows pass including protection and audit failure. Development gate PASS only, not production readiness. Native reset primitive isolated and not integrated with generic fixture coordinator; P3 actual secure browser orchestration required. Service identity, AD permissions, same-DC lab writes and optional batch proof remain P5 readiness gates. Protected configuration active schema and effective ACL/SCM verification remain P4/P5. Do not activate live operations.
+- Start P2 per plan §4 and canonical §§9–10: typed trusted Teams context, exact tenant/OID membership allowlist and active revision, role permissions, personal chat scope, bounded strict commands, reject attachments/extra fields, restricted opaque card actions (no Teams reset confirm). User identity never inferred from service JWT or display name. Twenty-one new pure fixture cases authored, pending CI. SDK context extraction, official HTTP integration, durable request binding, routing/status/help/cards, basic throttling and full fixture workflows remain pending. No new packages. Original deadline elapsed; requested continuation.

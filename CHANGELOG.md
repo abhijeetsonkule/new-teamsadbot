@@ -68,3 +68,6 @@
 
 ## 2026-12-13 — P1 isolated native reset primitive
 - Verified Run #14 (104 tests). Add isolated native reset request path, approved flag plan, metadata verification and durable native dispatch claim; six synthetic tests pending CI. Generic native reset remains denied; no host/handover wiring or production writes.
+
+## 2026-12-13 — P1 development exit and P2 start
+- Verify Run #15 (110 passing tests); P1 core development gate passed, no live acceptance. Add P2 tenant/OID engineer authorization and strict command/card parsing, 21 test cases; CI pending. SDK routing and full Teams fixture workflows remain pending.

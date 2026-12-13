@@ -17,3 +17,5 @@
 - P1 scoped read: conservative single-valued DN parser; reject ambiguous syntax, unknown/foreign group memberships, SID history and partial membership rather than infer eligibility. Actual tokenGroups/read rights and local privileged ACL inventory require independent lab/administrator evidence. Native reader not registered. No new dependencies.
 
 - P1: keep native reset dispatch explicitly denied until real same-actor browser handover exists; do not wire synthetic reset into live AD. Native unlock candidate requires current approval and committed intent proof. Domain default only when resultant PSO read rights independently verified; no fallback to guessed policy. No live activation.
+
+- P1: count persisted intents including failed/uncertain attempts; fixed initial quotas and pending-outbox cap. Exporter preserves truncated evidence instead of silent repair. Backoff scheduling, ACLs and full event detail pending. No production permission.

@@ -15,7 +15,7 @@ public sealed record OperationBinding(Guid TenantId, Guid ActorId, string Conver
 // Local ledger foundation. The service must establish the protected path/ACL,
 // authenticated actor and current authorization before using it. No live dispatch
 // is connected to this ledger, and no password fields exist in its API.
-public sealed class OperationLedger
+public sealed partial class OperationLedger
 {
     private const string Version = "0.1.0";
     private readonly string path;
@@ -195,6 +195,19 @@ AND target_guid=$target AND target_sid=$sid AND dc_fqdn=$dc AND config_revision=
         var id = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
         using var db = Open();
         using var tx = db.BeginTransaction();
+        using (var existing = Command(db,tx,"SELECT count(*) FROM operations WHERE provider_activity_key=$key;",("$key",key)))
+        {
+            if (Convert.ToInt64(existing.ExecuteScalar(),CultureInfo.InvariantCulture)>0)
+            {
+                using var exact=Command(db,tx,"SELECT operation_id FROM operations WHERE provider_activity_key=$key AND "+Match,
+                    [..Binding(binding),("$key",key)]);
+                var existingId=exact.ExecuteScalar() as string;
+                tx.Commit(); return existingId;
+            }
+        }
+        if (Count(db,tx,"SELECT count(*) FROM operations WHERE actor_tenant_id=$tenant AND actor_oid=$actor AND created_utc>$since;",
+            ("$tenant",binding.TenantId.ToString("D")),("$actor",binding.ActorId.ToString("D")),("$since",Utc(now.AddMinutes(-1))))>=5)
+        {tx.Commit();return null;}
         using var insert = Command(db, tx, """
 INSERT INTO operations(operation_id,correlation_id,provider_activity_key,created_utc,updated_utc,expires_utc,
  actor_tenant_id,actor_oid,conversation_key,target_guid,target_sid,dc_fqdn,action_type,state,config_revision,app_version)
@@ -231,14 +244,52 @@ ON CONFLICT(provider_activity_key) DO NOTHING;
         Validate(binding);
         using var db = Open();
         using var tx = db.BeginTransaction();
+        if (dispatch && !CanDispatch(db,tx,binding,now)) { tx.Commit(); return false; }
         var sql = "UPDATE operations SET state=$to,updated_utc=$now" +
-            (dispatch ? ",started_utc=$now" : "") +
+            (dispatch ? ",started_utc=$now" : to is "NO_OP" or "BLOCKED" or "CANCELLED" ? ",completed_utc=$now" : "") +
             " WHERE operation_id=$id AND state=$from AND expires_utc>$now AND " + Match +
             (dispatch ? " AND NOT EXISTS (SELECT 1 FROM operations AS active WHERE active.target_guid=$target AND active.state IN ('EXECUTING','OUTCOME_UNKNOWN'))" : "");
         using var cmd = Command(db, tx, sql, [.. Binding(binding),("$to",to),("$now",Utc(now)),("$id",id),("$from",from)]);
         if (cmd.ExecuteNonQuery() != 1) { tx.Commit(); return false; }
         Append(db, tx, id, eventType, to, now);
         tx.Commit();
+        return true;
+    }
+
+    public bool CancelConfirmation(string id,OperationBinding binding,DateTimeOffset now) =>
+        Transition(id,binding,now,"AWAITING_CONFIRMATION","CANCELLED","CONFIRMATION_CANCELLED",false);
+
+    public int ExpireConfirmations(DateTimeOffset now)
+    {
+        using var db=Open();using var tx=db.BeginTransaction();
+        var ids=new List<string>();
+        using(var select=Command(db,tx,"SELECT operation_id FROM operations WHERE state IN ('AWAITING_CONFIRMATION','CONFIRMED') AND expires_utc<=$now;",("$now",Utc(now))))
+        using(var reader=select.ExecuteReader())
+            while(reader.Read())ids.Add(reader.GetString(0));
+        foreach(var id in ids)
+        {
+            using var cmd=Command(db,tx,"UPDATE operations SET state='EXPIRED',updated_utc=$now,completed_utc=$now WHERE operation_id=$id AND state IN ('AWAITING_CONFIRMATION','CONFIRMED');",("$now",Utc(now)),("$id",id));
+            if(cmd.ExecuteNonQuery()!=1)throw new InvalidOperationException("AUDIT_EXPIRY_CONFLICT");
+            Append(db,tx,id,"CONFIRMATION_EXPIRED","EXPIRED",now);
+        }
+        tx.Commit();return ids.Count;
+    }
+
+    private static long Count(SqliteConnection db,SqliteTransaction tx,string sql,params (string Key,object Value)[] values)
+    {
+        using var cmd=Command(db,tx,sql,values);
+        return Convert.ToInt64(cmd.ExecuteScalar(),CultureInfo.InvariantCulture);
+    }
+
+    // Durable limits count failed and uncertain dispatch intents conservatively.
+    private static bool CanDispatch(SqliteConnection db,SqliteTransaction tx,OperationBinding b,DateTimeOffset now)
+    {
+        if(Count(db,tx,"SELECT count(*) FROM audit_export_outbox WHERE exported_utc IS NULL;")>=10000)return false;
+        if(Count(db,tx,"SELECT count(*) FROM operations WHERE state='EXECUTING';")>=4)return false;
+        if(Count(db,tx,"SELECT count(*) FROM operations WHERE started_utc>$since;",("$since",Utc(now.AddHours(-1))))>=30)return false;
+        if(b.Action==MutationKind.ResetPassword &&
+            Count(db,tx,"SELECT count(*) FROM operations WHERE action_type='RESET_PASSWORD' AND actor_tenant_id=$tenant AND actor_oid=$actor AND started_utc>$since;",
+            ("$tenant",b.TenantId.ToString("D")),("$actor",b.ActorId.ToString("D")),("$since",Utc(now.AddHours(-1))))>=10)return false;
         return true;
     }
 

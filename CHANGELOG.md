@@ -47,3 +47,6 @@
 
 ## 2026-12-13 — P1 native mutation and policy foundation
 - Verify run #7 (58 tests, zero warnings/errors). Add guarded native unlock candidate and policy lookup, committed intent proof, reset-value encoding (native reset stays disabled). Eight test cases authored; CI pending.
+
+## 2026-12-13 — P1 durable lifecycle and audit export
+- Verified run #8 (66 tests, zero warnings/errors). Add cancellation/expiry, persistent write/confirmation quotas and bounded UTC JSONL export with flush-before-ack and truncated-tail preservation. Six tests authored; CI pending.

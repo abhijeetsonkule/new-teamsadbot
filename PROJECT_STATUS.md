@@ -1,22 +1,22 @@
-# PROJECT_STATUS — P0 BUILD PASSED; AUTHENTICATION GATE PENDING
+# PROJECT_STATUS — P0 BUILD AND JWT TESTS PASSED; SDK HTTP FIXTURE PENDING
 
 Specification: v2.1. Time-box limit: 300 minutes; no claim that 300 minutes were spent. Execution ends in this conversation turn, not a background job.
 
 | Phase | Status | Evidence / next step |
 |---|---|---|
-| P0 | PARTIAL — Windows build passed | Run #1 compiled, published single EXE and passed 2 fixture tests and inactive process smoke. Channel JWT fixture and complete P0 exit checks remain pending; new auth fixture code requires CI. |
+| P0 | PARTIAL — 10 tests passed | Run #2 passed build, JWT middleware fixtures and single EXE process smoke. Exact locks committed; SDK HTTP fixture pending CI. Real channel and SCM acceptance pending. |
 | P1 | PENDING | Strict compile-first gate not met. No AD mutation primitives or durable audit implemented. |
 | P2 | PENDING | No live Teams auth/RBAC/commands. |
 | P3 | PENDING | No browser OIDC or password handover. |
 | P4 | PENDING | No full wizard, SCM installation, ngrok or Teams ZIP. |
-| P5 | PENDING | No C# runtime tests, Windows or approved lab acceptance. |
+| P5 | PENDING | P0 C# fixture/smoke tests pass; full integration and approved lab acceptance pending. |
 | P6 | BLOCKED — release incomplete | Inactive P0 EXE exists, but final platform and production release are not complete. |
 
-Actual executed checks: `python evidence/static-checks.py` (see evidence/static-results.txt). These are static/XML/SQL specification checks, not C# test results. Two C# fixture tests are authored, neither executed. No dependency locks or global.json created; package versions are provisional. No live external service connected or AD changed. All G01–G12 and applicable acceptance matrix cases remain PENDING/BLOCKED. No production approval.
+Current evidence: run #2 passed 10 tests, zero warnings/errors, single EXE publish and inactive process smoke; see evidence/p0-ci-run-2.md. Earlier observations below are historical. No live AD changes or production approval.
 
-Local Git initialized for this source draft. No push; no approved target repository selected. See Git history/bundle for exact commit. No real corporate evidence included. Next action: approved Windows runner, actual dependency restore and authenticated SDK compile-first check. Do not advance P1 until P0 exit criteria are evidenced.
+Remote: designated private repository on main. P1 remains gated by P0 exit evidence; historical local-only observations below are not current.
 
-Handoff evidence collected at 2026-12-13T00:53:10Z. The actual SDK/network probe output is in `evidence/build-probe.txt`. Static checks rerun after final source edits. No EXE exists, so no EXE hash can be supplied.
+Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt. Later Windows builds supersede the initial missing-EXE observation.
 
 ## P0 continuation — Windows build path prepared, not run
 - Rechecked environment: Linux x64, `dotnet` unavailable (127), NuGet DNS failed (6); see `evidence/p0-recheck.txt`. Read-only GitHub searches for the project name across linked accounts returned no matching repository. No remote changes or workflow runs.
@@ -59,3 +59,8 @@ Handoff evidence collected at 2026-12-13T00:53:10Z. The actual SDK/network probe
 ### Authentication fixture CI run #2
 - Run ID 49107483707: https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49107483707
 - Source commit 41600414637784ea1dbe1f4a2185c4389dd16ec9; last observed status in_progress; conclusion not yet reported. New tests are pending until actual logs establish results. Run #1 remains last verified successful artifact. Tracking-only commit does not trigger another build.
+
+## P0 continuation — run #2 verified, locks and SDK HTTP fixture
+- Run #2 succeeded; 10/10 tests, zero warnings/errors, single inactive EXE smoke. Evidence: `evidence/p0-ci-run-2.md`. Exact SDK and three dependency locks committed from logged candidates; review and locked rebuild pending.
+- Added a test-only loopback Kestrel fixture using pinned official Agents SDK CloudAdapter/AgentApplication, local RSA metadata, expected-replies delivery, and a no-network channel factory. Tests missing/invalid authorization and a synthetic signed message returning synthetic status. This is not a real Teams token or tenant; no fixture bypass or credentials in production host. New test has not executed yet.
+- Workflow file change initiates bounded run #3; no deployment, no AD access, no plan upgrade. P0 remains partial until actual SDK fixture and remaining gates; P1–P5 pending, P6 blocked. Original time box elapsed; requested recovery only.

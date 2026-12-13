@@ -23,3 +23,7 @@
 - Verified Run #1: successful restore, compile, two tests, one EXE, inactive loopback smoke and artifact upload. Recorded artifact evidence and scope limitations.
 - Add SDK-derived restricted public-channel JWT registration and isolated synthetic authentication tests. Keep the application host closed to every caller. New tests and updated dependency graph await CI.
 - Export generated dependency lock candidates in CI logs for exact reviewed import. No production release or live writes.
+
+## 2026-12-13 — P0 locked rebuild and SDK HTTP fixture
+- Verified run #2: 10/10 tests, zero warnings/errors, inactive single-EXE smoke; preserve CI evidence and checksum.
+- Import exact SDK and three NuGet lock candidates from successful build. Add test-only authenticated SDK HTTP expected-replies fixture; CI result pending. Production host remains all-deny.

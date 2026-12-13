@@ -1,5 +1,5 @@
 <Project>
-  <!-- P0 candidates from public package metadata; not a verified restore or release lock. -->
+  <!-- P0 pins resolved by CI run #2; exact development locks committed; release review pending. -->
   <PropertyGroup><ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally></PropertyGroup>
   <ItemGroup>
     <PackageVersion Include="Microsoft.Agents.Hosting.AspNetCore" Version="1.6.150" />

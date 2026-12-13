@@ -28,3 +28,6 @@ In the designated private repository, the P0 workflow also runs when its own wor
 
 ### First successful development build and current auth work
 Run #1 passed build, two unit tests and inactive process smoke. The development EXE and evidence ZIP are available from [Run #1](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49101251376); see evidence/p0-ci-run-1.md for checksum and limitations. This is not the final app. The new public-channel JWT registration and isolated synthetic fixture are not wired into the release host; that host still denies all callers. The new test graph needs actual CI restore and verification. Actual Microsoft-issued channel authentication and full P0 exit criteria remain pending.
+
+### Current P0 evidence
+Run #2 passed 10 tests and inactive single-EXE smoke. Exact SDK 10.0.404 and package locks are now committed; use the normal locked build, not `-InitializeLocks`. The newly added SDK HTTP fixture must pass CI before claiming it works. See `evidence/p0-ci-run-2.md` and current PROJECT_STATUS. No production readiness.

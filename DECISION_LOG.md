@@ -135,3 +135,5 @@
 - P4: test actual NTFS access with restricted elevated CI runner identity (disable Administrators and maximum privileges) in disposable fixture, no account or system permission changes. This does not establish intended SCM identity, separate ordinary-user denial or host acceptance. Fail on missing fixture prerequisites; no silent skip.
 
 - P4: restricted runner NTFS fixture passed. Integrate retained audit ACL provisioning as separately approved stage after initial audit DB, before final verification under the same mutex. No cleanup-capable ordinary DB open after retained provisioning. Partial failure requires reconciliation; no readiness inference, actual service identity and cross-process proof outstanding.
+
+- P4 compile-first: correct omitted private method parameter rather than removing or weakening retained-audit approval. Defer SCM integration until corrective CI passes. No scope or security change.

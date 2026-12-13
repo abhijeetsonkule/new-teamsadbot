@@ -31,3 +31,5 @@ No production file, ACL, service, configuration, layout or approval changes. If 
 
 ## Run #65 and connected installer storage candidate
 - 452 tests passed, including two actual restricted CI runner thread-token NTFS fixtures. Effective access demonstrated in that fixture: ledger commits, reopen, checkpoint, denied root file creation, DB deletion, config modification and admin-only reads. No intended domain service account or separate ordinary user acceptance. Connect retained file provisioning as distinct stage under original mutex and explicit approval, final exact ACL/schema/readback. Five sequence tests pending. Still no wizard/SCM caller, actual install, crash/process restart, disk pressure or independent approval provider.
+
+Update: connected staging run #66 failed compilation, not an ACL/lifecycle test failure. Missing private callback parameter corrected; integration verification pending. Restricted fixture evidence #65 unchanged.

@@ -26,7 +26,7 @@ internal static class WindowsFreshInstallStaging
     }
     private static FreshStagingResult StageOwned(ServiceRegistrationPlan plan,Func<bool> installationApproved,
         Func<string,bool> effectiveParentApproved,Func<bool> artifactApproved,ReadOnlyMemory<byte> draft,
-        Func<bool> configurationApproved)
+        Func<bool> configurationApproved,Func<bool> retainedAuditProvisioningApproved)
     {
         using var mutex=WindowsInstallerMutex.Acquire();
         bool Current()

@@ -221,3 +221,6 @@
 
 ## 2026-12-14 — P4 retained audit storage integrated fresh staging
 - Verify run #65 (452 tests). Connect explicit retained-file provisioning approval and distinct stage under existing installer mutex; final retained storage verification, five new sequence tests pending. No service registration or actual install.
+
+## 2026-12-14 — P4 retained staging signature recovery
+- Record run #66 compilation failure. Add missing existing approval callback to StageOwned signature; preserve approval gates. Five previously added tests await corrective CI.

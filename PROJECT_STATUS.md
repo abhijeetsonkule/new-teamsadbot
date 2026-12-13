@@ -8,11 +8,11 @@ Specification: v2.1. Time-box limit: 300 minutes; no claim that 300 minutes were
 | P1 | PASS — development gate | Run #15: 110 tests, locked Windows compile and inactive EXE; core status/unlock/reset primitives and synthetic workflows pass. Native execution remains unregistered; actual AD lab acceptance and P3 secure handover pending. |
 | P2 | PASS — development gate | Run #19: 144 tests, signed synthetic SDK HTTP help/status/unlock/reset initiation and cards pass. Actual tenant/client acceptance pending. |
 | P3 | PASS — development gate | Run #29: 174 tests; joined signed SDK/HTTPS synthetic reset, one-time reveal, sanitized handover result, scheme isolation and replay denial passed. Real OIDC, AD and G09 pending. |
-| P4 | IN PROGRESS — 452 tests verified; retained storage integrated into fresh staging | Run #65 restricted token fixtures passed. Approval-gated retained storage staging awaits CI; intended SCM identity, crash recovery, complete installer, manager and acceptance pending. |
+| P4 | IN PROGRESS — run #66 compile FAIL; retained staging signature correction | Run #65 remains verified (452 tests). Corrective CI pending; actual installer, intended SCM identity, manager and lab acceptance incomplete. |
 | P5 | PENDING | Development CI includes 452 passing tests; integration, clean Windows 11 and approved lab acceptance pending. |
 | P6 | BLOCKED — release incomplete | Run #65 inactive development EXE exists; final application and production acceptance incomplete. |
 
-Current evidence: Run #65 passed 452 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p4-ci-run-65.md. No live AD or production approval.
+Current evidence: Run #65 passed 452 tests, zero warnings/errors, locked restore and inactive EXE smoke. Run #66 failed with two compile errors; no tests executed. See evidence/p4-ci-run-65.md and evidence/p4-ci-run-66.md. No live AD or production approval.
 
 Remote: designated private repository on main. P0–P3 development gates passed; P4 in progress. Historical observations below are not current.
 
@@ -598,3 +598,8 @@ Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt.
 
 ### P4 retained audit integrated fresh staging CI run #66
 - [Run 49179737622](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49179737622), source `4372aca52f4ebc7d3527fbc1f69fe6921af8e21d`; observed `queued`, conclusion pending. Five sequence cases await verification (457 expected total). Run #65 is latest verified EXE (452 tests), artifact 16704005115, CI SHA-256 8C40452B03049DB67C4DF31207A4DE75FD36D852339D658C8D9421F4C5B7A1F8. Native connected fresh staging, intended domain service identity, cross-process recovery, full installer/SCM and manager acceptance remain unverified. No actual installation or production changes. Tracking-only commit does not trigger another build.
+
+## P4 recovery — retained storage approval signature correction
+- Reopened actual uploaded 5-Hour Implementation Plan §6 and execution rules 6, 13–17; Source of Truth v2.1 §§5.2–5.3 and §17.1. Compile and validate before advancing; same EXE and separate ACLs, current authorization and actual Windows 11 SCM proof remain mandatory.
+- Run #66 FAIL: CS1501 and CS0103 from omitted private StageOwned callback parameter in previous commit. Evidence `evidence/p4-ci-run-66.md`. Correct private signature to accept the already passed retainedAuditProvisioningApproved callback, preserving the required null guard and approval rechecks; inspect full caller, callee and provisioning sequence. No tests, schema, layout, ACL, dependency or scope changes. Five existing new tests await corrective CI (457 expected total).
+- No feature advancement while compile gate closed. Restricted Windows runner fixture verified in #65, not intended service account. Actual install, continuous mutex through disabled SCM registration, independent approval providers, crash recovery, manager and lab acceptance outstanding. Original 300-minute deadline elapsed; requested recovery does not reset it. No production changes.

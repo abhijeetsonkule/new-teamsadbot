@@ -50,3 +50,5 @@ Update: run #63 verified 442 tests including fresh retained provisioning; opt-in
 Update: run #64 verified 450 tests including retained operational ledger. Actual restricted runner token NTFS fixture submitted; CI pending, intended service identity and P4 exit remain blocked.
 
 Update: run #65 verified 452 tests including actual restricted Windows runner token NTFS access. Retained storage provision connected to fresh staging, with approval and final verification. Actual full installer/SCM/manager and target lab acceptance pending.
+
+Update: run #66 failed compilation due to omitted retained-audit approval parameter on private StageOwned; corrected signature pending CI. Latest verified #65 (452 tests); no P4 exit.

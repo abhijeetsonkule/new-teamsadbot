@@ -1,4 +1,4 @@
-# PROJECT_STATUS — P0 BLOCKED
+# PROJECT_STATUS — P0 CI IN PROGRESS
 
 Specification: v2.1. Time-box limit: 300 minutes; no claim that 300 minutes were spent. Execution ends in this conversation turn, not a background job.
 
@@ -48,3 +48,4 @@ Handoff evidence collected at 2026-12-13T00:53:10Z. The actual SDK/network probe
 - Run #1, ID `49101251376`: https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49101251376
 - Source commit `b699a90461cd7bc7a19f5e00ba6699da8c5aa1c2`; push-triggered at 2026-12-13 10:59:57 UTC (16:29:57 IST). Observed `in_progress`; job setup completed successfully, checkout in progress, all build/test/publish/smoke steps pending.
 - No executable, checksum, passing runtime test, or P0 exit approval claimed. Tracking-only commit does not trigger another build.
+- Subsequent check: checkout completed successfully; restore/compile/test/publish step is in progress. No completed result yet.

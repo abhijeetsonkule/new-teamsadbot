@@ -5,14 +5,14 @@ Specification: v2.1. Time-box limit: 300 minutes; no claim that 300 minutes were
 | Phase | Status | Evidence / next step |
 |---|---|---|
 | P0 | PASS — development gate | Run #3: locked build, 11 tests, authenticated synthetic SDK HTTP fixture and single EXE smoke passed. Live Microsoft/SCM acceptance deferred to applicable later gates. |
-| P1 | IN PROGRESS — Run #11 failed; correction pending CI | 76 tests last verified in Run #10. DPAPI test platform annotations corrected; new candidate locks and crypto tests still unverified. Draft persistence not committed, native reset disabled. |
+| P1 | IN PROGRESS — 85 tests verified; disabled draft store pending CI | Corrected DPAPI tests passed; exact generated locks committed. Schema-3 draft validation and encrypted revision store authored. Actual ACL verifier, full active config and native reset pending. |
 | P2 | PENDING | No live Teams auth/RBAC/commands. |
 | P3 | PENDING | No browser OIDC or password handover. |
 | P4 | PENDING | No full wizard, SCM installation, ngrok or Teams ZIP. |
 | P5 | PENDING | P0 C# fixture/smoke tests pass; full integration and approved lab acceptance pending. |
 | P6 | BLOCKED — release incomplete | Inactive P0 EXE exists, but final platform and production release are not complete. |
 
-Current evidence: Run #10 passed 76 tests, zero warnings/errors, locked restore and inactive EXE smoke. Run #11 failed compilation (3 CA1416 errors). See evidence/p1-ci-run-11.md. No live AD or production approval.
+Current evidence: Run #12 passed 85 tests, zero compiler warnings/errors, inactive EXE smoke. See evidence/p1-ci-run-12.md. No live AD or production approval.
 
 Remote: designated private repository on main. P0 development gate passed; P1 in progress. Historical local-only observations below are not current.
 
@@ -150,3 +150,8 @@ Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt.
 
 ### P1 DPAPI correction CI run #12
 - [Run 49110931357](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49110931357), source `7e596a3c609354c539f229cfa8c28b0c83e28925`; observed status `in_progress`, conclusion `pending`. Corrected compilation, all nine new cases and candidate locks await evidence. Run #10 remains last verified successful build. No P1 exit or production activation claimed.
+
+## P1 continuation — corrected DPAPI and encrypted disabled draft store
+- Run #12 passed 85 tests including Windows DPAPI tests. Exact generated SDK and three locks decoded and parsed; ProtectedData 10.0.7 verified in Core graph. Removed one-time candidate refresh; subsequent locked-only CI required.
+- Added strict canonical schema-3 disabled draft shape/type checks, fixed Kerberos/signing/sealing/no-failover, bounded fields, revision and quota validation. Draft only: enabled features, engineer records and asserted handover approvals rejected. Uses exact synthetic spec sample.
+- Added encrypted same-directory temp, exclusive create, readback validation, flush, atomic replacement and unique prior encrypted backup. Requires trusted path verifier; rejects unapproved paths, reparse points, corruption and stale revisions. Actual DACL/owner verifier and cross-process ownership, active config, rollback UI, native reset and handover remain pending. Ten new tests authored, not yet executed; fixture verifier is not actual ACL proof. No production activation or P1 exit; original deadline elapsed.

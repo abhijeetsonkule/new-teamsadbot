@@ -25,3 +25,5 @@
 - Configuration §17.1: use actual Windows DPAPI and built-in AES-GCM, not custom key management. Pin ProtectedData 10.0.7 candidate from existing test lock graph. Machine scope requires separate strict NTFS ACLs; no file persistence or activation wired until those controls exist. Feature evaluation requires independent local evidence, with reset provider approval separate from unlock. No production approval.
 
 - Correct platform-specific DPAPI test methods using explicit SupportedOSPlatform annotations rather than disabling platform analysis. Preserve runtime OS checks; Windows CI remains mandatory. Do not advance the next P1 slice until corrected result. Candidate locks not approved or committed on failed compile.
+
+- Pin actual Run #12 lock graph. Draft validation deliberately accepts only disabled features and empty engineer inventory; protected store requires actual NTFS verification and exclusive local ownership before production. Preserve encrypted prior revision, never silently fall back on corruption. No live writes.

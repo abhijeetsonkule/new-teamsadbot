@@ -59,3 +59,6 @@
 
 ## 2026-12-13 — P1 DPAPI test compilation correction
 - Run #11 failed with three CA1416 diagnostics in Windows-only assertion lambdas. Add explicit method platform annotations; retain runtime guard and warnings-as-errors. New draft/store changes withheld pending a successful build. Candidate lock refresh and tests pending.
+
+## 2026-12-13 — P1 encrypted disabled draft store
+- Verify Run #12 (85 tests); commit actual generated DPAPI lock graph, return to locked-only CI. Add strict disabled schema-3 validation and encrypted revision persistence, ten tests. Actual ACL verifier and active configuration remain pending.

@@ -164,3 +164,6 @@
 
 ## 2026-12-14 — P4 WAL snapshot format recovery
 - Run #46 compiled but three backup tests failed at WAL image check. Normalize only the private SQLite snapshot header as documented; add committed WAL regression. Corrective CI pending.
+
+## 2026-12-14 — P4 protected backup persistence candidate
+- Verify run #47 (317 tests). Add fixed canonical protected ciphertext storage, explicit admin/SYSTEM ACL, no-overwrite staged write/hash verification, linked persistence receipt and eight file-policy tests. CI pending; no real target persistence or restore.

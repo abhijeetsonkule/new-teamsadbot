@@ -95,3 +95,5 @@
 - P4: retain xUnit analyzer enforcement; fix assertion overload instead of suppressing analyzer or removing test. Advance only after corrective CI.
 
 - P4: SQLite deserialize requires rollback-mode header on copied image. Use documented normalization only after supported BackupDatabase, known header and magic validation; live WAL unchanged and full read-only integrity rehearsal remains mandatory. No bypass or live restore.
+
+- P4: use canonical admin-only backup directory, receipt-derived pending/final names, no overwrite/delete, explicit ACL at creation, hash readback, linked durable persistence receipt. Partial/orphan files require reconciliation. Independent key/retention policy and effective access approval mandatory; not a portable DR or complete backup manifest.

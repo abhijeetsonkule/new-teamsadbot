@@ -8,11 +8,11 @@ Specification: v2.1. Time-box limit: 300 minutes; no claim that 300 minutes were
 | P1 | PASS — development gate | Run #15: 110 tests, locked Windows compile and inactive EXE; core status/unlock/reset primitives and synthetic workflows pass. Native execution remains unregistered; actual AD lab acceptance and P3 secure handover pending. |
 | P2 | PASS — development gate | Run #19: 144 tests, signed synthetic SDK HTTP help/status/unlock/reset initiation and cards pass. Actual tenant/client acceptance pending. |
 | P3 | PASS — development gate | Run #29: 174 tests; joined signed SDK/HTTPS synthetic reset, one-time reveal, sanitized handover result, scheme isolation and replay denial passed. Real OIDC, AD and G09 pending. |
-| P4 | IN PROGRESS — run #46 runtime FAIL; corrective snapshot candidate | Run #44 remains verified (310 tests). Run #46 compiled, 313/316 tests passed. Corrected private snapshot header; CI pending. |
-| P5 | PENDING | Development CI includes 310 passing tests; full integration, clean Windows 11 and approved lab acceptance pending. |
-| P6 | BLOCKED — release incomplete | Run #44 inactive development EXE exists; final application and production acceptance incomplete. |
+| P4 | IN PROGRESS — 317 tests verified; protected backup persistence candidate | Run #47 backup rehearsal passed. Fixed protected ciphertext storage candidate awaits CI; actual manager/IPC, installer, storage and live acceptance pending. |
+| P5 | PENDING | Development CI includes 317 passing tests; full integration, clean Windows 11 and approved lab acceptance pending. |
+| P6 | BLOCKED — release incomplete | Run #47 inactive development EXE exists; final application and production acceptance incomplete. |
 
-Current evidence: Run #44 passed 310 tests and inactive EXE smoke. Run #46 compiled with zero warnings/errors but three runtime failures (313/316). See evidence/p4-ci-run-44.md and evidence/p4-ci-run-46.md. No live AD or production approval.
+Current evidence: Run #47 passed 317 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p4-ci-run-47.md. No live AD or production approval.
 
 Remote: designated private repository on main. P0–P3 development gates passed; P4 in progress. Historical observations below are not current.
 
@@ -436,3 +436,8 @@ Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt.
 
 ### P4 backup WAL snapshot correction CI run #47
 - [Run 49172138895](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49172138895), source `976cf70a7006c18b398ac622a1455bd3fc5b47a1`; observed `in_progress`, conclusion pending. Seven backup test cases await runtime verification (317 expected total). Run #44 remains last verified EXE (310 tests); run #46 compiled, 313/316 tests passed, no EXE. No actual backup persistence, restore, P4 exit or production changes. Tracking-only update does not trigger another build.
+
+## P4 continuation — protected ciphertext backup persistence
+- Verified run #47 (317 tests, 0 warnings/errors, locked restore and inactive EXE smoke), recovered run #46. Evidence `evidence/p4-ci-run-47.md`.
+- Add Windows-only ledger method for fixed canonical ProgramData backups directory, actual elevated administrator SID, independent exclusive maintenance, approved key/retention policy and effective parent checks, exact admin/SYSTEM directory and protected file ACL. Prepare verified DPAPI snapshot; create receipt-derived .pending ciphertext with explicit ACL at creation, no overwrite, flush/hash readback, verify ACL, move without overwrite, verify final hash, commit linked BACKUP/PERSISTED audit event + outbox while holding read handle. Eight synthetic file policy cases; native persistence compilation pending. No public route, service call or dependency change.
+- Decisions: admin/SYSTEM only; use receipt-derived names, preserve uncertain partial/orphan files for administrator reconciliation (no automatic delete or claim of success). A PREPARED receipt is not persistence; final file with missing PERSISTED receipt is unconfirmed. Independent manifest, archive/settings backup, scheduling, approved key retention, effective ACL, actual fixed-path persistence and stopped-service restore still pending; current same-machine DPAPI not portable. No manager wiring or actual filesystem changes on target. SOT §§5.3,20,21,24 unchanged. No deadline reset or live changes.

@@ -1,6 +1,10 @@
 name: P0 Windows development build (not a release)
 'on':
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/p0-windows-build.yml'
 permissions:
   contents: read
 jobs:

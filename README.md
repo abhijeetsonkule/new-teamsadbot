@@ -22,3 +22,6 @@ The manual-dispatch workflow `.github/workflows/p0-windows-build.yml` uses a Git
 
 ### P0 bootstrap recovery
 The build script selects an installed stable .NET 10 SDK explicitly, even when a newer major SDK is installed. It refuses to overwrite existing SDK/lock candidates. If initial restore/locked restore fails, newly created candidate files are moved to `artifacts/failed-bootstrap-*` for review; retry initialization only after the cause is corrected. Interrupted processes may leave partial candidates, which must be reviewed and archived before retry. A later build failure retains successfully restored locks for review and locked retry. The smoke script checks invalid synthetic bearer denial and unapproved routes in addition to native SQLite and loopback startup. These Windows scripts are not executed in the current environment.
+
+### Repository CI trigger
+In the designated private repository, the P0 workflow also runs when its own workflow file changes on `main`. Other commits do not auto-trigger it. Manual dispatch remains available; review actual Actions results and account usage before further runs. No deploy or production access is configured.

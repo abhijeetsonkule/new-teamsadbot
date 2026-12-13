@@ -1,0 +1,5 @@
+# P3 CI run #25 — OIDC dependency restore security failure
+
+- [Run 49120468438](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49120468438), job 151100377065, source `ceab471cd50300768de7f938248fe61c4629900b`; completed 2026-12-13T14:18:17Z, failure.
+- Observed `NU1903: Warning As Error: Package 'Microsoft.Bcl.Cryptography' 10.0.2 has a known high severity vulnerability, https://github.com/advisories/GHSA-jhxf-6qff-p2jg` for TeamsADBot.App.csproj and TeamsADBot.UnitTests.csproj. Restore failed; compile/test/publish/smoke and lock-candidate emission skipped; evidence upload succeeded.
+- Advisory: https://github.com/dotnet/runtime/security/advisories/GHSA-jhxf-6qff-p2jg and https://osv.dev/vulnerability/GHSA-jhxf-6qff-p2jg identify 10.0.16 as patched. Candidate direct pin and exact lock resolution check committed. No vulnerability audit suppression or production access. CI must confirm package availability, complete restore, compile, tests and publish; reviewed lock-only rebuild required. Run #24 remains last successful full build (161 tests). Bundled runtime patch not yet verified against advisory.

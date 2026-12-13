@@ -3,6 +3,7 @@
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" />
+    <PackageReference Include="Microsoft.Bcl.Cryptography" />
     <Compile Include="..\..\src\TeamsADBot.App\Handover\EntraBrowserRegistration.cs" Link="EntraBrowserRegistration.cs" />
     <PackageReference Include="Microsoft.Agents.Hosting.AspNetCore" />
     <Compile Include="..\..\src\TeamsADBot.App\Bot\ChannelJwtRegistration.cs" Link="ChannelJwtRegistration.cs" />

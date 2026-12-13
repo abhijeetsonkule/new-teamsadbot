@@ -7,12 +7,12 @@ Specification: v2.1. Time-box limit: 300 minutes; no claim that 300 minutes were
 | P0 | PASS — development gate | Run #3: locked build, 11 tests, authenticated synthetic SDK HTTP fixture and single EXE smoke passed. Live Microsoft/SCM acceptance deferred to applicable later gates. |
 | P1 | PASS — development gate | Run #15: 110 tests, locked Windows compile and inactive EXE; core status/unlock/reset primitives and synthetic workflows pass. Native execution remains unregistered; actual AD lab acceptance and P3 secure handover pending. |
 | P2 | PASS — development gate | Run #19: 144 tests, signed synthetic SDK HTTP help/status/unlock/reset initiation and cards pass. Actual tenant/client acceptance pending. |
-| P3 | IN PROGRESS — 161 tests verified; Entra OIDC candidate pending CI | HTTPS cookie/antiforgery/reveal fixture passed. Official OIDC registration, explicit schemes, callback and protected key-ring candidate authored; actual provider/native/host acceptance pending. |
+| P3 | IN PROGRESS — Run #25 blocked by NuGet security audit | 161 tests verified in Run #24. OIDC restore exposed high-severity Microsoft.Bcl.Cryptography 10.0.2 advisory; explicit patched 10.0.16 candidate committed, CI pending. |
 | P4 | PENDING | No full wizard, SCM installation, ngrok or Teams ZIP. |
 | P5 | PENDING | P0 C# fixture/smoke tests pass; full integration and approved lab acceptance pending. |
 | P6 | BLOCKED — release incomplete | Inactive P0 EXE exists, but final platform and production release are not complete. |
 
-Current evidence: Run #24 passed 161 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p3-ci-run-24.md. No live AD or production approval.
+Current evidence: Run #24 passed 161 tests, zero warnings/errors, locked restore and inactive EXE smoke. Run #25 failed NuGet restore with NU1903 (GHSA-jhxf-6qff-p2jg). See evidence/p3-ci-run-25.md. No live AD or production approval.
 
 Remote: designated private repository on main. P0/P1/P2 development gates passed; P3 in progress. Historical local-only observations below are not current.
 
@@ -252,3 +252,8 @@ Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt.
 
 ### P3 Entra OIDC candidate CI run #25
 - [Run 49120468438](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49120468438), source `ceab471cd50300768de7f938248fe61c4629900b`; observed status `in_progress`, conclusion `pending`. Seven new cases and dependency graph refresh await actual evidence. Run #24 is last verified successful locked build (161 tests), EXE artifact 16677693997; evidence 16678880131; CI EXE SHA-256 3E05C5B6B4FBEA2F2C886451D036A233655643A52325A1EAAD6AE536E9A38981. No real Entra sign-in, live AD, independent rehash or production activation. Lock candidates require review before locked-only rebuild.
+
+## P3 corrective checkpoint — OIDC dependency security remediation
+- Run #25 `49120468438`, job `151100377065`, source `ceab471cd50300768de7f938248fe61c4629900b`, completed 2026-12-13T14:18:17Z with failure. App and unit-test restore both rejected Microsoft.Bcl.Cryptography 10.0.2 under NU1903 (high severity); compilation/tests/EXE publication skipped. No new executable.
+- Advisory GHSA-jhxf-6qff-p2jg / CVE-2026-128145, published 2026-12-08, identifies 10.0.0–10.0.15 as affected and 10.0.16 as patched (https://github.com/dotnet/runtime/security/advisories/GHSA-jhxf-6qff-p2jg ; https://osv.dev/vulnerability/GHSA-jhxf-6qff-p2jg). Add direct centrally pinned Microsoft.Bcl.Cryptography 10.0.16 references to both consuming projects. Retain vulnerability auditing and warnings-as-errors. One-time candidate restore checks exact resolved version in both lock graphs before compiling. No audit suppression or security bypass. New locks still require actual CI review and subsequent locked-only build; other affected components, including bundled .NET runtime patch, require explicit release review, not assumed safe.
+- Reopened plan §5 and SOT §§14–15. P3 exit pending; native adapter integration, sanitized notification, real Entra acceptance, protected key-ring provisioning and G09 provider approval pending. No live route activation, AD writes or deadline reset.

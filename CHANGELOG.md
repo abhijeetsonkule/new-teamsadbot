@@ -98,3 +98,6 @@
 
 ## 2026-12-13 — P3 Entra OIDC candidate
 - Verify Run #24 (161 tests), add official OIDC middleware configuration and separate browser cookie, strict tenant and callback, protected DPAPI key ring registration candidate and seven cases. One-time dependency graph refresh for review; CI pending. No live registration.
+
+## 2026-12-13 — P3 OIDC dependency security remediation
+- Run #25 blocked by NU1903 for Microsoft.Bcl.Cryptography 10.0.2 in App and tests. Pin official patched 10.0.16 directly in both projects; verify candidate graph resolves that version. Keep NuGet vulnerability audit and warnings-as-errors. Restore/build/test pending; Run #24 remains last verified artifact (161 tests).

@@ -68,3 +68,5 @@ Update: run #72 verified 494 tests including six independent receipt verificatio
 Update: run #73 verified 502 tests including eight first-start trial sequence cases. Final write-disabled auto-start/running candidate submitted; eight synthetic cases pending. Actual SCM execution, wizard/manager, maintenance and complete acceptance remain incomplete.
 
 Update: run #74 verified 510 tests including eight final auto-start sequence cases. Final WPF screen preliminary installation review submitted; eight synthetic cases pending. Actual approval acquisition, installer invocation, target SCM/manager/maintenance and full acceptance remain incomplete.
+
+Update: run #75 verified 518 tests including preliminary review policy. Dedicated service logon/effective-access candidate integrated before SCM create; six synthetic policy cases pending. Actual dedicated account, independent approvals, installed SCM token, wizard/manager and lab acceptance remain incomplete.

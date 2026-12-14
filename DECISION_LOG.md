@@ -153,3 +153,5 @@
 - P4: final auto-start optional and separately approved; demand-start once after trial, set automatic only after fresh process-bound proof, verify final configuration and receipt. Distinct RunningWriteDisabled result, not complete installation. Recovery races, actual identity and stop/rollback remain lab gates; no hard RPC deadline or production activation.
 
 - P4: preliminary wizard review uses separately supplied release digest and observed local prerequisites, never synthesizes independent effective-access, logon or deployment approvals. Keep installation blocked until trusted approval acquisition and actual installer entry are connected. No live operation, no credential collection for SCM yet.
+
+- P4: independently approved dedicated-account SERVICE logon probe, one attempt per installer invocation, before SCM create; verify actual nonadmin token, access grants/denials and retained transaction under synchronous impersonation. No employee credential checks, rights grant, inferred approvals or actual SCM identity acceptance. Account lockout risk and intended host validation remain mandatory.

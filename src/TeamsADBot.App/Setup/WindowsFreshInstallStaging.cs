@@ -90,13 +90,13 @@ internal static class WindowsFreshInstallStaging
     internal static DisabledInstallResult StageAndRegisterDisabled(ServiceRegistrationPlan plan,SecureString password,
         ReadOnlyMemory<byte> disabledDraft,Func<bool> installationApproved,Func<string,bool> effectiveParentApproved,
         Func<bool> artifactApproved,Func<bool> configurationApproved,Func<bool> retainedAuditProvisioningApproved,
-        Func<bool> registrationApproved,Func<ServiceRegistrationEvidence> independentEvidence,Func<bool>? startupTrialApproved=null,Func<bool>? autoStartApproved=null)
+        Func<bool> registrationApproved,Func<ServiceRegistrationEvidence> independentEvidence,Func<bool> serviceLogonProbeApproved,Func<bool>? startupTrialApproved=null,Func<bool>? autoStartApproved=null)
     {
         ArgumentNullException.ThrowIfNull(plan);ArgumentNullException.ThrowIfNull(password);
         ArgumentNullException.ThrowIfNull(installationApproved);ArgumentNullException.ThrowIfNull(effectiveParentApproved);
         ArgumentNullException.ThrowIfNull(artifactApproved);ArgumentNullException.ThrowIfNull(configurationApproved);
         ArgumentNullException.ThrowIfNull(retainedAuditProvisioningApproved);ArgumentNullException.ThrowIfNull(registrationApproved);
-        ArgumentNullException.ThrowIfNull(independentEvidence);
+        ArgumentNullException.ThrowIfNull(independentEvidence);ArgumentNullException.ThrowIfNull(serviceLogonProbeApproved);
         if(autoStartApproved is not null&&(startupTrialApproved is null||!autoStartApproved()))
             throw new UnauthorizedAccessException("SCM_AUTOSTART_UNAPPROVED");
         WindowsServiceRegistration.ValidatePassword(password);
@@ -110,7 +110,7 @@ internal static class WindowsFreshInstallStaging
                 using var impersonated=WindowsIdentity.GetCurrent(true);
                 using var identity=WindowsIdentity.GetCurrent();
                 return mutex.IsHeld()&&impersonated is null&&new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator)&&
-                    installationApproved()&&artifactApproved()&&configurationApproved()&&retainedAuditProvisioningApproved()&&registrationApproved();
+                    installationApproved()&&artifactApproved()&&configurationApproved()&&retainedAuditProvisioningApproved()&&registrationApproved()&&serviceLogonProbeApproved();
             }
             ServiceRegistrationEvidence Evidence()
             {
@@ -139,6 +139,8 @@ internal static class WindowsFreshInstallStaging
                 {
                     if(LocalPreflight.ReadServiceState()!=ObservedServiceState.Absent)
                         throw new InvalidOperationException("SCM_EXISTING_OR_UNKNOWN");
+                    _=Evidence();
+                    WindowsServiceLogonProof.VerifyOnce(plan,password,draft,mutex,()=>Approved()&&independentEvidence().Ready);
                     WindowsServiceRegistration.RegisterDisabled(plan,password,mutex,Evidence,
                         startupTrialApproved is null?null:TrialApproved,draft,autoStartApproved is null?null:FinalApproved);
                 });

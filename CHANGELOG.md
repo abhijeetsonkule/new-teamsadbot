@@ -248,3 +248,6 @@
 
 ## 2026-12-15 — P4 setup wizard preliminary installation review
 - Verify run #74 (510 tests). Connect final setup screen to read-only platform, admin, identity, current artifact, local NTFS/space, fresh-path and SCM absence review with blocker owners. Eight synthetic cases pending. No independent approvals inferred, SCM password collected or actual install executed.
+
+## 2026-12-15 — P4 dedicated service logon/effective-access probe
+- Verify run #75 (518 tests). Require separately approved one-attempt dedicated service logon after staging and before SCM create; actual token and existing-object access checks, retained transaction rollback, six policy tests pending. No actual account logon or service operation performed.

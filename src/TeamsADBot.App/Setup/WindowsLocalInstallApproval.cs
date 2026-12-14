@@ -110,11 +110,11 @@ internal sealed class WindowsLocalInstallApproval:IDisposable
         return WindowsAuditMaintenance.BackupAndRehearse(plan,expected,()=>Current(plan,draft),p=>Parent(plan,draft,p));
     }
     internal LocalAuditReview SearchAudit(ServiceRegistrationPlan plan,ReadOnlyMemory<byte> draft,LocalRoleApproval expected,
-        AuditSearchQuery query,bool export)
+        AuditSearchQuery query,AuditReviewFormat format)
     {
         if(!Current(plan,draft)||!expected.MatchesInstallation(record.ApprovalId,record.References["effectiveParents"]))
             throw new UnauthorizedAccessException("LOCAL_ROLE_INSTALL_APPROVAL_MISMATCH");
-        return WindowsAuditMaintenance.SearchAndExport(plan,expected,()=>Current(plan,draft),p=>Parent(plan,draft,p),query,export);
+        return WindowsAuditMaintenance.SearchAndExport(plan,expected,()=>Current(plan,draft),p=>Parent(plan,draft,p),query,format);
     }
     internal DisabledInstallResult Execute(ServiceRegistrationPlan plan,ReadOnlyMemory<byte> draft,SecureString password)
     {

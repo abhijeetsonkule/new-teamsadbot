@@ -289,3 +289,6 @@
 
 ## 2026-12-15 — P4 local audit search and protected review export
 - Verify run #88 (595 tests). Add bounded typed search, offline elevated manager review and protected JSONL export; five synthetic cases await CI. No daily export scheduling, CSV, runtime activation or host operation.
+
+## 2026-12-15 — P4 formula-safe CSV and bound review exports
+- Verify run #89 (600 tests). Add typed CSV and JSONL choice and exact search/hash/format-linked export receipts with replay denial. Nine cases await CI. Offline only.

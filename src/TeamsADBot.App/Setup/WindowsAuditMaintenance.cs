@@ -49,20 +49,20 @@ internal static class WindowsAuditMaintenance
     }
 
     internal static LocalAuditReview SearchAndExport(ServiceRegistrationPlan plan,LocalRoleApproval expected,
-        Func<bool> installationApproved,Func<string,bool> effectiveParentApproved,AuditSearchQuery query,bool export)
+        Func<bool> installationApproved,Func<string,bool> effectiveParentApproved,AuditSearchQuery query,AuditReviewFormat format)
     {
         return WithAuthorizedMaintenance(plan,expected,installationApproved,effectiveParentApproved,(ledger,Authorized,sid)=>{
             string? CurrentAdmin()=>Authorized()?sid:null;
             var search=ledger.SearchLocalAudit(query,CurrentAdmin,Authorized,DateTimeOffset.UtcNow);
-            if(!export||search.Truncated||search.Rows.Count==0)return new LocalAuditReview(search,null,null,null);
+            if(format==AuditReviewFormat.None||search.Truncated||search.Rows.Count==0)return new LocalAuditReview(search,null,null,null);
             string folder=Path.Combine(plan.Layout.DataRoot,"diagnostics");
             var dirs=new InstallDirectoryAcl(plan.AccountSid);
             bool Parent()=>Authorized()&&effectiveParentApproved(plan.Layout.DataRoot)&&
                 dirs.VerifyDirectory(folder,InstallDirectoryAccess.AdministratorsOnly);
             if(!Parent())throw new UnauthorizedAccessException("AUDIT_EXPORT_PARENT");
-            byte[] bytes=ledger.PrepareLocalAuditJsonl(search);
-            string prepared=ledger.RecordLocalAuditExport(CurrentAdmin,Parent,false,DateTimeOffset.UtcNow);
-            string name="audit-review-"+prepared+".jsonl",pending=Path.Combine(folder,name+".pending"),final=Path.Combine(folder,name);
+            var prepared=ledger.PrepareAuditReviewExport(search,format,CurrentAdmin,Parent,DateTimeOffset.UtcNow);
+            byte[] bytes=prepared.Payload;
+            string name=prepared.Receipt.FileName,pending=Path.Combine(folder,name+".pending"),final=Path.Combine(folder,name);
             bool Protected(string path)=>Parent()&&(File.GetAttributes(path)&(FileAttributes.Directory|FileAttributes.ReparsePoint))==0&&
                 BackupFilePolicy.Matches(new RawSecurityDescriptor(new FileInfo(path)
                     .GetAccessControl(AccessControlSections.Owner|AccessControlSections.Access).GetSecurityDescriptorBinaryForm(),0));
@@ -74,7 +74,7 @@ internal static class WindowsAuditMaintenance
                 {
                     file.Write(bytes);file.Flush(true);
                 }
-                string digest=Convert.ToHexString(SHA256.HashData(bytes));
+                string digest=prepared.Receipt.Sha256;
                 if(!Protected(pending))throw new UnauthorizedAccessException("AUDIT_EXPORT_FILE");
                 using(var file=new FileStream(pending,FileMode.Open,FileAccess.Read,FileShare.Read))
                     BackupFilePolicy.VerifyCiphertext(file,bytes.Length,digest);
@@ -83,7 +83,13 @@ internal static class WindowsAuditMaintenance
                 if(!Protected(final))throw new UnauthorizedAccessException("AUDIT_EXPORT_FILE");
                 using var read=new FileStream(final,FileMode.Open,FileAccess.Read,FileShare.Read);
                 BackupFilePolicy.VerifyCiphertext(read,bytes.Length,digest);
-                string receipt=ledger.RecordLocalAuditExport(CurrentAdmin,()=>Protected(final),true,DateTimeOffset.UtcNow);
+                bool Verified()
+                {
+                    if(!Protected(final))return false;
+                    BackupFilePolicy.VerifyCiphertext(read,bytes.Length,digest);
+                    return true;
+                }
+                string receipt=ledger.CompleteAuditReviewExport(prepared.Receipt,CurrentAdmin,Parent,Verified,DateTimeOffset.UtcNow);
                 if(!Protected(final))throw new UnauthorizedAccessException("AUDIT_EXPORT_FILE");
                 return new LocalAuditReview(search,name,digest,receipt);
             }

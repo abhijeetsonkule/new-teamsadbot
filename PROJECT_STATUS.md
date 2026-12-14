@@ -8,11 +8,11 @@ Specification: v2.1. Time-box limit: 300 minutes; no claim that 300 minutes were
 | P1 | PASS — development gate | Run #15: 110 tests, locked Windows compile and inactive EXE; core status/unlock/reset primitives and synthetic workflows pass. Native execution remains unregistered; actual AD lab acceptance and P3 secure handover pending. |
 | P2 | PASS — development gate | Run #19: 144 tests, signed synthetic SDK HTTP help/status/unlock/reset initiation and cards pass. Actual tenant/client acceptance pending. |
 | P3 | PASS — development gate | Run #29: 174 tests; joined signed SDK/HTTPS synthetic reset, one-time reveal, sanitized handover result, scheme isolation and replay denial passed. Real OIDC, AD and G09 pending. |
-| P4 | IN PROGRESS — 595 tests verified; bounded local audit review/JSONL export candidate | Run #88 passed; 5 new audit-search cases await CI. Runtime IPC, CSV, daily exporter, repair/uninstall and Windows acceptance incomplete. |
-| P5 | PENDING | Development CI includes 595 passing tests; integration, clean Windows 11 and approved lab acceptance pending. |
-| P6 | BLOCKED — release incomplete | Run #88 inactive development EXE exists; final application and production acceptance incomplete. |
+| P4 | IN PROGRESS — 600 tests verified; CSV/JSONL bound export candidate | Run #89 passed; 9 new export tests await CI. Runtime IPC, daily exporter, repair/uninstall and Windows acceptance incomplete. |
+| P5 | PENDING | Development CI includes 600 passing tests; integration, clean Windows 11 and approved lab acceptance pending. |
+| P6 | BLOCKED — release incomplete | Run #89 inactive development EXE exists; final application and production acceptance incomplete. |
 
-Current evidence: Run #88 passed 595 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p4-ci-run-88.md. No live AD or production approval.
+Current evidence: Run #89 passed 600 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p4-ci-run-89.md. No live AD or production approval.
 
 Remote: designated private repository on main. P0–P3 development gates passed; P4 in progress. Historical observations below are not current.
 
@@ -802,3 +802,8 @@ Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt.
 ### P4 audit search and JSONL review CI run #89
 - [Run 49394142128](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49394142128), source `ca2c3bf621405e30063c2c25ce47e92e766324ce`; observed `in_progress`, conclusion pending. Five new synthetic audit-search tests await verified logs (600 expected total). Run #88 remains latest verified development EXE (595 tests), artifact 16809503553, CI SHA-256 14DA69111CFA8659E334E5814316002340233A732A97B817ADE1DAE6E993B720.
 - No actual host audit disclosure/export, service or role activation, or production changes. Tracking-only commit does not trigger another CI run. No automatic agent continuation scheduled.
+
+## P4 continuation — formula-safe CSV and linked audit review receipts
+- Reopened actual supplied plan §6 (basic audit export and backup/restore) and SOT §§20.2,20.3,21 (local CSV/JSONL with redaction, formula protection, access control). Original 300-minute limit elapsed; recovery only. Run #89 verified 600/600 with clean build and smoke; evidence/p4-ci-run-89.md.
+- Shared strict typed row validation, UTF-8 CSV with fixed header, CRLF, quoted cells and rejection of formula/control/whitespace prefixes; JSONL remains supported. Manager selects no export, JSONL or CSV; same offline mapped elevated admin, stopped service, protected path and no-overwrite transaction. Bind durable PREPARED receipt to current actor and audited search, exact format, row count, payload length/hash and filename; require exact prepared/search/outbox and pinned native file readback before PERSISTED; deny duplicate completion. Nine new synthetic test cases (609 expected if #89 passes); no dependency/schema changes.
+- Decisions/limits: CSV exports identifiers and safe codes only; same bounded 31-day/500-row result; no raw/free-text fields. Export receipt binds payload but does not independently reconstruct past search row set from ledger; trusted local composition supplies typed search result. Native ACL, file pinning, revocation and actual manager behaviour require lab verification. Daily outbox exporter, runtime IPC/viewer access, service lifecycle, ngrok, repair/uninstall and full installation remain open; no production changes, no quota/billing changes. P4 exit not met.

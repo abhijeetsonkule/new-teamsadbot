@@ -11,7 +11,7 @@ internal sealed class AuditReviewWindow:Window
     private readonly TextBox account=new(){MaxLength=256},sid=new(){MaxLength=184},hash=new(){MaxLength=64},
         from=new(){MaxLength=10},to=new(){MaxLength=10},request=new(){MaxLength=36},actor=new(){MaxLength=184},
         target=new(){MaxLength=36},outcome=new(){MaxLength=32};
-    private readonly CheckBox export=new(){Content="Export complete result to protected local diagnostics folder (JSONL)"};
+    private readonly ComboBox export=new(){ItemsSource=new[]{"No export","JSONL","CSV"},SelectedIndex=0,IsEditable=false};
     private readonly Button run=new(){Content="Review approvals and search"};
     private readonly TextBlock status=new(){TextWrapping=TextWrapping.Wrap};
     private readonly DataGrid results=new(){IsReadOnly=true,AutoGenerateColumns=true,Height=240,CanUserAddRows=false};
@@ -29,7 +29,7 @@ internal sealed class AuditReviewWindow:Window
         Field("From UTC (yyyy-MM-dd)",from);Field("To UTC, exclusive (yyyy-MM-dd)",to);
         Field("Request / correlation / event ID (optional GUID)",request);Field("Actor OID or Windows SID (optional)",actor);
         Field("Target GUID (optional)",target);Field("Exact outcome code (optional)",outcome);
-        p.Children.Add(export);p.Children.Add(run);p.Children.Add(status);p.Children.Add(results);
+        p.Children.Add(new Label{Content="Export complete result to protected local diagnostics folder",Target=export});p.Children.Add(export);p.Children.Add(run);p.Children.Add(status);p.Children.Add(results);
         Content=new ScrollViewer{Content=p,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
         run.Click+=async (_,_)=>await ExecuteAsync();Closing+=(_,e)=>{if(busy)e.Cancel=true;};Closed+=(_,_)=>results.ItemsSource=null;
     }
@@ -42,7 +42,7 @@ internal sealed class AuditReviewWindow:Window
             var plan=ServiceRegistrationPlan.Create(LocalPreflight.Layout(),account.Text,sid.Text,hash.Text);
             DateTimeOffset Date(string s)=>new(DateTime.ParseExact(s,"yyyy-MM-dd",CultureInfo.InvariantCulture),TimeSpan.Zero);
             var query=new AuditSearchQuery(Date(from.Text),Date(to.Text),request.Text,actor.Text,target.Text,outcome.Text);
-            bool save=export.IsChecked==true;
+            var format=export.SelectedIndex switch{1=>AuditReviewFormat.Jsonl,2=>AuditReviewFormat.Csv,_=>AuditReviewFormat.None};
             var reviewed=await Task.Run(()=>WindowsManagerRoleBootstrap.Review(plan));
             var dialog=new Microsoft.Win32.OpenFileDialog{Filter="Local installation approval (*.json)|*.json",CheckFileExists=true,Multiselect=false};
             if(dialog.ShowDialog(this)!=true){status.Text="Cancelled; no audit data returned.";return;}
@@ -51,7 +51,7 @@ internal sealed class AuditReviewWindow:Window
             {status.Text="Cancelled; no audit data returned.";return;}
             string path=dialog.FileName;
             status.Text="Checking current authorization and searching the local ledger...";
-            var result=await Task.Run(()=>WindowsManagerRoleBootstrap.SearchAudit(plan,reviewed,path,query,save));
+            var result=await Task.Run(()=>WindowsManagerRoleBootstrap.SearchAudit(plan,reviewed,path,query,format));
             results.ItemsSource=result.Search.Rows;
             status.Text=$"{result.Search.Rows.Count} rows; search receipt {result.Search.ReceiptId}. "+
                 (result.Search.Truncated?"TRUNCATED: narrow filters; no export saved.":result.ExportFile is not null?

@@ -73,4 +73,63 @@ VALUES($id,$id,$now,$now,$type,$actor,$sid,$target,$outcome,'SECRET_CANARY_NEVER
         Assert.Equal(0L,Convert.ToInt64(cmd.ExecuteScalar()));
     }
     public void Dispose()=>Directory.Delete(folder,true);
+
+    [Fact]
+    public void CsvUsesTypedColumnsCrLfAndNoSecretDetails()
+    {
+        var ledger=Open();string id=Seed();
+        var result=ledger.SearchLocalAudit(Query(),()=>Sid,()=>true,Now);
+        string csv=Encoding.UTF8.GetString(ledger.PrepareLocalAuditCsv(result));
+        Assert.StartsWith("EventId,RequestId,CorrelationId,Utc,Ist,EventType,Outcome,ActorOid,ActorSid,TargetId\r\n",csv);
+        Assert.Contains("\""+id+"\"",csv);
+        Assert.Contains("\"SUCCESS_VERIFIED\"",csv);
+        Assert.DoesNotContain("SECRET",csv);
+        Assert.Equal(2,csv.Split("\r\n",StringSplitOptions.RemoveEmptyEntries).Length);
+    }
+    [Theory]
+    [InlineData("=1+1")]
+    [InlineData("+1")]
+    [InlineData("-1")]
+    [InlineData("@SUM(1)")]
+    [InlineData("\t=1")]
+    public void CsvRejectsFormulaLikeOrControlFields(string value)
+    {
+        var ledger=Open();Seed();
+        var result=ledger.SearchLocalAudit(Query(),()=>Sid,()=>true,Now);
+        Assert.Throws<InvalidDataException>(()=>ledger.PrepareLocalAuditCsv(result with{Rows=new[]{result.Rows[0] with{Outcome=value}}}));
+    }
+    [Fact]
+    public void BothFormatsRejectIncompleteResults()
+    {
+        var ledger=Open();Seed();Seed();
+        var result=ledger.SearchLocalAudit(Query(1),()=>Sid,()=>true,Now);
+        Assert.Throws<InvalidOperationException>(()=>ledger.PrepareLocalAuditCsv(result));
+        Assert.Throws<InvalidOperationException>(()=>ledger.PrepareLocalAuditJsonl(result with{Rows=Array.Empty<AuditSearchRow>(),Truncated=false}));
+    }
+    [Fact]
+    public void ExportReceiptBindsFormatHashSearchAndRejectsReplay()
+    {
+        var ledger=Open();Seed();
+        var result=ledger.SearchLocalAudit(Query(),()=>Sid,()=>true,Now);
+        var prepared=ledger.PrepareAuditReviewExport(result,AuditReviewFormat.Csv,()=>Sid,()=>true,Now);
+        Assert.Equal(result.ReceiptId,prepared.Receipt.SearchReceiptId);
+        Assert.EndsWith(".csv",prepared.Receipt.FileName);
+        Assert.Equal(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(prepared.Payload)),prepared.Receipt.Sha256);
+        Assert.Throws<UnauthorizedAccessException>(()=>ledger.CompleteAuditReviewExport(prepared.Receipt,()=>Sid,()=>true,()=>false,Now));
+        Assert.Throws<InvalidOperationException>(()=>ledger.CompleteAuditReviewExport(prepared.Receipt with{Format=AuditReviewFormat.Jsonl},()=>Sid,()=>true,()=>true,Now));
+        string completed=ledger.CompleteAuditReviewExport(prepared.Receipt,()=>Sid,()=>true,()=>true,Now);
+        Assert.NotEmpty(completed);
+        Assert.Throws<InvalidOperationException>(()=>ledger.CompleteAuditReviewExport(prepared.Receipt,()=>Sid,()=>true,()=>true,Now));
+        using var db=new SqliteConnection(new SqliteConnectionStringBuilder{DataSource=Db,Pooling=false}.ToString());db.Open();
+        using var cmd=db.CreateCommand();cmd.CommandText="SELECT count(*) FROM audit_events e JOIN audit_export_outbox o ON e.event_guid=o.event_guid WHERE e.event_type='AUDIT_EXPORT';";
+        Assert.Equal(2L,Convert.ToInt64(cmd.ExecuteScalar()));
+    }
+    [Fact]
+    public void MissingSearchReceiptOrWrongActorCannotPrepareExport()
+    {
+        var ledger=Open();Seed();
+        var result=ledger.SearchLocalAudit(Query(),()=>Sid,()=>true,Now);
+        Assert.Throws<InvalidOperationException>(()=>ledger.PrepareAuditReviewExport(result with{ReceiptId=Guid.NewGuid().ToString("N")},AuditReviewFormat.Jsonl,()=>Sid,()=>true,Now));
+        Assert.Throws<InvalidOperationException>(()=>ledger.PrepareAuditReviewExport(result,AuditReviewFormat.Jsonl,()=>"S-1-5-21-1-2-3-1002",()=>true,Now));
+    }
 }

@@ -104,33 +104,51 @@ ORDER BY timestamp_utc DESC,event_id DESC LIMIT $limit;
     }
     // Only called with result of the typed query. No raw details, credentials,
     // free text, target names, DNs, or arbitrary input object serialization.
-    public byte[] PrepareLocalAuditJsonl(AuditSearchResult search)
+    private static void ValidateReviewRow(AuditSearchRow row)
+    {
+        if(SearchId(row.EventId)!=row.EventId||
+            !DateTimeOffset.TryParseExact(row.Utc,"O",CultureInfo.InvariantCulture,DateTimeStyles.AssumeUniversal,out var t)||
+            t.Offset!=TimeSpan.Zero||row.Ist!=t.ToOffset(TimeSpan.FromMinutes(330)).ToString("O",CultureInfo.InvariantCulture)||
+            (row.EventType!="OTHER"&&!SearchEvents.Contains(row.EventType))||
+            (row.Outcome!="OTHER"&&!SearchOutcomes.Contains(row.Outcome))||
+            new[]{row.RequestId,row.CorrelationId,row.ActorOid,row.TargetId}.Any(x=>x is not null&&SearchId(x)!=x)||
+            (row.ActorSid is not null&&SearchSid(row.ActorSid)!=row.ActorSid))
+            throw new InvalidDataException("AUDIT_EXPORT_ROW_INVALID");
+    }
+
+    private static void ValidateReview(AuditSearchResult search)
     {
         ArgumentNullException.ThrowIfNull(search);
         if(search.Truncated||search.Rows.Count is <1 or >500)throw new InvalidOperationException("AUDIT_EXPORT_INCOMPLETE");
+        foreach(var row in search.Rows)ValidateReviewRow(row);
+    }
+
+    public byte[] PrepareLocalAuditJsonl(AuditSearchResult search)
+    {
+        ValidateReview(search);
         var output=new StringBuilder();
-        foreach(var row in search.Rows)
-        {
-            if(SearchId(row.EventId)!=row.EventId||
-                !DateTimeOffset.TryParseExact(row.Utc,"O",CultureInfo.InvariantCulture,DateTimeStyles.AssumeUniversal,out var t)||
-                t.Offset!=TimeSpan.Zero||row.Ist!=t.ToOffset(TimeSpan.FromMinutes(330)).ToString("O",CultureInfo.InvariantCulture)||
-                (row.EventType!="OTHER"&&!SearchEvents.Contains(row.EventType))||
-                (row.Outcome!="OTHER"&&!SearchOutcomes.Contains(row.Outcome))||
-                new[]{row.RequestId,row.CorrelationId,row.ActorOid,row.TargetId}.Any(x=>x is not null&&SearchId(x)!=x)||
-                (row.ActorSid is not null&&SearchSid(row.ActorSid)!=row.ActorSid))
-                throw new InvalidDataException("AUDIT_EXPORT_ROW_INVALID");
-            output.Append(JsonSerializer.Serialize(row)).Append('\n');
-        }
+        foreach(var row in search.Rows)output.Append(JsonSerializer.Serialize(row)).Append('\n');
         return Encoding.UTF8.GetBytes(output.ToString());
     }
-    public string RecordLocalAuditExport(Func<string?> currentApprovedAdminSid,Func<bool> exclusiveMaintenance,
-        bool persisted,DateTimeOffset now)
+
+    // Defense in depth: no raw text reaches CSV; every value must be typed
+    // and validated, and formula-like cells are rejected rather than altered.
+    private static string CsvReviewCell(string? value)
     {
-        ArgumentNullException.ThrowIfNull(exclusiveMaintenance);
-        string admin=BackupAdmin(currentApprovedAdminSid,exclusiveMaintenance());
-        RecheckBackup(currentApprovedAdminSid,exclusiveMaintenance,admin);
-        string receipt=MaintenanceReceipt(admin,"AUDIT_EXPORT",persisted?"PERSISTED":"PREPARED",now);
-        RecheckBackup(currentApprovedAdminSid,exclusiveMaintenance,admin);
-        return receipt;
+        if(value is null)return "\"\"";
+        if(value.Any(char.IsControl)||value.Length>0&&
+            (char.IsWhiteSpace(value[0])||value[0] is '=' or '+' or '-' or '@'))
+            throw new InvalidDataException("AUDIT_EXPORT_UNSAFE_CELL");
+        return "\""+value.Replace("\"","\"\"")+"\"";
+    }
+
+    public byte[] PrepareLocalAuditCsv(AuditSearchResult search)
+    {
+        ValidateReview(search);
+        var output=new StringBuilder("EventId,RequestId,CorrelationId,Utc,Ist,EventType,Outcome,ActorOid,ActorSid,TargetId\r\n");
+        foreach(var row in search.Rows)
+            output.Append(string.Join(",",new[]{row.EventId,row.RequestId,row.CorrelationId,row.Utc,row.Ist,
+                row.EventType,row.Outcome,row.ActorOid,row.ActorSid,row.TargetId}.Select(CsvReviewCell))).Append("\r\n");
+        return Encoding.UTF8.GetBytes(output.ToString());
     }
 }

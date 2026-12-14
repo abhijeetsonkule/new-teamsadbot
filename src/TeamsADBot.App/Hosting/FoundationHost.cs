@@ -9,6 +9,9 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Hosting.WindowsServices;
+using TeamsADBot.App.Setup;
+using TeamsADBot.Core.Configuration;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using TeamsADBot.App.Bot;
@@ -30,8 +33,19 @@ internal static class FoundationHost
 {
     public static async Task<int> RunAsync()
     {
-        // Bundled native SQLite must load before this inactive development host opens a socket.
-        if (!TeamsADBot.Core.FixtureProbe.SqliteNativeSmoke()) return 1;
+        // Installed SCM service must pass protected local startup preflight
+        // before any listener. The uninstalled smoke path remains inactive.
+        var layout=LocalPreflight.Layout();
+        bool installedImage=string.Equals(Environment.ProcessPath,layout.Executable,StringComparison.OrdinalIgnoreCase);
+        if(WindowsServiceHelpers.IsWindowsService())
+        {
+            if(!WindowsDisabledServiceStartup.TryVerify(layout))return 1;
+        }
+        else
+        {
+            if(installedImage||LocalPreflight.HasInstallFootprint())return 1;
+            if(!TeamsADBot.Core.FixtureProbe.SqliteNativeSmoke())return 1;
+        }
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
             Args = [], ContentRootPath = AppContext.BaseDirectory, EnvironmentName = Environments.Production

@@ -141,3 +141,5 @@
 - P4: keep one installer mutex through disabled-only SCM registration; independent effective ACL/storage/logon evidence remains required, no inferred approvals. Final proof inside newly-created-handle rollback boundary, staged files preserved for reconciliation; no startup or complete installation claim. Native and intended identity acceptance outstanding.
 
 - P4: proposed bounded crash recovery delays 30s/120s, then no action; reset after quiet day, no non-crash recovery, arbitrary commands or reboot. Exact timing chosen since specification does not prescribe it. Native SCM needs SERVICE_START on installer create handle for configuring restart actions; no actual start call. Actual crash/logoff/reboot and identity/no-replay lab proof mandatory.
+
+- P4: installed SCM startup requires local protected preflight and initial disabled draft; direct installed-image console smoke denied. Retained probe uses write-intent transaction and rollback, no audit business mutation or replay. Keep closed auth/loopback only. Actual SCM timing, independent artifact/identity approval, service-token/DPAPI/extraction and running proof remain mandatory; no startup success claim.

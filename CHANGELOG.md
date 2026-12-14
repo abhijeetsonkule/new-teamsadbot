@@ -230,3 +230,6 @@
 
 ## 2026-12-15 — P4 bounded SCM recovery configuration
 - Verify run #68 (463 tests). Add fixed two-restart crash-only recovery policy with final no-action, native SCM configuration and exact readback inside disabled registration rollback boundary. Eleven synthetic tests pending. No service startup or production change.
+
+## 2026-12-15 — P4 installed disabled-service startup preflight
+- Verify run #69 (474 tests). Connect actual local SCM startup checks before inactive listener: identity, canonical layout, protected disabled config, STOP marker, extraction environment and retained audit transaction probe. Seven synthetic tests pending. No SCM start, auto-start or activation.

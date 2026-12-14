@@ -6,6 +6,7 @@ using System.Security.Cryptography;
 using System.Security.Principal;
 using TeamsADBot.Core.Audit;
 using TeamsADBot.Core.Configuration;
+using TeamsADBot.Core.Management;
 
 namespace TeamsADBot.App.Setup;
 
@@ -92,6 +93,14 @@ internal sealed class WindowsLocalInstallApproval:IDisposable
             return true;
         }
         catch{return false;}
+    }
+    // Reuse the exact reviewed, currently valid installation scope as
+    // parent evidence. This does NOT reuse it as authorization to start SCM.
+    internal PreparedLocalRoleBootstrap BootstrapRole(ServiceRegistrationPlan plan,ReadOnlyMemory<byte> draft,LocalRoleApproval expected)
+    {
+        if(!Current(plan,draft)||!expected.MatchesInstallation(record.ApprovalId,record.References["effectiveParents"]))
+            throw new UnauthorizedAccessException("LOCAL_ROLE_INSTALL_APPROVAL_MISMATCH");
+        return WindowsLocalRoleApproval.Bootstrap(plan,draft,expected,p=>Parent(plan,draft,p));
     }
     internal DisabledInstallResult Execute(ServiceRegistrationPlan plan,ReadOnlyMemory<byte> draft,SecureString password)
     {

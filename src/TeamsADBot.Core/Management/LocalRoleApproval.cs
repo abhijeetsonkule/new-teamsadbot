@@ -52,6 +52,14 @@ public sealed class LocalRoleApproval
     }
     public bool Matches(LocalManagerRoleRecord record,DateTimeOffset now)=>
         IssuedUtc<=now&&now<ExpiresUtc&&Record.SameAs(record);
+    // Compare the entire reviewed approval, not merely role names or a GUID.
+    public bool SameAs(LocalRoleApproval? other)=>other is not null&&
+        InstallationReference==other.InstallationReference&&EffectiveParentsReference==other.EffectiveParentsReference&&
+        IssuedUtc==other.IssuedUtc&&ExpiresUtc==other.ExpiresUtc&&Record.SameAs(other.Record);
+    public bool MatchesInstallation(Guid installation,Guid effectiveParents)=>
+        installation!=Guid.Empty&&effectiveParents!=Guid.Empty&&
+        InstallationReference==installation&&EffectiveParentsReference==effectiveParents;
+
     private static Guid Reference(JsonElement element)=>
         Guid.TryParseExact(element.GetString(),"D",out var id)&&id!=Guid.Empty?id:
             throw new InvalidDataException("LOCAL_ROLE_APPROVAL_REFERENCE");

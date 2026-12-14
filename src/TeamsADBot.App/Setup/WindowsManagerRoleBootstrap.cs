@@ -1,0 +1,61 @@
+using System.IO;
+using System.Runtime.Versioning;
+using System.Security.Cryptography;
+using System.Security.Principal;
+using TeamsADBot.Core.Audit;
+using TeamsADBot.Core.Configuration;
+using TeamsADBot.Core.Management;
+
+namespace TeamsADBot.App.Setup;
+
+// Elevated local-only entry point for the initial role workflow. The
+// installation evidence and role evidence must be independently reviewed.
+// The installed disabled draft is never returned to UI or written in plaintext.
+[SupportedOSPlatform("windows")]
+internal static class WindowsManagerRoleBootstrap
+{
+    internal static bool IsElevated()
+    {
+        try
+        {
+            using var impersonated=WindowsIdentity.GetCurrent(true);
+            using var identity=WindowsIdentity.GetCurrent();
+            return impersonated is null&&identity.IsAuthenticated&&new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator);
+        }
+        catch{return false;}
+    }
+    internal static LocalRoleApproval Review(ServiceRegistrationPlan plan)
+    {
+        if(!IsElevated())throw new UnauthorizedAccessException("LOCAL_ROLE_ADMIN_REQUIRED");
+        var approval=WindowsLocalRoleApproval.Read(plan)??throw new UnauthorizedAccessException("LOCAL_ROLE_APPROVAL_REQUIRED");
+        using var identity=WindowsIdentity.GetCurrent();
+        if(identity.User?.Value!=approval.Record.ActorSid||
+            LocalPreflight.ReadServiceState()!=ObservedServiceState.Stopped)
+            throw new UnauthorizedAccessException("LOCAL_ROLE_BOOTSTRAP_BLOCKED");
+        return approval;
+    }
+    internal static PreparedLocalRoleBootstrap Execute(ServiceRegistrationPlan plan,LocalRoleApproval expected,string installationApprovalPath)
+    {
+        if(!expected.SameAs(Review(plan)))throw new UnauthorizedAccessException("LOCAL_ROLE_APPROVAL_CHANGED");
+        var paths=new WindowsConfigPathVerifier(plan.Layout.DataRoot,plan.AccountSid);
+        if(!paths.IsApproved(plan.Layout.DataRoot,true)||!paths.IsApproved(plan.Layout.Config,false))
+            throw new UnauthorizedAccessException("LOCAL_ROLE_CONFIG_UNAPPROVED");
+        // Pin encrypted config until the bootstrap transaction finishes.
+        using var file=new FileStream(plan.Layout.Config,FileMode.Open,FileAccess.Read,FileShare.Read);
+        if(file.Length is <1 or >512*1024)throw new InvalidDataException("LOCAL_ROLE_CONFIG_SIZE");
+        byte[] encoded=new byte[(int)file.Length];byte[]? plain=null;
+        try
+        {
+            file.ReadExactly(encoded);plain=ProtectedConfigurationEnvelope.Decrypt(encoded);
+            FreshInstallConfiguration.Validate(plain,plan.AccountSid);
+            if(!paths.IsApproved(plan.Layout.Config,false))throw new UnauthorizedAccessException("LOCAL_ROLE_CONFIG_UNAPPROVED");
+            using var approval=WindowsLocalInstallApproval.Open(installationApprovalPath,plan,plain);
+            return approval.BootstrapRole(plan,plain,expected);
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(encoded);
+            if(plain is not null)CryptographicOperations.ZeroMemory(plain);
+        }
+    }
+}

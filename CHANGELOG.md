@@ -277,3 +277,6 @@
 
 ## 2026-12-15 — P4 protected local role approval reader
 - Run #83 failed compile; corrected run #84 verified 573 tests. Add exact scoped, time-bounded local approval parser and protected reader/wrappers; twelve synthetic cases await CI. No runtime activation or host changes.
+
+## 2026-12-15 — P4 initial role provisioning UI
+- Verify run #85 (585 tests). Add elevated manager dialog and exact reviewed installation/role reference binding, protected config read and connected bootstrap transaction. Two synthetic approval binding cases await CI; actual host/UI use and runtime IPC remain pending.

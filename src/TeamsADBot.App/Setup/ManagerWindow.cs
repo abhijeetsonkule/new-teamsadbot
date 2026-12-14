@@ -5,8 +5,8 @@ using TeamsADBot.Core.Configuration;
 
 namespace TeamsADBot.App.Setup;
 
-// Read-only manager candidate. No start/stop, emergency switch, protected
-// data access or audit export until a verified local IPC/control boundary exists.
+// Read-only diagnostics plus explicitly approved elevated initial-role
+// maintenance. No service control, live IPC registration or AD activation.
 internal sealed class ManagerWindow:Window
 {
     private readonly StackPanel results=new(){Margin=new Thickness(0,8,0,8)};
@@ -22,7 +22,15 @@ internal sealed class ManagerWindow:Window
         top.Children.Add(new TextBlock{Text="Teams AD Bot — local management",FontSize=24,FontWeight=FontWeights.SemiBold});
         top.Children.Add(new TextBlock{Text="Inactive development build. No live operations enabled. Local checks are not deployment approvals.",
             TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,6,0,6)});
-        top.Children.Add(refresh);top.Children.Add(summary);
+        top.Children.Add(refresh);
+        if(WindowsManagerRoleBootstrap.IsElevated())
+        {
+            var bootstrap=new Button{Content="Initial local-manager role provisioning",Padding=new Thickness(12,6,12,6),
+                HorizontalAlignment=HorizontalAlignment.Left,Margin=new Thickness(0,6,0,0)};
+            bootstrap.Click+=(_,_)=>new ManagerRoleBootstrapWindow(this).ShowDialog();
+            top.Children.Add(bootstrap);
+        }
+        top.Children.Add(summary);
         DockPanel.SetDock(top,Dock.Top);panel.Children.Add(top);
         panel.Children.Add(new ScrollViewer{Content=results,VerticalScrollBarVisibility=ScrollBarVisibility.Auto});
         Content=panel;refresh.Click+=async (_,_)=>await RefreshAsync();
@@ -37,7 +45,7 @@ internal sealed class ManagerWindow:Window
             var report=await Task.Run(LocalPreflight.Collect);
             if(closed)return;
             summary.Text=$"Diagnostic v{LocalPreflightReport.DiagnosticVersion} | UTC {report.ObservedUtc:yyyy-MM-dd HH:mm:ss} | IST {report.ObservedIst:yyyy-MM-dd HH:mm:ss}\n"+
-                report.IdentityScope+"\nActivation: BLOCKED. Administrative actions, audit and operator management pending.";
+                report.IdentityScope+"\nActivation: BLOCKED. Runtime manager IPC, service controls, audit and operator management pending.";
             Header("Local observations");foreach(var check in report.Checks)Show(check);
             Header("Readiness gates G01–G12 — approval not established");foreach(var gate in report.Gates)Show(gate);
         }

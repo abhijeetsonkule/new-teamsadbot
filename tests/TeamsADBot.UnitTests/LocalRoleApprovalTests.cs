@@ -87,4 +87,26 @@ public sealed class LocalRoleApprovalTests
         doc=Document(p);doc["record"]!["grants"]![0]!["role"]="Viewer";
         Assert.Throws<InvalidDataException>(()=>Parse(doc,p));
     }
+
+    [Fact]
+    public void EntireReviewedApprovalMustMatchAndBindInstallationEvidence()
+    {
+        var p=Plan();var doc=Document(p);var a=Parse(doc,p);
+        Assert.True(a.SameAs(Parse(doc,p)));
+        Assert.True(a.MatchesInstallation(a.InstallationReference,a.EffectiveParentsReference));
+        Assert.False(a.MatchesInstallation(Guid.Empty,a.EffectiveParentsReference));
+        Assert.False(a.MatchesInstallation(a.InstallationReference,Guid.NewGuid()));
+        doc["effectiveParentsReference"]=Guid.NewGuid().ToString("D");
+        Assert.False(a.SameAs(Parse(doc,p)));
+    }
+    [Fact]
+    public void ChangedExpiryOrMappingAfterReviewRequiresNewReview()
+    {
+        var p=Plan();var doc=Document(p);var a=Parse(doc,p);
+        doc["expiresUtc"]=Now.AddHours(2).ToString("O");
+        Assert.False(a.SameAs(Parse(doc,p)));
+        doc["expiresUtc"]=a.ExpiresUtc.ToString("O");
+        doc["record"]!["grants"]![1]!["role"]="Administrator";
+        Assert.False(a.SameAs(Parse(doc,p)));
+    }
 }

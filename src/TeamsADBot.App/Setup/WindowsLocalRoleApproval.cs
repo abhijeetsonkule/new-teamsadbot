@@ -52,16 +52,15 @@ internal static class WindowsLocalRoleApproval
     // Written approval references alone never prove effective access. Keep the
     // existing independently verified parent/installation callbacks mandatory.
     internal static PreparedLocalRoleBootstrap Bootstrap(ServiceRegistrationPlan plan,ReadOnlyMemory<byte> approvedDraft,
-        Func<string,bool> effectiveParentApproved)
+        LocalRoleApproval expected,Func<string,bool> effectiveParentApproved)
     {
-        ArgumentNullException.ThrowIfNull(effectiveParentApproved);
+        ArgumentNullException.ThrowIfNull(expected);ArgumentNullException.ThrowIfNull(effectiveParentApproved);
         var initial=Read(plan)??throw new UnauthorizedAccessException("LOCAL_ROLE_APPROVAL_REQUIRED");
+        if(!expected.SameAs(initial))throw new UnauthorizedAccessException("LOCAL_ROLE_APPROVAL_CHANGED");
         bool Current(LocalManagerRoleRecord record)
         {
             var latest=Read(plan);
-            return latest is not null&&latest.InstallationReference==initial.InstallationReference&&
-                latest.EffectiveParentsReference==initial.EffectiveParentsReference&&
-                latest.IssuedUtc==initial.IssuedUtc&&latest.ExpiresUtc==initial.ExpiresUtc&&
+            return latest is not null&&initial.SameAs(latest)&&
                 latest.Matches(record,DateTimeOffset.UtcNow)&&initial.Record.SameAs(record);
         }
         return WindowsInitialRoleBootstrap.Execute(plan,approvedDraft,initial.Record,Current,effectiveParentApproved);

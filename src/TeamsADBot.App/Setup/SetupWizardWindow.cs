@@ -94,10 +94,16 @@ internal sealed class SetupWizardWindow : Window
         Input(p,"Secret expiry (ISO date/time with offset)","azureBot.secretExpiryUtc");
         Input(p,"Stable Teams app ID","teams.appId");Input(p,"Approved developer name","teams.developerName");
         Input(p,"Website HTTPS URL","teams.websiteUrl");Input(p,"Privacy HTTPS URL","teams.privacyUrl");Input(p,"Terms HTTPS URL","teams.termsUrl");
-        p=pages[2];Note(p,"Configure the assigned HTTPS origin. For first-run official acquisition use the protected runtime path below and independently approved version and hashes. Install review will request separate release evidence and download consent. No tunnel launch.");
+        p=pages[2];Note(p,"Configure the assigned HTTPS origin. Use the protected runtime path for official acquisition, or select an already installed approved ngrok.exe on a protected local fixed NTFS drive. Both require independently approved version and hashes. Install review will request separate release evidence and download consent. No tunnel launch.");
         Input(p,"Assigned HTTPS origin","tunnel.assignedHttpsOrigin");Secret(p,"ngrok token","tunnel.authToken");
         var agentPath=Input(p,"Approved agent path","tunnel.agentPath");
-        AddButton(p,"Use protected runtime path",()=>agentPath.Text=Path.Combine(LocalPreflight.Layout().AgentFolder,"ngrok.exe"));Input(p,"Agent version","tunnel.agentVersion");Input(p,"Agent SHA-256","tunnel.agentSha256");
+        AddButton(p,"Use protected runtime path",()=>agentPath.Text=Path.Combine(LocalPreflight.Layout().AgentFolder,"ngrok.exe"));
+        AddButton(p,"Select existing approved ngrok.exe",()=>
+        {
+            var picker=new Microsoft.Win32.OpenFileDialog{Filter="ngrok agent (ngrok.exe)|ngrok.exe",CheckFileExists=true,Multiselect=false};
+            if(picker.ShowDialog(this)==true)agentPath.Text=picker.FileName;
+        });
+        Input(p,"Agent version","tunnel.agentVersion");Input(p,"Agent SHA-256","tunnel.agentSha256");
         p=pages[3];Note(p,"Proposed engineers remain inactive and unverified. Entries cannot activate permissions.");
         var oid=new TextBox{MaxLength=36,MinHeight=28};var upn=new TextBox{MaxLength=256,MinHeight=28};
         var sid=new TextBox{MaxLength=184,MinHeight=28};var reference=new TextBox{MaxLength=256,MinHeight=28};
@@ -216,7 +222,7 @@ internal sealed class SetupWizardWindow : Window
             if(MessageBox.Show(this,"Confirm you independently reviewed every referenced written owner approval for this exact scope. The service will be started and configured for automatic startup with all AD features OFF. No production activation is granted. Proceed?",
                 "Confirm local installation",MessageBoxButton.YesNo,MessageBoxImage.Warning)!=MessageBoxResult.Yes)return;
             string? agentApprovalPath=null;
-            var acquire=MessageBox.Show(this,"Acquire the configured official ngrok agent as part of this first-run installation? Yes: select a separate current protected release approval with independently reviewed version, archive and EXE hashes, vendor terms, provenance and endpoint protection. No: install write-disabled without acquiring ngrok. Cancel: do not install. Neither choice starts a tunnel.",
+            var acquire=MessageBox.Show(this,"Verify the configured ngrok agent as part of this first-run installation? Yes: use the fixed runtime path for official download, or verify the configured existing protected path without download. Select a separate current protected release approval with independently reviewed version, archive and EXE hashes, vendor terms, provenance, endpoint protection and effective parent rights for the exact path. No: install write-disabled without agent verification. Cancel: do not install. Neither choice starts a tunnel.",
                 "First-run official agent acquisition",MessageBoxButton.YesNoCancel,MessageBoxImage.Question,MessageBoxResult.Cancel);
             if(acquire==MessageBoxResult.Cancel)return;
             if(acquire==MessageBoxResult.Yes)
@@ -231,7 +237,7 @@ internal sealed class SetupWizardWindow : Window
             status.Text="Executing approved local installation; AD operations remain disabled.";
             var result=await Task.Run(()=>approval.Execute(snapshot.Plan,snapshot.Draft,password,agentApprovalPath));
             status.Text=result.RunningWriteDisabled?
-                "PASS: write-disabled service running at the final installer check. "+(agentApprovalPath is null?"ngrok not acquired by this installation. ":"Approved agent acquisition verified; no tunnel started. ")+"Full installation/production acceptance remains pending. Generate the local Teams ZIP separately.":
+                "PASS: write-disabled service running at the final installer check. "+(agentApprovalPath is null?"ngrok not verified by this installation. ":"Approved agent verification completed; no tunnel started. ")+"Full installation/production acceptance remains pending. Generate the local Teams ZIP separately.":
                 $"BLOCKED: installer step {result.Step}; staging step {result.Staging?.Step.ToString()??"not reached"}. "+
                 (result.ReconciliationRequired?"Reconciliation required; preserve existing data and review with the host administrator.":"No successful installation reported.")+
                 $" Approval audit intent: {(result.ApprovalAuditIntentRecorded?"recorded":"not confirmed")}; outcome: {(result.ApprovalAuditOutcomeRecorded?"recorded":"not confirmed")}.";

@@ -177,4 +177,45 @@ public sealed class TunnelCandidateTests
         }
         finally{System.IO.Directory.Delete(folder,true);}
     }
+
+    [Theory]
+    [InlineData(@"C:\Program Files\TeamsADBot\runtime\ngrok.exe",FirstRunAgentSource.OfficialDownload)]
+    [InlineData(@"D:\ApprovedVendor\ngrok.exe",FirstRunAgentSource.ExistingProtected)]
+    public void FirstRunChoosesOnlyFixedDownloadOrExternalExisting(string path,FirstRunAgentSource expected)
+        =>Assert.Equal(expected,FirstRunAgentPath.Select(path,@"C:\Program Files\TeamsADBot",@"C:\ProgramData\TeamsADBot"));
+
+    [Theory]
+    [InlineData(@"\\server\share\ngrok.exe")]
+    [InlineData(@"\\?\C:\Approved\ngrok.exe")]
+    [InlineData(@"C:relative\ngrok.exe")]
+    [InlineData(@"C:\Approved\..\ngrok.exe")]
+    [InlineData(@"C:\Approved\ngrok.exe:stream")]
+    [InlineData(@"C:\Approved.\ngrok.exe")]
+    [InlineData(@"C:\ProgramData\TeamsADBot\logs\ngrok.exe")]
+    [InlineData(@"C:\Program Files\TeamsADBot\other\ngrok.exe")]
+    [InlineData(@"C:\Approved\other.exe")]
+    public void FirstRunRejectsUnsafeOrAppOwnedExternalPath(string path)
+        =>Assert.Throws<ArgumentException>(()=>FirstRunAgentPath.Select(path,@"C:\Program Files\TeamsADBot",@"C:\ProgramData\TeamsADBot"));
+
+    [Fact]
+    public void ExistingAgentAuditBindsModeAndPathDigest()
+    {
+        string folder=Path.Combine(Path.GetTempPath(),"teamsadbot-agent-audit-"+Guid.NewGuid().ToString("N"));
+        System.IO.Directory.CreateDirectory(folder);
+        try
+        {
+            var ledger=new TeamsADBot.Core.Audit.OperationLedger(Path.Combine(folder,"audit.db"));ledger.Initialize();
+            var now=new DateTimeOffset(2026,1,1,0,0,0,TimeSpan.Zero);
+            const string sid="S-1-5-21-1-2-3-1001";
+            var approval=new AgentAcquisitionApproval(Guid.NewGuid(),Guid.NewGuid(),Guid.NewGuid(),Guid.NewGuid(),Guid.NewGuid(),
+                "FIXTURE",now,now.AddMinutes(30),Release(Zip()),false);
+            string digest=Hash([1,2,3]);
+            Assert.Throws<InvalidDataException>(()=>ledger.RecordAgentAcquisition(approval,()=>sid,()=>true,false,now,"EXISTING"));
+            ledger.RecordAgentAcquisition(approval,()=>sid,()=>true,false,now,"EXISTING",digest);
+            Assert.Throws<InvalidOperationException>(()=>ledger.RecordAgentAcquisition(approval,()=>sid,()=>true,true,now,"EXISTING",Hash([4,5,6])));
+            Assert.Throws<InvalidOperationException>(()=>ledger.RecordAgentAcquisition(approval,()=>sid,()=>true,true,now));
+            Assert.NotEmpty(ledger.RecordAgentAcquisition(approval,()=>sid,()=>true,true,now,"EXISTING",digest));
+        }
+        finally{System.IO.Directory.Delete(folder,true);}
+    }
 }

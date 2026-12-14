@@ -8,11 +8,11 @@ Specification: v2.1. Time-box limit: 300 minutes; no claim that 300 minutes were
 | P1 | PASS — development gate | Run #15: 110 tests, locked Windows compile and inactive EXE; core status/unlock/reset primitives and synthetic workflows pass. Native execution remains unregistered; actual AD lab acceptance and P3 secure handover pending. |
 | P2 | PASS — development gate | Run #19: 144 tests, signed synthetic SDK HTTP help/status/unlock/reset initiation and cards pass. Actual tenant/client acceptance pending. |
 | P3 | PASS — development gate | Run #29: 174 tests; joined signed SDK/HTTPS synthetic reset, one-time reveal, sanitized handover result, scheme isolation and replay denial passed. Real OIDC, AD and G09 pending. |
-| P4 | IN PROGRESS — 617 tests verified; approved first-run ngrok acquisition candidate | Run #92 passed; 2 new staging cases await CI. Existing external agent selection, runtime IPC/tunnel, repair/uninstall and Windows acceptance incomplete. |
-| P5 | PENDING | Development CI includes 617 passing tests; integration, clean Windows 11 and approved lab acceptance pending. |
-| P6 | BLOCKED — release incomplete | Run #92 inactive development EXE exists; final application and production acceptance incomplete. |
+| P4 | IN PROGRESS — 619 tests verified; approved existing ngrok path candidate | Run #93 passed; 12 new path/audit cases await CI. Runtime IPC/tunnel, repair/uninstall and Windows acceptance incomplete. |
+| P5 | PENDING | Development CI includes 619 passing tests; integration, clean Windows 11 and approved lab acceptance pending. |
+| P6 | BLOCKED — release incomplete | Run #93 inactive development EXE exists; final application and production acceptance incomplete. |
 
-Current evidence: Run #92 passed 617 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p4-ci-run-92.md. No live AD or production approval.
+Current evidence: Run #93 passed 619 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p4-ci-run-93.md. No live AD or production approval.
 
 Remote: designated private repository on main. P0–P3 development gates passed; P4 in progress. Historical observations below are not current.
 
@@ -838,3 +838,8 @@ Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt.
 ### P4 approved first-run ngrok acquisition CI run #93
 - [Run 49398687467](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49398687467), source `bdc7bdac3ce52251bac5a0f5ba63d383cd80a7a7`; observed `in_progress`, conclusion pending. Two new synthetic staging cases await verified logs (619 expected total). Run #92 remains latest verified development EXE (617 tests), artifact 16811551397, CI SHA-256 0019834A6597844E1CA137F415C38BE9D7BDD962DB44134194ACC9594DC082EB.
 - Actual first-run download, native ACL/publisher/PE verification and SCM operation remain unverified; external existing approved agent selection and runtime tunnel supervision pending. No real host or production AD change. Tracking-only commit does not trigger another CI run.
+
+## P4 continuation — existing approved ngrok path fallback
+- Reopened supplied 5-hour plan §6 and SOT §§5.1,16.1, PK04. Run #93 verified 619/619, clean compile and inactive smoke; evidence/p4-ci-run-93.md. Original 300-minute deadline elapsed; requested recovery only.
+- First-run wizard adds existing ngrok.exe picker. Exact configured path bound to installation draft and current separate release approval; fixed canonical app runtime selects download, external absolute drive path selects existing verification. Reject UNC/device/relative paths, ADS, traversal/alias-like names and external paths within app roots; require fixed NTFS drive, protected parent/file ACL, no reparse ancestors, exact approved hash and PE/Authenticode trust. Pin external binary before fresh staging and recheck through registration; no download, copy, overwrite, execution or ACL changes for existing path. Record distinct existing verification PREPARED/APPLIED with configured path digest (no raw path); completion requires matching mode/digest. Twelve synthetic path/audit cases (631 expected) await CI; no dependency/schema changes.
+- Decisions/limits: external directory must already meet restrictive administrator/SYSTEM and service read ACL; no automatic permission repair or third-party distribution. Separate release record still requires known archive hash/vendor URL even on existing path, conservative evidence requirement; independent effective-parent review for exact path remains human evidence, not effective-rights attestation. Authenticode trust is generic and cached; target publisher/version and EDR checks and actual service identity access remain required. No actual host install, download, tunnel launch or AD operations. Runtime supervision, IPC, service controls, repair/uninstall, clean Windows and lab acceptance outstanding; P4 open; P5/P6 pending/blocked. No billing changes.

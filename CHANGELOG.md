@@ -301,3 +301,6 @@
 
 ## 2026-12-15 — P4 approved first-run ngrok acquisition
 - Verify run #92 (617 tests). Connect explicit acquisition consent and protected release evidence to the fresh install transaction; acquire after durable intent, before SCM registration, verify exact protected binary, record applied receipt. Two new staging cases await CI. No actual download, installation or live activation.
+
+## 2026-12-15 — P4 existing approved ngrok path fallback
+- Verify run #93 (619 tests). Connect first-run existing protected agent selection, read-only pinning and mode/path-bound audit; twelve cases await CI. No external agent mutation or launch.

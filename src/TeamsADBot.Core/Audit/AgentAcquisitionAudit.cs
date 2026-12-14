@@ -7,14 +7,18 @@ namespace TeamsADBot.Core.Audit;
 public sealed partial class OperationLedger
 {
     public string RecordAgentAcquisition(AgentAcquisitionApproval approval,Func<string?> administrator,Func<bool> current,
-        bool applied,DateTimeOffset now)
+        bool applied,DateTimeOffset now,string mode="DOWNLOAD",string? pathSha256=null)
     {
         ArgumentNullException.ThrowIfNull(approval);
         string sid=BackupAdmin(administrator,current());
-        if(!approval.Release.IsValid||approval.ApprovalId==Guid.Empty)throw new InvalidDataException("AGENT_AUDIT_BINDING");
+        if(!approval.Release.IsValid||approval.ApprovalId==Guid.Empty||
+            mode is not ("DOWNLOAD" or "EXISTING")||
+            (mode=="DOWNLOAD"?pathSha256 is not null:pathSha256 is null||pathSha256.Length!=64||
+                !pathSha256.All(c=>c is >= '0' and <= '9' or >= 'A' and <= 'F')))
+            throw new InvalidDataException("AGENT_AUDIT_BINDING");
         string id=applied?Guid.NewGuid().ToString("N"):approval.ApprovalId.ToString("N"),correlation=approval.ApprovalId.ToString("N");
         string details=JsonSerializer.Serialize(new{installation=approval.InstallationId.ToString("D"),version=approval.Release.Version,
-            sha256=approval.Release.ExeSha256.ToUpperInvariant()});
+            sha256=approval.Release.ExeSha256.ToUpperInvariant(),mode,pathSha256});
         using var db=Open();using var tx=db.BeginTransaction();
         string sql=applied?"""
 INSERT INTO audit_events(event_guid,correlation_id,timestamp_utc,timestamp_local,event_type,actor_windows_sid,outcome,details_json,app_version)

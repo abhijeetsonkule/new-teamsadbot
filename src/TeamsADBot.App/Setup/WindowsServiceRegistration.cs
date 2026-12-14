@@ -13,17 +13,19 @@ using TeamsADBot.Core.Audit;
 namespace TeamsADBot.App.Setup;
 
 // Fresh registration and separately approved write-disabled first-start trial.
-// No auto-start or activation API. Never call this until all independent installer gates are verified.
+// Optional separately approved auto-start acceptance; never enables AD writes.
 // A successful result is a newly registered disabled service, not installation
 // or service-context acceptance. The connected installer calls this under its mutex.
 internal static class WindowsServiceRegistration
 {
     internal static void RegisterDisabled(ServiceRegistrationPlan plan,SecureString password,
         WindowsInstallerMutex mutex,Func<ServiceRegistrationEvidence> current,
-        Func<bool>? startupTrialApproved=null,ReadOnlyMemory<byte> approvedDraft=default)
+        Func<bool>? startupTrialApproved=null,ReadOnlyMemory<byte> approvedDraft=default,Func<bool>? autoStartApproved=null)
     {
         ArgumentNullException.ThrowIfNull(mutex);ArgumentNullException.ThrowIfNull(current);
         ValidatePassword(password);
+        if(autoStartApproved is not null&&(startupTrialApproved is null||!autoStartApproved()))
+            throw new UnauthorizedAccessException("SCM_AUTOSTART_UNAPPROVED");
         if(startupTrialApproved is not null&&(approvedDraft.IsEmpty||approvedDraft.Length>256*1024||!startupTrialApproved()))
             throw new UnauthorizedAccessException("SCM_STARTUP_TRIAL_UNAPPROVED");
         bool Current()
@@ -101,6 +103,11 @@ internal static class WindowsServiceRegistration
                 VerifyRecovery(created);
                 if(!QueryServiceStatus(created,out var status)||status.CurrentState!=1)
                     throw new InvalidOperationException("SCM_NOT_STOPPED");
+                if(autoStartApproved is not null)
+                {
+                    bool FinalApproved()=>startupTrialApproved is not null&&startupTrialApproved()&&autoStartApproved();
+                    RunFinalStart(created,plan,mutex,FinalApproved,approvedDraft);
+                }
             }
             catch
             {
@@ -154,6 +161,61 @@ internal static class WindowsServiceRegistration
                 ()=>Thread.Sleep(250),
                 ()=>DisableAndStop(service,plan)))
                 throw new InvalidOperationException("SCM_TRIAL_UNVERIFIED");
+        }
+        finally{proof?.Dispose();}
+    }
+    private static void RunFinalStart(ServiceHandle service,ServiceRegistrationPlan plan,WindowsInstallerMutex mutex,
+        Func<bool> approved,ReadOnlyMemory<byte> draft)
+    {
+        WindowsInstalledServiceProof? proof=null;
+        var timer=Stopwatch.StartNew();
+        bool Current()=>timer.Elapsed<TimeSpan.FromSeconds(60)&&TrialAuthority(mutex,approved);
+        var data=new WindowsConfigPathVerifier(plan.Layout.DataRoot,plan.AccountSid);
+        var audit=new AuditStorageFilePolicy(plan.AccountSid);
+        var dirs=new InstallDirectoryAcl(plan.AccountSid);
+        if(!Current()||!data.IsApproved(plan.Layout.Config,false)||!data.IsApproved(plan.Layout.EmergencyMarker,false)||
+            !audit.VerifyExisting(plan.Layout)||plan.Layout.Directories.Any(d=>!dirs.VerifyDirectory(d.Path,d.Access)))
+            throw new UnauthorizedAccessException("SCM_FINAL_PREREQUISITES_BLOCKED");
+        // Keep immutable disabled draft and STOP marker pinned for the entire
+        // final start/acceptance transaction. Do not require an empty audit:
+        // the first-start trial already committed a startup receipt.
+        using var config=new FileStream(plan.Layout.Config,FileMode.Open,FileAccess.Read,FileShare.Read);
+        using var marker=new FileStream(plan.Layout.EmergencyMarker,FileMode.Open,FileAccess.Read,FileShare.Read);
+        if(marker.Length!=1||marker.ReadByte()!=1)throw new InvalidOperationException("SCM_FINAL_STOP_MARKER_INVALID");
+        FreshInstallConfiguration.Verify(config,draft,plan.AccountSid);
+        try
+        {
+            if(!WriteDisabledAutoStart.Run(Current,
+                ()=>
+                {
+                    VerifyConfiguration(service,plan);
+                    VerifyRecovery(service);
+                    if(!QueryServiceStatus(service,out var state)||state.CurrentState!=1)
+                        throw new InvalidOperationException("SCM_FINAL_NOT_STOPPED");
+                    SetStartType(service,3);
+                    VerifyConfiguration(service,plan,3);
+                },
+                ()=>
+                {
+                    if(!StartServiceW(service,0,IntPtr.Zero))throw new InvalidOperationException("SCM_FINAL_START_FAILED");
+                },
+                ()=>ObserveTrial(service),
+                pid=>
+                {
+                    proof??=WindowsInstalledServiceProof.Open(plan,Current);
+                    if(!proof.Verify(pid))throw new InvalidOperationException("SCM_FINAL_PROCESS_CHANGED");
+                    return proof.VerifyDisabledStartup(mutex,draft);
+                },
+                ()=>{VerifyConfiguration(service,plan,3);SetStartType(service,2);},
+                pid=>
+                {
+                    VerifyConfiguration(service,plan,2);
+                    VerifyRecovery(service);
+                    return proof is not null&&proof.Verify(pid)&&proof.VerifyDisabledStartup(mutex,draft);
+                },
+                ()=>Thread.Sleep(250),
+                ()=>DisableAndStop(service,plan)))
+                throw new InvalidOperationException("SCM_FINAL_UNVERIFIED");
         }
         finally{proof?.Dispose();}
     }

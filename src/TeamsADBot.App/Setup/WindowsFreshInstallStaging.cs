@@ -85,18 +85,20 @@ internal static class WindowsFreshInstallStaging
             WindowsFreshInstallAudit.VerifyRetained(plan);
     }
 
-    // Connected disabled-only transaction. All mutation and verification run
+    // Connected write-disabled transaction. All mutation and verification run
     // synchronously under one acquired native mutex. No GUI caller or startup.
     internal static DisabledInstallResult StageAndRegisterDisabled(ServiceRegistrationPlan plan,SecureString password,
         ReadOnlyMemory<byte> disabledDraft,Func<bool> installationApproved,Func<string,bool> effectiveParentApproved,
         Func<bool> artifactApproved,Func<bool> configurationApproved,Func<bool> retainedAuditProvisioningApproved,
-        Func<bool> registrationApproved,Func<ServiceRegistrationEvidence> independentEvidence,Func<bool>? startupTrialApproved=null)
+        Func<bool> registrationApproved,Func<ServiceRegistrationEvidence> independentEvidence,Func<bool>? startupTrialApproved=null,Func<bool>? autoStartApproved=null)
     {
         ArgumentNullException.ThrowIfNull(plan);ArgumentNullException.ThrowIfNull(password);
         ArgumentNullException.ThrowIfNull(installationApproved);ArgumentNullException.ThrowIfNull(effectiveParentApproved);
         ArgumentNullException.ThrowIfNull(artifactApproved);ArgumentNullException.ThrowIfNull(configurationApproved);
         ArgumentNullException.ThrowIfNull(retainedAuditProvisioningApproved);ArgumentNullException.ThrowIfNull(registrationApproved);
         ArgumentNullException.ThrowIfNull(independentEvidence);
+        if(autoStartApproved is not null&&(startupTrialApproved is null||!autoStartApproved()))
+            throw new UnauthorizedAccessException("SCM_AUTOSTART_UNAPPROVED");
         WindowsServiceRegistration.ValidatePassword(password);
         if(disabledDraft.IsEmpty||disabledDraft.Length>256*1024)throw new InvalidDataException("INSTALL_CONFIG_SIZE");
         byte[] draft=disabledDraft.ToArray();
@@ -129,16 +131,21 @@ internal static class WindowsFreshInstallStaging
                 effectiveParentApproved(Path.GetDirectoryName(plan.Layout.ProgramRoot)!)&&
                 effectiveParentApproved(Path.GetDirectoryName(plan.Layout.DataRoot)!)&&
                 effectiveParentApproved(plan.Layout.ProgramRoot)&&effectiveParentApproved(plan.Layout.DataRoot);
-            var result=DisabledInstallTransaction.Run(()=>Approved()&&(startupTrialApproved is null||startupTrialApproved()),
+            bool FinalApproved()=>TrialApproved()&&autoStartApproved is not null&&autoStartApproved();
+            var result=DisabledInstallTransaction.Run(()=>Approved()&&(startupTrialApproved is null||startupTrialApproved())&&
+                (autoStartApproved is null||autoStartApproved()),
                 ()=>StageOwned(plan,mutex,Approved,effectiveParentApproved,artifactApproved,draft,configurationApproved,retainedAuditProvisioningApproved),
                 ()=>
                 {
                     if(LocalPreflight.ReadServiceState()!=ObservedServiceState.Absent)
                         throw new InvalidOperationException("SCM_EXISTING_OR_UNKNOWN");
                     WindowsServiceRegistration.RegisterDisabled(plan,password,mutex,Evidence,
-                        startupTrialApproved is null?null:TrialApproved,draft);
+                        startupTrialApproved is null?null:TrialApproved,draft,autoStartApproved is null?null:FinalApproved);
                 });
-            return result with{StartupTrialVerified=result.RegisteredDisabled&&startupTrialApproved is not null};
+            bool registered=result.RegisteredDisabled;
+            return result with{RegisteredDisabled=registered&&autoStartApproved is null,
+                StartupTrialVerified=registered&&startupTrialApproved is not null,
+                RunningWriteDisabled=registered&&autoStartApproved is not null};
         }
         finally{CryptographicOperations.ZeroMemory(draft);}
     }

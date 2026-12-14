@@ -64,3 +64,5 @@ Update: run #70 verified 481 tests including startup policy and retained access 
 Update: run #71 verified 488 tests including seven disabled startup receipt cases. Independent pinned-process receipt verification candidate submitted; six additional cases pending. Actual SCM start/stop/rollback, auto-start, setup and manager remain incomplete.
 
 Update: run #72 verified 494 tests including six independent receipt verification cases. Optional same-handle first-start trial and disable/stop rollback candidate submitted; eight synthetic cases pending. Actual SCM execution, final auto-start/running proof, setup and manager incomplete.
+
+Update: run #73 verified 502 tests including eight first-start trial sequence cases. Final write-disabled auto-start/running candidate submitted; eight synthetic cases pending. Actual SCM execution, wizard/manager, maintenance and complete acceptance remain incomplete.

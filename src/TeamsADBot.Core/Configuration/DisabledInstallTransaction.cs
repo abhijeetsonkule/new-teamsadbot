@@ -6,6 +6,7 @@ public sealed record DisabledInstallResult(bool RegisteredDisabled,DisabledInsta
 {
     public bool InstallationComplete=>false;
     public bool StartupTrialVerified {get;init;}
+    public bool RunningWriteDisabled {get;init;}
 }
 
 // Trusted synchronous coordinator. The registration action owns its newly

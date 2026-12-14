@@ -242,3 +242,6 @@
 
 ## 2026-12-15 — P4 approved disabled first-start trial
 - Verify run #72 (494 tests). Connect opt-in demand-start trial to new SCM handle under installer mutex; pin process/receipt, disable and stop, guarded rollback, eight synthetic tests pending. Default registration remains stopped; no auto-start or actual service execution.
+
+## 2026-12-15 — P4 final write-disabled auto-start candidate
+- Verify run #73 (502 tests). Add separate approved final start after stopped trial and recovery configuration; verify pinned receipt, configure auto-start and recheck running state, disable/stop on failure. Eight synthetic cases pending. No actual SCM or AD operation.

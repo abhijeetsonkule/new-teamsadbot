@@ -149,3 +149,5 @@
 - P4: reuse pinned process handle for GetProcessTimes and existing approved image/SCM/token proof; require held installer mutex and elevated administrator, protected initial configuration/STOP and retained receipt. Recheck identity and freshness before/after lookup; service-writable evidence is not attestation. Native controller/start/rollback and target lab acceptance remain pending.
 
 - P4: separately approved first-start trial before crash recovery configuration; one native start, bounded polling and actual pinned receipt, disable then stop on every trial exit. Leave disabled/stopped on success; no auto-start or write activation. No hard bound on native RPC duration. Do not delete uncertain running service; preserve data. Native/lab and approval provider proof outstanding.
+
+- P4: final auto-start optional and separately approved; demand-start once after trial, set automatic only after fresh process-bound proof, verify final configuration and receipt. Distinct RunningWriteDisabled result, not complete installation. Recovery races, actual identity and stop/rollback remain lab gates; no hard RPC deadline or production activation.

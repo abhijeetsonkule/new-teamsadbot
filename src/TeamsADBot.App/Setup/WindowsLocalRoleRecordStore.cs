@@ -4,13 +4,14 @@ using System.Security.AccessControl;
 using System.Security.Cryptography;
 using System.Security.Principal;
 using TeamsADBot.Core.Configuration;
+using TeamsADBot.Core.Audit;
 using TeamsADBot.Core.Management;
 
 namespace TeamsADBot.App.Setup;
 
-// Protected pending bootstrap only. No final role policy is created, no
-// overwrite/adoption, no caller or permission activation. Pending files are
-// retained for explicit reconciliation on failure.
+// Protected bootstrap candidate. No caller or permission activation. Pending
+// or promoted files without complete current-policy proof are retained for
+// explicit reconciliation; never adopt or overwrite them.
 [SupportedOSPlatform("windows")]
 internal static class WindowsLocalRoleRecordStore
 {
@@ -71,6 +72,76 @@ internal static class WindowsLocalRoleRecordStore
             return Convert.ToHexString(SHA256.HashData(encoded));
         }
         finally{CryptographicOperations.ZeroMemory(encoded);}
+    }
+    // Native candidate: no SCM changes and no role reader. The independently
+    // reviewed stopped/disabled service ownership and effective parent rights
+    // must be supplied by a trusted local maintenance caller, not GUI input.
+    // Any failure after the move leaves the final file for reconciliation.
+    internal static void PromoteInitial(ServiceRegistrationPlan plan,WindowsInstallerMutex mutex,
+        PreparedLocalRoleBootstrap receipt,Func<LocalManagerRoleRecord,string,bool> approved,
+        Func<bool> stoppedServiceOwnershipVerified,Func<string,bool> effectiveParentApproved)
+    {
+        ArgumentNullException.ThrowIfNull(plan);ArgumentNullException.ThrowIfNull(mutex);
+        ArgumentNullException.ThrowIfNull(receipt);ArgumentNullException.ThrowIfNull(approved);
+        ArgumentNullException.ThrowIfNull(stoppedServiceOwnershipVerified);ArgumentNullException.ThrowIfNull(effectiveParentApproved);
+        var record=receipt.Record;
+        string root=plan.Layout.DataRoot;
+        string pending=Path.Combine(root,PendingName),final=Path.Combine(root,FinalName);
+        var verifier=new WindowsConfigPathVerifier(root,plan.AccountSid);
+        var dirs=new InstallDirectoryAcl(plan.AccountSid);
+        var auditPolicy=new AuditStorageFilePolicy(plan.AccountSid);
+        LocalManagerPeer? CurrentPeer()
+        {
+            using var impersonated=WindowsIdentity.GetCurrent(true);
+            using var identity=WindowsIdentity.GetCurrent();
+            return impersonated is null&&identity.User is not null
+                ?new LocalManagerPeer(identity.User.Value,new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator)):null;
+        }
+        bool Current()=>mutex.IsHeld()&&CurrentPeer()==new LocalManagerPeer(record.ActorSid,true)&&
+            record.Snapshot.ServiceSid==plan.AccountSid&&record.Snapshot.Revision==1&&
+            record.Snapshot.Grants.Values.Contains(LocalManagerRole.Administrator)&&
+            plan.Layout.Directories.SequenceEqual(LocalPreflight.Layout().Directories)&&
+            effectiveParentApproved(root)&&dirs.VerifyDirectory(root,InstallDirectoryAccess.ServiceRead)&&
+            LocalPreflight.ReadServiceState()==ObservedServiceState.Stopped&&stoppedServiceOwnershipVerified()&&
+            auditPolicy.VerifyExisting(plan.Layout)&&approved(record,receipt.PendingSha256);
+        void Check()
+        {
+            if(!Current())throw new UnauthorizedAccessException("LOCAL_ROLE_BOOTSTRAP_APPLY_BLOCKED");
+        }
+        void VerifyFile(string path)
+        {
+            Check();
+            if(!verifier.IsApproved(path,false)||!ExactFileAcl(path,plan.AccountSid))
+                throw new UnauthorizedAccessException("LOCAL_ROLE_RECORD_ACL");
+            using var file=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read);
+            if(file.Length is <1 or >LocalManagerRoleRecord.MaximumEnvelope)throw new IOException("LOCAL_ROLE_RECORD_READBACK");
+            byte[] bytes=new byte[(int)file.Length];
+            try
+            {
+                file.ReadExactly(bytes);
+                if(Convert.ToHexString(SHA256.HashData(bytes))!=receipt.PendingSha256||
+                    !record.SameAs(LocalManagerRoleRecord.Decode(bytes,plan.AccountSid)))
+                    throw new IOException("LOCAL_ROLE_RECORD_READBACK");
+                Check();
+            }
+            finally{CryptographicOperations.ZeroMemory(bytes);}
+        }
+        bool FinalVerified()
+        {
+            RequireAbsent(pending);VerifyFile(final);return true;
+        }
+        Check();RequireAbsent(final);VerifyFile(pending);
+        var ledger=OperationLedger.ForRetainedStorage(plan.Layout.AuditDatabase,Current);
+        if(!ledger.HasPreparedLocalRoleBootstrap(receipt))
+            throw new InvalidOperationException("LOCAL_ROLE_BOOTSTRAP_INTENT_MISSING");
+        Check();RequireAbsent(final);VerifyFile(pending);
+        // Same-directory move, no overwrite. Service remains stopped. If a
+        // later check or commit fails, never retry or roll back blindly.
+        File.Move(pending,final,false);
+        if(!FinalVerified())throw new IOException("LOCAL_ROLE_RECORD_READBACK");
+        ledger.RecordAppliedLocalRoleBootstrap(receipt,CurrentPeer,approved,Current,FinalVerified,DateTimeOffset.UtcNow);
+        if(!ledger.HasAppliedLocalRoleBootstrap(receipt)||!FinalVerified())
+            throw new InvalidOperationException("LOCAL_ROLE_BOOTSTRAP_RECONCILE");
     }
     private static void RequireAbsent(string path)
     {

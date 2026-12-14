@@ -263,3 +263,6 @@
 
 ## 2026-12-15 — P4 durable pending role bootstrap intent
 - Verify run #79 (545 tests). Add exact pending-record digest, initial role policy, actor and approval-linked PREPARED audit/outbox binding, historical receipt check and six synthetic tests. CI pending; no promotion, applied receipt or manager activation.
+
+## 2026-12-15 — P4 role promotion and applied receipt candidate
+- Verify run #80 (551 tests). Add exact initial-role applied receipt, one-bootstrap constraint, no-overwrite native promotion candidate and seven synthetic ledger tests. CI pending; no current policy reader, manager activation or actual host operation.

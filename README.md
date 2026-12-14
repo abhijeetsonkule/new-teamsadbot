@@ -6,8 +6,8 @@ Authoritative requirements: [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md), v2.1. Phas
 
 ## Current verified Windows build
 
-- [Run #79](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49385852759): 545 passing tests, zero warnings/errors, locked restore, inactive EXE and smoke passed. Protected pending local-role record codec/DPAPI tests verified in development fixtures. Durable bootstrap intent candidate awaits CI.
-- [Run #79 EXE artifact](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49385852759/artifacts/16804094741) (CI retention applies); SHA-256 reported by CI: `1E7397FD82076A29D8B98A3183F44C1D5EF68EB5BF8370A4B70F7640A808D9FD`. Inactive development artifact only.
+- [Run #80](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49387063056): 551 passing tests, zero warnings/errors, locked restore, inactive EXE and smoke passed. Durable pending-role bootstrap intent verified in development fixtures. Native promotion and applied receipt candidate awaits CI.
+- [Run #80 EXE artifact](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49387063056/artifacts/16806604038) (CI retention applies); SHA-256 reported by CI: `752D087A5346A50F5C8D033842DE9F50C5BAE86DCDC9484F12F1AC4E531412F4`. Inactive development artifact only.
 
 ## Locked development build
 

@@ -103,4 +103,108 @@ public sealed class LocalRoleBootstrapAuditTests
             Assert.True(ledger.HasPreparedLocalRoleBootstrap(new(record,Digest,record.ApprovalReference.ToString("N"))));
         });
     }
+
+    [Fact]
+    public void AppliedReceiptRequiresExactIntentAndFinalFileProof()
+    {
+        WithLedger((ledger,path)=>{
+            var receipt=ledger.PrepareLocalRoleBootstrap(Record(),Digest,Actor,(_,_)=>true,()=>true,Now);
+            Assert.False(ledger.HasAppliedLocalRoleBootstrap(receipt));
+            Assert.Throws<UnauthorizedAccessException>(()=>ledger.RecordAppliedLocalRoleBootstrap(receipt,
+                Actor,(_,_)=>true,()=>true,()=>false,Now));
+            Assert.Throws<InvalidOperationException>(()=>ledger.RecordAppliedLocalRoleBootstrap(
+                receipt with{PendingSha256=new string('B',64)},Actor,(_,_)=>true,()=>true,()=>true,Now));
+            Assert.Equal(1L,Count(path));
+            ledger.RecordAppliedLocalRoleBootstrap(receipt,Actor,(_,_)=>true,()=>true,()=>true,Now.AddSeconds(1));
+            Assert.True(ledger.HasAppliedLocalRoleBootstrap(receipt));
+            Assert.False(ledger.HasAppliedLocalRoleBootstrap(receipt with{PendingSha256=new string('B',64)}));
+            Assert.Equal(2L,Count(path));
+        });
+    }
+    [Fact]
+    public void MissingIntentAndBackdatedApplyAreRejected()
+    {
+        WithLedger((ledger,path)=>{
+            var record=Record();
+            var receipt=new PreparedLocalRoleBootstrap(record,Digest,record.ApprovalReference.ToString("N"));
+            Assert.Throws<InvalidOperationException>(()=>ledger.RecordAppliedLocalRoleBootstrap(receipt,
+                Actor,(_,_)=>true,()=>true,()=>true,Now));
+            ledger.PrepareLocalRoleBootstrap(record,Digest,Actor,(_,_)=>true,()=>true,Now);
+            Assert.Throws<InvalidOperationException>(()=>ledger.RecordAppliedLocalRoleBootstrap(receipt,
+                Actor,(_,_)=>true,()=>true,()=>true,Now.AddSeconds(-1)));
+            Assert.False(ledger.HasAppliedLocalRoleBootstrap(receipt));
+            Assert.Equal(1L,Count(path));
+        });
+    }
+    [Fact]
+    public void OnlyOneInitialBootstrapMayBeAppliedEvenWithDifferentApproval()
+    {
+        WithLedger((ledger,path)=>{
+            var first=ledger.PrepareLocalRoleBootstrap(Record(),Digest,Actor,(_,_)=>true,()=>true,Now);
+            var second=ledger.PrepareLocalRoleBootstrap(Record(),Digest,Actor,(_,_)=>true,()=>true,Now);
+            ledger.RecordAppliedLocalRoleBootstrap(first,Actor,(_,_)=>true,()=>true,()=>true,Now);
+            foreach(var receipt in new[]{first,second})
+                Assert.Throws<InvalidOperationException>(()=>ledger.RecordAppliedLocalRoleBootstrap(receipt,
+                    Actor,(_,_)=>true,()=>true,()=>true,Now));
+            Assert.True(ledger.HasAppliedLocalRoleBootstrap(first));
+            Assert.False(ledger.HasAppliedLocalRoleBootstrap(second));
+            Assert.Equal(3L,Count(path));
+        });
+    }
+    [Fact]
+    public void RevocationBeforeAppliedCommitLeavesOnlyIntent()
+    {
+        WithLedger((ledger,path)=>{
+            var receipt=ledger.PrepareLocalRoleBootstrap(Record(),Digest,Actor,(_,_)=>true,()=>true,Now);
+            int approvals=0;
+            Assert.Throws<UnauthorizedAccessException>(()=>ledger.RecordAppliedLocalRoleBootstrap(receipt,
+                Actor,(_,_)=>++approvals==1,()=>true,()=>true,Now));
+            Assert.False(ledger.HasAppliedLocalRoleBootstrap(receipt));
+            Assert.Equal(1L,Count(path));
+        });
+    }
+    [Fact]
+    public void AppliedOutboxLossDeniesHistoricalProofAndReapply()
+    {
+        WithLedger((ledger,path)=>{
+            var receipt=ledger.PrepareLocalRoleBootstrap(Record(),Digest,Actor,(_,_)=>true,()=>true,Now);
+            ledger.RecordAppliedLocalRoleBootstrap(receipt,Actor,(_,_)=>true,()=>true,()=>true,Now);
+            using(var db=new SqliteConnection(new SqliteConnectionStringBuilder{DataSource=path,Pooling=false}.ToString()))
+            {
+                db.Open();using var cmd=db.CreateCommand();
+                cmd.CommandText="DELETE FROM audit_export_outbox WHERE event_guid IN (SELECT event_guid FROM audit_events WHERE outcome='APPLIED');";
+                Assert.Equal(1,cmd.ExecuteNonQuery());
+            }
+            Assert.False(ledger.HasAppliedLocalRoleBootstrap(receipt));
+            Assert.Throws<InvalidOperationException>(()=>ledger.RecordAppliedLocalRoleBootstrap(receipt,
+                Actor,(_,_)=>true,()=>true,()=>true,Now));
+            Assert.Equal(2L,Count(path));
+        });
+    }
+    [Fact]
+    public void WrongActorAndLostMaintenanceDenyAppliedReceipt()
+    {
+        WithLedger((ledger,path)=>{
+            var receipt=ledger.PrepareLocalRoleBootstrap(Record(),Digest,Actor,(_,_)=>true,()=>true,Now);
+            Assert.Throws<UnauthorizedAccessException>(()=>ledger.RecordAppliedLocalRoleBootstrap(receipt,
+                ()=>new(Viewer,true),(_,_)=>true,()=>true,()=>true,Now));
+            Assert.Throws<UnauthorizedAccessException>(()=>ledger.RecordAppliedLocalRoleBootstrap(receipt,
+                Actor,(_,_)=>true,()=>false,()=>true,Now));
+            Assert.Equal(1L,Count(path));
+        });
+    }
+    [Fact]
+    public void PostCommitRevocationRequiresReconciliationNotReapply()
+    {
+        WithLedger((ledger,path)=>{
+            var receipt=ledger.PrepareLocalRoleBootstrap(Record(),Digest,Actor,(_,_)=>true,()=>true,Now);
+            int checks=0;
+            Assert.Throws<UnauthorizedAccessException>(()=>ledger.RecordAppliedLocalRoleBootstrap(receipt,
+                Actor,(_,_)=>true,()=>true,()=>++checks<=2,Now));
+            Assert.True(ledger.HasAppliedLocalRoleBootstrap(receipt)); // Historical evidence, not current authorization.
+            Assert.Throws<InvalidOperationException>(()=>ledger.RecordAppliedLocalRoleBootstrap(receipt,
+                Actor,(_,_)=>true,()=>true,()=>true,Now));
+            Assert.Equal(2L,Count(path));
+        });
+    }
 }

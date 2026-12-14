@@ -274,3 +274,6 @@
 - Verify run #82 (566 tests). Connect protected stage, exact pending proof, durable intent and promotion with stopped/disabled SCM ownership proof; seven synthetic cases await CI. No local approval provider, GUI/host registration, actual service or role operation.
 
 - Correct omitted record argument at native bootstrap staging call; corrective CI required.
+
+## 2026-12-15 — P4 protected local role approval reader
+- Run #83 failed compile; corrected run #84 verified 573 tests. Add exact scoped, time-bounded local approval parser and protected reader/wrappers; twelve synthetic cases await CI. No runtime activation or host changes.

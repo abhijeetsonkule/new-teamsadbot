@@ -220,7 +220,7 @@ internal static class WindowsLocalRoleRecordStore
         catch(DirectoryNotFoundException){return;}
         throw new InvalidOperationException("LOCAL_ROLE_RECORD_EXISTS");
     }
-    private static bool ExactFileAcl(string path,string sid)
+    internal static bool ExactFileAcl(string path,string sid)
     {
         var actual=new RawSecurityDescriptor(new FileInfo(path)
             .GetAccessControl(AccessControlSections.Owner|AccessControlSections.Access).GetSecurityDescriptorBinaryForm(),0);

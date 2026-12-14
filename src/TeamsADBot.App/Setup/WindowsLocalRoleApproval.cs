@@ -2,6 +2,7 @@ using System.IO;
 using System.Runtime.Versioning;
 using System.Security.Cryptography;
 using System.Security.Principal;
+using System.Text.Json;
 using TeamsADBot.Core.Configuration;
 using TeamsADBot.Core.Management;
 using TeamsADBot.Core.Audit;
@@ -43,6 +44,38 @@ internal static class WindowsLocalRoleApproval
                 file.ReadExactly(bytes);
                 var result=LocalRoleApproval.Parse(bytes,plan,Environment.MachineName,DateTimeOffset.UtcNow);
                 return Protected()?result:null;
+            }
+            finally{CryptographicOperations.ZeroMemory(bytes);}
+        }
+        catch(Exception ex) when(ex is not OutOfMemoryException){return null;}
+    }
+
+    internal static ServiceRegistrationPlan? ReadServicePlan(InstallLayoutPlan layout)
+    {
+        try
+        {
+            using var impersonated=WindowsIdentity.GetCurrent(true);
+            using var identity=WindowsIdentity.GetCurrent();
+            if(impersonated is not null||!identity.IsAuthenticated||identity.User is null)return null;
+            string sid=identity.User.Value;
+            var principal=new WindowsPrincipal(identity);
+            var group=(SecurityIdentifier)new NTAccount("NT SERVICE",ServiceRegistrationPlan.Name).Translate(typeof(SecurityIdentifier));
+            if(principal.IsInRole(WindowsBuiltInRole.Administrator)||!principal.IsInRole(group))return null;
+            string path=Path.Combine(layout.DataRoot,FileName);
+            var verifier=new WindowsConfigPathVerifier(layout.DataRoot,sid);
+            if(!verifier.IsApproved(layout.DataRoot,true)||!verifier.IsApproved(path,false)||
+                !WindowsLocalRoleRecordStore.ExactFileAcl(path,sid))return null;
+            using var file=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read);
+            if(file.Length is <1 or >LocalRoleApproval.MaximumBytes)return null;
+            byte[] bytes=new byte[(int)file.Length];file.ReadExactly(bytes);
+            try
+            {
+                using var doc=JsonDocument.Parse(bytes,new JsonDocumentOptions{MaxDepth=8});
+                var root=doc.RootElement;
+                var plan=ServiceRegistrationPlan.Create(layout,root.GetProperty("account").GetString()??"",
+                    sid,root.GetProperty("artifactSha256").GetString()??"");
+                var expected=LocalRoleApproval.Parse(bytes,plan,Environment.MachineName,DateTimeOffset.UtcNow);
+                return expected.SameAs(Read(plan))?plan:null;
             }
             finally{CryptographicOperations.ZeroMemory(bytes);}
         }

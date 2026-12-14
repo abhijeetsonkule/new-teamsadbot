@@ -13,6 +13,8 @@ internal sealed class ManagerWindow:Window
     private readonly TextBlock summary=new(){TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,8,0,8)};
     private readonly Button refresh=new(){Content="Refresh local preflight",Padding=new Thickness(12,6,12,6),HorizontalAlignment=HorizontalAlignment.Left};
     private bool closed;
+    private readonly CancellationTokenSource closeStop=new();
+    private readonly TextBlock runtime=new(){TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,6,0,6)};
     internal ManagerWindow()
     {
         Title="Teams AD Bot — Manager / Preflight (development)";
@@ -23,6 +25,27 @@ internal sealed class ManagerWindow:Window
         top.Children.Add(new TextBlock{Text="Inactive development build. No live operations enabled. Local checks are not deployment approvals.",
             TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,6,0,6)});
         top.Children.Add(refresh);
+        if(!WindowsManagerRoleBootstrap.IsElevated())
+        {
+            var overview=new Button{Content="Read verified service overview",Padding=new Thickness(12,6,12,6),
+                HorizontalAlignment=HorizontalAlignment.Left,Margin=new Thickness(0,6,0,0)};
+            overview.Click+=async (_,_)=>
+            {
+                var dialog=new Microsoft.Win32.OpenFileDialog{Title="Select administrator-provisioned read-only manager approval copy",
+                    Filter="Local manager approval (*.json)|*.json",CheckFileExists=true,Multiselect=false};
+                if(dialog.ShowDialog(this)!=true)return;
+                overview.IsEnabled=false;runtime.Text="Checking approved scope and actual local service...";
+                try
+                {
+                    var value=await Task.Run(()=>WindowsManagerOverviewReader.ReadAsync(dialog.FileName,closeStop.Token));
+                    if(!closed)runtime.Text=$"Verified service response: {value.Service}; role {value.Role}. UTC {value.ObservedUtc:O}; IST {value.ObservedUtc.ToOffset(TimeSpan.FromMinutes(330)):O}. AD and tunnel activation blocked.";
+                }
+                catch{if(!closed)runtime.Text="Service overview unavailable: current policy, service, pipe or independent process/image proof not verified. Ask the host administrator to check access; no fallback.";
+                }
+                finally{if(!closed)overview.IsEnabled=true;}
+            };
+            top.Children.Add(overview);top.Children.Add(runtime);
+        }
         if(WindowsManagerRoleBootstrap.IsElevated())
         {
             var bootstrap=new Button{Content="Initial local-manager role provisioning",Padding=new Thickness(12,6,12,6),
@@ -50,7 +73,7 @@ internal sealed class ManagerWindow:Window
         DockPanel.SetDock(top,Dock.Top);panel.Children.Add(top);
         panel.Children.Add(new ScrollViewer{Content=results,VerticalScrollBarVisibility=ScrollBarVisibility.Auto});
         Content=panel;refresh.Click+=async (_,_)=>await RefreshAsync();
-        Loaded+=async (_,_)=>await RefreshAsync();Closed+=(_,_)=>closed=true;
+        Loaded+=async (_,_)=>await RefreshAsync();Closed+=(_,_)=>{closed=true;closeStop.Cancel();};
     }
     private async Task RefreshAsync()
     {
@@ -61,7 +84,7 @@ internal sealed class ManagerWindow:Window
             var report=await Task.Run(LocalPreflight.Collect);
             if(closed)return;
             summary.Text=$"Diagnostic v{LocalPreflightReport.DiagnosticVersion} | UTC {report.ObservedUtc:yyyy-MM-dd HH:mm:ss} | IST {report.ObservedIst:yyyy-MM-dd HH:mm:ss}\n"+
-                report.IdentityScope+"\nActivation: BLOCKED. Runtime manager IPC, service controls, audit and operator management pending.";
+                report.IdentityScope+"\nActivation: BLOCKED. Read-only runtime IPC requires current approvals and verified service access. Service controls, operator management and live tunnel integration pending.";
             Header("Local observations");foreach(var check in report.Checks)Show(check);
             Header("Readiness gates G01–G12 — approval not established");foreach(var gate in report.Gates)Show(gate);
         }

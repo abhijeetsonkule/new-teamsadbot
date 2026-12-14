@@ -304,3 +304,6 @@
 
 ## 2026-12-15 — P4 existing approved ngrok path fallback
 - Verify run #93 (619 tests). Connect first-run existing protected agent selection, read-only pinning and mode/path-bound audit; twelve cases await CI. No external agent mutation or launch.
+
+## 2026-12-15 — P4 consolidated runtime integration batch 1 (partial)
+- Verify run #94 (631 tests). Connect installed service read-only IPC worker and non-elevated manager overview to existing role, process and transport proofs. Native client proof access and live tunnel gates remain unverified; no activation. Freeze optional refinements and consolidate remaining closure work.

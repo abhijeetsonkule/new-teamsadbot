@@ -99,11 +99,12 @@ internal static class FoundationHost
             // starts the local derivative exporter. The smoke host never does.
             using var exportStop=CancellationTokenSource.CreateLinkedTokenSource(app.Lifetime.ApplicationStopping);
             var exportTask=Task.Run(()=>WindowsDailyAuditExport.RunAsync(layout,exportStop.Token));
+            var managerTask=Task.Run(()=>WindowsManagerRuntime.RunAsync(layout,exportStop.Token));
             try{await app.WaitForShutdownAsync();}
             finally
             {
                 exportStop.Cancel();
-                await exportTask;
+                await Task.WhenAll(exportTask,managerTask);
             }
             return 0;
         }

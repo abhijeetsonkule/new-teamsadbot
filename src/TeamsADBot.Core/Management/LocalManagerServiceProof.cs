@@ -9,6 +9,14 @@ public sealed record ServiceProcessObservation(uint ScmPid,uint ProcessPid,uint 
 
 public static class LocalManagerServiceProof
 {
+    // Stopped ownership check is deliberately stricter than an SCM status
+    // query: exact disabled configuration, zero PID, own-process and account.
+    public static bool MatchesStoppedDisabled(ServiceRegistrationPlan plan,uint pid,uint type,uint state,
+        uint startType,string? command,string? accountSid)
+    {
+        ArgumentNullException.ThrowIfNull(plan);
+        return pid==0&&state==1&&plan.Matches(type,startType,command,accountSid);
+    }
     public static bool Matches(ServiceRegistrationPlan plan,uint pinnedPid,ServiceProcessObservation observation)
     {
         ArgumentNullException.ThrowIfNull(plan);

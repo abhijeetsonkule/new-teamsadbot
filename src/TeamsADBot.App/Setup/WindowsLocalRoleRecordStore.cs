@@ -192,6 +192,27 @@ internal static class WindowsLocalRoleRecordStore
         }
         catch(Exception ex) when(ex is not OutOfMemoryException){return null;}
     }
+    internal static bool VerifyPending(ServiceRegistrationPlan plan,LocalManagerRoleRecord record,string digest)
+    {
+        try
+        {
+            string root=plan.Layout.DataRoot,pending=Path.Combine(root,PendingName);
+            RequireAbsent(Path.Combine(root,FinalName));
+            if(!new WindowsConfigPathVerifier(root,plan.AccountSid).IsApproved(pending,false)||
+                !ExactFileAcl(pending,plan.AccountSid))return false;
+            using var file=new FileStream(pending,FileMode.Open,FileAccess.Read,FileShare.Read);
+            if(file.Length is <1 or >LocalManagerRoleRecord.MaximumEnvelope)return false;
+            byte[] bytes=new byte[(int)file.Length];
+            try
+            {
+                file.ReadExactly(bytes);
+                return Convert.ToHexString(SHA256.HashData(bytes))==digest&&
+                    record.SameAs(LocalManagerRoleRecord.Decode(bytes,plan.AccountSid));
+            }
+            finally{CryptographicOperations.ZeroMemory(bytes);}
+        }
+        catch(Exception ex) when(ex is not OutOfMemoryException){return false;}
+    }
     private static void RequireAbsent(string path)
     {
         try{_=File.GetAttributes(path);}

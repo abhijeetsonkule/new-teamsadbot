@@ -37,7 +37,8 @@ internal static class FoundationHost
         // before any listener. The uninstalled smoke path remains inactive.
         var layout=LocalPreflight.Layout();
         bool installedImage=string.Equals(Environment.ProcessPath,layout.Executable,StringComparison.OrdinalIgnoreCase);
-        if(WindowsServiceHelpers.IsWindowsService())
+        bool installedService=WindowsServiceHelpers.IsWindowsService();
+        if(installedService)
         {
             if(!WindowsDisabledServiceStartup.TryVerify(layout))return 1;
         }
@@ -78,7 +79,24 @@ internal static class FoundationHost
             IAgentHttpAdapter adapter, IAgent agent, CancellationToken cancellationToken) =>
             await adapter.ProcessAsync(request, response, agent, cancellationToken))
             .RequireAuthorization("FoundationClosed");
-        await app.RunAsync();
-        return 0;
+        if(!installedService)
+        {
+            await app.RunAsync();
+            return 0;
+        }
+        // SCM running alone is not application readiness. Only the installed
+        // host, after successful StartAsync and a fresh protected preflight,
+        // can append the process-bound local readiness receipt.
+        await using(app)
+        {
+            await app.StartAsync();
+            if(!WindowsDisabledServiceStartup.TryVerify(layout,recordReady:true))
+            {
+                await app.StopAsync();
+                return 1;
+            }
+            await app.WaitForShutdownAsync();
+            return 0;
+        }
     }
 }

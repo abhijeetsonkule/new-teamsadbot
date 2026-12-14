@@ -233,3 +233,6 @@
 
 ## 2026-12-15 — P4 installed disabled-service startup preflight
 - Verify run #69 (474 tests). Connect actual local SCM startup checks before inactive listener: identity, canonical layout, protected disabled config, STOP marker, extraction environment and retained audit transaction probe. Seven synthetic tests pending. No SCM start, auto-start or activation.
+
+## 2026-12-15 — P4 process-bound disabled startup receipt
+- Verify run #70 (481 tests). Add retained ledger startup receipt/outbox tied to process ID, process start UTC and SID, freshness and replay checks; emit only after installed closed host starts and repeats local preflight. Seven tests pending. No actual SCM startup or activation.

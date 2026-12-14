@@ -245,3 +245,6 @@
 
 ## 2026-12-15 — P4 final write-disabled auto-start candidate
 - Verify run #73 (502 tests). Add separate approved final start after stopped trial and recovery configuration; verify pinned receipt, configure auto-start and recheck running state, disable/stop on failure. Eight synthetic cases pending. No actual SCM or AD operation.
+
+## 2026-12-15 — P4 setup wizard preliminary installation review
+- Verify run #74 (510 tests). Connect final setup screen to read-only platform, admin, identity, current artifact, local NTFS/space, fresh-path and SCM absence review with blocker owners. Eight synthetic cases pending. No independent approvals inferred, SCM password collected or actual install executed.

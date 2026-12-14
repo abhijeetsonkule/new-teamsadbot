@@ -151,3 +151,5 @@
 - P4: separately approved first-start trial before crash recovery configuration; one native start, bounded polling and actual pinned receipt, disable then stop on every trial exit. Leave disabled/stopped on success; no auto-start or write activation. No hard bound on native RPC duration. Do not delete uncertain running service; preserve data. Native/lab and approval provider proof outstanding.
 
 - P4: final auto-start optional and separately approved; demand-start once after trial, set automatic only after fresh process-bound proof, verify final configuration and receipt. Distinct RunningWriteDisabled result, not complete installation. Recovery races, actual identity and stop/rollback remain lab gates; no hard RPC deadline or production activation.
+
+- P4: preliminary wizard review uses separately supplied release digest and observed local prerequisites, never synthesizes independent effective-access, logon or deployment approvals. Keep installation blocked until trusted approval acquisition and actual installer entry are connected. No live operation, no credential collection for SCM yet.

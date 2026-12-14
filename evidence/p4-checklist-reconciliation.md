@@ -66,3 +66,5 @@ Update: run #71 verified 488 tests including seven disabled startup receipt case
 Update: run #72 verified 494 tests including six independent receipt verification cases. Optional same-handle first-start trial and disable/stop rollback candidate submitted; eight synthetic cases pending. Actual SCM execution, final auto-start/running proof, setup and manager incomplete.
 
 Update: run #73 verified 502 tests including eight first-start trial sequence cases. Final write-disabled auto-start/running candidate submitted; eight synthetic cases pending. Actual SCM execution, wizard/manager, maintenance and complete acceptance remain incomplete.
+
+Update: run #74 verified 510 tests including eight final auto-start sequence cases. Final WPF screen preliminary installation review submitted; eight synthetic cases pending. Actual approval acquisition, installer invocation, target SCM/manager/maintenance and full acceptance remain incomplete.

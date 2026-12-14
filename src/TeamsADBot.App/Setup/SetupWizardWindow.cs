@@ -30,7 +30,7 @@ internal sealed class SetupWizardWindow : Window
         BuildPages();
         var layout=new DockPanel{Margin=new Thickness(24)};
         var top=new StackPanel();top.Children.Add(heading);
-        Note(top,"Draft only — read-only, unlock and reset OFF. Installation and approvals pending.");
+        Note(top,"Draft and installation review — status, unlock and reset OFF. Independent installation approvals pending.");
         DockPanel.SetDock(top,Dock.Top);layout.Children.Add(top);
         var footer=new StackPanel();footer.Children.Add(status);
         var nav=new StackPanel{Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Right};
@@ -123,9 +123,17 @@ internal sealed class SetupWizardWindow : Window
         Input(p,"Separate Entra browser app ID","handover.webAppClientId");Secret(p,"Browser app secret","handover.webAppClientSecret");
         Input(p,"Browser secret expiry (ISO date/time with offset)","handover.webAppSecretExpiryUtc");Input(p,"Exact redirect URI","handover.redirectUri");
         Input(p,"Audit retention days","audit.retentionDays","90");Input(p,"Approved backup path","audit.backupPath");
-        p=pages[5];Note(p,"Review: schema 3; no feature activation, AD writes or plaintext export. SCM, ACL provisioning, agent acquisition and external preflight pending. Generate a local Teams package candidate below.");
+        p=pages[5];Note(p,"Review: schema 3; no feature activation, AD writes or plaintext export. Review local installation prerequisites before creating any files or entering a service password.");
+        var scmAccount=new TextBox{MaxLength=256,MinHeight=28};
+        var releaseHash=new TextBox{MaxLength=64,MinHeight=28};
+        p.Children.Add(new Label{Content="SCM account (DOMAIN\\user or UPN)",Target=scmAccount});p.Children.Add(scmAccount);
+        p.Children.Add(new Label{Content="SHA-256 from independently approved release evidence",Target=releaseHash});p.Children.Add(releaseHash);
+        var reviewText=new TextBlock{TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,6,0,10)};
+        AddButton(p,"Review fresh installation prerequisites",()=>ReviewInstallation(scmAccount.Text,releaseHash.Text,reviewText));
+        p.Children.Add(reviewText);
+        Note(p,"Review is read-only and is not authorization. Independent effective-access, service-logon and deployment approvals remain required. No SCM password collected until an approved installer entry is available.");
         AddButton(p,"Validate disabled draft",()=>ValidateOrSave(false));AddButton(p,"Save new encrypted draft",()=>ValidateOrSave(true));
-        Note(p,"Save requires elevated administrator and pre-existing protected ProgramData root. Existing config is not overwritten.");
+        Note(p,"Save requires elevated administrator and pre-existing protected ProgramData root. Existing config is not overwritten. Saving a draft into an existing root is not a fresh installation; reconcile existing paths before retrying.");
         var packageVersion=new TextBox{Text="2.1.0",MaxLength=32,MinHeight=28};
         var priorVersion=new TextBox{MaxLength=32,MinHeight=28};
         p.Children.Add(new Label{Content="Teams package version",Target=packageVersion});p.Children.Add(packageVersion);
@@ -134,6 +142,29 @@ internal sealed class SetupWizardWindow : Window
         p.Children.Add(reviewed);
         AddButton(p,"Generate Teams app ZIP candidate",()=>ExportTeamsPackage(packageVersion.Text,priorVersion.Text,reviewed.IsChecked==true));
         Note(p,"Candidate only. Official schema validation and Teams administrator upload/acceptance still required. No credentials or engineer inventory included.");
+    }
+    private async void ReviewInstallation(string account,string hash,TextBlock output)
+    {
+        if(checkingDirectory)return;
+        byte[]? draft=null;
+        var values=new Dictionary<string,string>(StringComparer.Ordinal);
+        IsEnabled=false;output.Text="Reviewing local prerequisites; no installation or AD mutation.";
+        try
+        {
+            foreach(var item in fields)values[item.Key]=item.Value is PasswordBox secret?secret.Password:((TextBox)item.Value).Text;
+            draft=SetupDraftBuilder.Build(values,engineers);
+            string sid=values["activeDirectory.serviceAccountSid"];
+            values.Clear();
+            var snapshot=draft;
+            var report=await Task.Run(()=>WindowsFreshInstallReview.Collect(snapshot,account,sid,hash));
+            output.Text=string.Join(Environment.NewLine,report.Checks.Select(c=>
+                $"{c.State.ToString().ToUpperInvariant()} — {c.Title}: {c.Observed}. Required: {c.Expected}. Owner: {c.Owner}."));
+            status.Text=report.PreliminaryChecksPassed?
+                "Preliminary checks passed. Installation BLOCKED pending independent approvals; nothing installed.":
+                "Installation BLOCKED. Review failed or withheld checks and their owners; nothing installed.";
+        }
+        catch{output.Text="BLOCKED — disabled draft or local review unavailable. Review required fields with the host and AD administrators.";status.Text="No installation attempted.";}
+        finally{values.Clear();if(draft is not null)CryptographicOperations.ZeroMemory(draft);IsEnabled=true;}
     }
     private void ExportTeamsPackage(string version,string previous,bool reviewed)
     {

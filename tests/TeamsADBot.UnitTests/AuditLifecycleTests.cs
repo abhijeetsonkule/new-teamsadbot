@@ -107,5 +107,70 @@ public sealed class AuditLifecycleTests : IDisposable
         Assert.Equal("partial",File.ReadAllText(file));
         Assert.Equal(1L,Count("SELECT count(*) FROM audit_export_outbox WHERE exported_utc IS NULL AND attempt_count=1"));
     }
+    [Fact]
+    public void ProtectedExportRejectsPathAndRetainsOutbox()
+    {
+        var ledger=Open();Assert.NotNull(ledger.CreateConfirmation(Bind(),"one",Now));
+        var result=ledger.ExportPendingProtected(folder,Now,()=>true,(_,_)=>false);
+        Assert.True(result.Blocked);Assert.Equal("AUDIT_EXPORT_STORAGE",result.ErrorCode);
+        Assert.False(File.Exists(Path.Combine(folder,"audit-2026-01-01.jsonl")));
+        var health=ledger.ReadAuditOutboxHealth(Now.AddMinutes(3));
+        Assert.Equal(1L,health.Pending);Assert.Equal(1L,health.FailedPending);Assert.Equal(TimeSpan.FromMinutes(3),health.Lag);
+    }
+    [Fact]
+    public void DailyRotationAndHealthReflectSuccessfulAcknowledgement()
+    {
+        var ledger=Open();Assert.NotNull(ledger.CreateConfirmation(Bind(),"one",Now));
+        Assert.NotNull(ledger.CreateConfirmation(Bind(),"two",Now.AddDays(1)));
+        Assert.Equal(2,ledger.ExportPendingProtected(folder,Now.AddDays(1),()=>true,(_,_)=>true).Exported);
+        Assert.True(File.Exists(Path.Combine(folder,"audit-2026-01-01.jsonl")));
+        Assert.True(File.Exists(Path.Combine(folder,"audit-2026-01-02.jsonl")));
+        var health=ledger.ReadAuditOutboxHealth(Now.AddDays(1));
+        Assert.Equal(0L,health.Pending);Assert.Equal(0L,health.FailedPending);Assert.Null(health.OldestPendingUtc);
+        Assert.Equal(Now.AddDays(1),health.LastExportUtc);
+    }
+    [Fact]
+    public void SizeLimitPreservesExistingHistoryAndAllowsLaterRetry()
+    {
+        var ledger=Open();Assert.NotNull(ledger.CreateConfirmation(Bind(),"one",Now));
+        string path=Path.Combine(folder,"audit-2026-01-01.jsonl");
+        byte[] existing=System.Text.Encoding.UTF8.GetBytes(new string('a',1023)+"\n");File.WriteAllBytes(path,existing);
+        var result=ledger.ExportPendingProtected(folder,Now,()=>true,(_,_)=>true,dailyByteLimit:1024);
+        Assert.Equal("AUDIT_EXPORT_DISK_LIMIT",result.ErrorCode);Assert.Equal(existing,File.ReadAllBytes(path));
+        Assert.Equal(1L,ledger.ReadAuditOutboxHealth(Now).FailedPending);
+        Assert.Equal(1,ledger.ExportPendingProtected(folder,Now,()=>true,(_,_)=>true,dailyByteLimit:4096).Exported);
+        Assert.Equal(0L,ledger.ReadAuditOutboxHealth(Now).Pending);
+    }
+    [Fact]
+    public void DailyProjectionExcludesUnknownTextAndPreservesStableGuid()
+    {
+        var ledger=Open();Assert.NotNull(ledger.CreateConfirmation(Bind(),"one",Now));
+        using(var db=new SqliteConnection(new SqliteConnectionStringBuilder{DataSource=Db,Pooling=false}.ToString()))
+        {db.Open();using var cmd=db.CreateCommand();cmd.CommandText="UPDATE audit_events SET event_type='SECRET_CANARY',outcome='SECRET_CANARY',app_version='SECRET_CANARY',details_json='SECRET_CANARY';";cmd.ExecuteNonQuery();}
+        Assert.Equal(1,ledger.ExportPendingProtected(folder,Now,()=>true,(_,_)=>true).Exported);
+        string json=File.ReadAllText(Path.Combine(folder,"audit-2026-01-01.jsonl"));
+        Assert.DoesNotContain("SECRET_CANARY",json);
+        using var doc=JsonDocument.Parse(json);Assert.Equal("OTHER",doc.RootElement.GetProperty("EventType").GetString());
+        Assert.True(Guid.TryParse(doc.RootElement.GetProperty("EventGuid").GetString(),out _));
+    }
+    [Fact]
+    public void LostPostAppendApprovalLeavesPendingAndDuplicateGuidOnRetry()
+    {
+        var ledger=Open();Assert.NotNull(ledger.CreateConfirmation(Bind(),"one",Now));
+        int checks=0;
+        var result=ledger.ExportPendingProtected(folder,Now,()=>true,(_,exists)=>!exists||++checks==1);
+        Assert.True(result.Blocked);Assert.Equal(1L,ledger.ReadAuditOutboxHealth(Now).Pending);
+        Assert.Equal(1,ledger.ExportPendingProtected(folder,Now,()=>true,(_,_)=>true).Exported);
+        var lines=File.ReadAllLines(Path.Combine(folder,"audit-2026-01-01.jsonl"));
+        Assert.Equal(2,lines.Length);Assert.Equal(lines[0],lines[1]);
+    }
+    [Fact]
+    public void BackoffIsBoundedAndResetsOnSuccess()
+    {
+        var retry=new AuditExportBackoff();Assert.Equal(TimeSpan.FromSeconds(5),retry.Next(true));
+        Assert.Equal(TimeSpan.FromSeconds(10),retry.Next(true));
+        for(int i=0;i<20;i++)Assert.InRange(retry.Next(true).TotalSeconds,5,300);
+        Assert.Equal(TimeSpan.FromSeconds(5),retry.Next(false));Assert.Equal(TimeSpan.FromSeconds(5),retry.Next(true));
+    }
     public void Dispose(){if(System.IO.Directory.Exists(folder))System.IO.Directory.Delete(folder,true);}
 }

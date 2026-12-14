@@ -8,11 +8,11 @@ Specification: v2.1. Time-box limit: 300 minutes; no claim that 300 minutes were
 | P1 | PASS — development gate | Run #15: 110 tests, locked Windows compile and inactive EXE; core status/unlock/reset primitives and synthetic workflows pass. Native execution remains unregistered; actual AD lab acceptance and P3 secure handover pending. |
 | P2 | PASS — development gate | Run #19: 144 tests, signed synthetic SDK HTTP help/status/unlock/reset initiation and cards pass. Actual tenant/client acceptance pending. |
 | P3 | PASS — development gate | Run #29: 174 tests; joined signed SDK/HTTPS synthetic reset, one-time reveal, sanitized handover result, scheme isolation and replay denial passed. Real OIDC, AD and G09 pending. |
-| P4 | IN PROGRESS — 600 tests verified; CSV/JSONL bound export candidate | Run #89 passed; 9 new export tests await CI. Runtime IPC, daily exporter, repair/uninstall and Windows acceptance incomplete. |
-| P5 | PENDING | Development CI includes 600 passing tests; integration, clean Windows 11 and approved lab acceptance pending. |
-| P6 | BLOCKED — release incomplete | Run #89 inactive development EXE exists; final application and production acceptance incomplete. |
+| P4 | IN PROGRESS — 609 tests verified; installed-service daily audit export candidate | Run #90 passed; 6 new exporter cases await CI. Runtime IPC, full retention/recovery, repair/uninstall and Windows acceptance incomplete. |
+| P5 | PENDING | Development CI includes 609 passing tests; integration, clean Windows 11 and approved lab acceptance pending. |
+| P6 | BLOCKED — release incomplete | Run #90 inactive development EXE exists; final application and production acceptance incomplete. |
 
-Current evidence: Run #89 passed 600 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p4-ci-run-89.md. No live AD or production approval.
+Current evidence: Run #90 passed 609 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p4-ci-run-90.md. No live AD or production approval.
 
 Remote: designated private repository on main. P0–P3 development gates passed; P4 in progress. Historical observations below are not current.
 
@@ -811,3 +811,8 @@ Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt.
 ### P4 formula-safe CSV and linked review export CI run #90
 - [Run 49394797362](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49394797362), source `f71e96d7a4c7c27413b8cc273a2e3a9363c89225`; observed `in_progress`, conclusion pending. Nine new cases await verified logs (609 expected total). Run #89 remains latest verified development EXE (600 tests), artifact 16810136841, CI SHA-256 B15B80395D05661EB920A22ABF2A2E576A7DAB98418268BFE2AE14BD6D916BCB.
 - No actual host audit export, role/service activation or production changes. Tracking-only commit does not trigger another CI run. No automatic agent continuation scheduled.
+
+## P4 continuation — installed-service daily outbox exporter
+- Directly reopened supplied 5-hour plan §6 and SOT §§20.3,21,23 (daily UTC JSONL, flush/ack, bounded retry and local health). Run #90 verified 609/609, zero warnings/errors, inactive EXE smoke. Original 300-minute deadline elapsed; recovery only.
+- Add typed daily UTF-8 export projection (unknown codes OTHER, no details/raw strings), current storage/path checks before open, append and ack, flush-to-disk, retained outbox on failure, stable GUID duplicate tolerance, bounded file/batch/disk guards. Connect worker only after installed SCM readiness, cancellation on shutdown, 5–300 second backoff, exact inherited log file ACL checks, service identity and canonical protected root; no smoke-host or public-route registration. Add offline authorized outbox count, failed count, oldest lag and last export time in audit review. Six new synthetic cases expected (615 total); no dependency/schema changes.
+- Decisions/limits: provisional 25 events/batch, 64 MiB daily file ceiling, 128 MiB free-space floor, 5-second healthy polling; these are conservative development limits, not approved retention policy. Delay resets on restart while attempts persist. Service-created log owner may be exact service SID, structurally restricted ACL; effective rights and native ACL inheritance require actual host validation. Truncated tail preserved and blocked for manual reconciliation, no automatic destructive repair or retention. No live backlog gate wired because AD features remain disabled; no runtime IPC/real-time health or Windows Event Log alert yet. Offline snapshot includes search receipt; no actual host installation/worker run or production operations. Actual SCM startup/shutdown, export disk/ACL and AU06 acceptance remain pending. P4 open, P5/P6 pending/blocked. No billing changes.

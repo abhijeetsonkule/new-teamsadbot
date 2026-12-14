@@ -54,7 +54,10 @@ internal static class WindowsAuditMaintenance
         return WithAuthorizedMaintenance(plan,expected,installationApproved,effectiveParentApproved,(ledger,Authorized,sid)=>{
             string? CurrentAdmin()=>Authorized()?sid:null;
             var search=ledger.SearchLocalAudit(query,CurrentAdmin,Authorized,DateTimeOffset.UtcNow);
-            if(format==AuditReviewFormat.None||search.Truncated||search.Rows.Count==0)return new LocalAuditReview(search,null,null,null);
+            if(!Authorized())throw new UnauthorizedAccessException("AUDIT_MAINTENANCE_BLOCKED");
+            var health=ledger.ReadAuditOutboxHealth(DateTimeOffset.UtcNow);
+            if(!Authorized())throw new UnauthorizedAccessException("AUDIT_MAINTENANCE_BLOCKED");
+            if(format==AuditReviewFormat.None||search.Truncated||search.Rows.Count==0)return new LocalAuditReview(search,null,null,null,health);
             string folder=Path.Combine(plan.Layout.DataRoot,"diagnostics");
             var dirs=new InstallDirectoryAcl(plan.AccountSid);
             bool Parent()=>Authorized()&&effectiveParentApproved(plan.Layout.DataRoot)&&
@@ -91,7 +94,7 @@ internal static class WindowsAuditMaintenance
                 }
                 string receipt=ledger.CompleteAuditReviewExport(prepared.Receipt,CurrentAdmin,Parent,Verified,DateTimeOffset.UtcNow);
                 if(!Protected(final))throw new UnauthorizedAccessException("AUDIT_EXPORT_FILE");
-                return new LocalAuditReview(search,name,digest,receipt);
+                return new LocalAuditReview(search,name,digest,receipt,health);
             }
             finally{CryptographicOperations.ZeroMemory(bytes);}
         });

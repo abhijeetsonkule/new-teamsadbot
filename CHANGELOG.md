@@ -292,3 +292,6 @@
 
 ## 2026-12-15 — P4 formula-safe CSV and bound review exports
 - Verify run #89 (600 tests). Add typed CSV and JSONL choice and exact search/hash/format-linked export receipts with replay denial. Nine cases await CI. Offline only.
+
+## 2026-12-15 — P4 installed-service daily audit export
+- Verify run #90 (609 tests). Add protected UTC daily outbox worker, typed projection, bounded retry, local offline lag/failed count, six synthetic cases await CI. No live AD activation or host operation.

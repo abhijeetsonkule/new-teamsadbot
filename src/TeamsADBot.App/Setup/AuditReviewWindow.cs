@@ -56,6 +56,8 @@ internal sealed class AuditReviewWindow:Window
             status.Text=$"{result.Search.Rows.Count} rows; search receipt {result.Search.ReceiptId}. "+
                 (result.Search.Truncated?"TRUNCATED: narrow filters; no export saved.":result.ExportFile is not null?
                     $"Protected export {result.ExportFile}; SHA-256 {result.Sha256}; audit receipt {result.ExportReceiptId}.":"No export saved.");
+            if(result.Outbox is {} health)status.Text+=$" Outbox snapshot: {health.Pending} pending, {health.FailedPending} failed, oldest lag {health.Lag.TotalSeconds:F0}s. Last export UTC: {health.LastExportUtc?.ToString("O")??"none"}.";
+            else status.Text+=" Outbox health unavailable.";
         }
         catch{results.ItemsSource=null;status.Text="BLOCKED: invalid filter, authorization, storage or ledger unavailable. If export began, preserve pending files for reconciliation; do not retry blindly.";}
         finally{busy=false;run.IsEnabled=true;}

@@ -9,7 +9,7 @@ public sealed record AuditSearchQuery(DateTimeOffset FromUtc,DateTimeOffset ToUt
 public sealed record AuditSearchRow(string EventId,string? RequestId,string? CorrelationId,string Utc,string Ist,
     string EventType,string Outcome,string? ActorOid,string? ActorSid,string? TargetId);
 public sealed record AuditSearchResult(IReadOnlyList<AuditSearchRow> Rows,bool Truncated,string ReceiptId);
-public sealed record LocalAuditReview(AuditSearchResult Search,string? ExportFile,string? Sha256,string? ExportReceiptId);
+public sealed record LocalAuditReview(AuditSearchResult Search,string? ExportFile,string? Sha256,string? ExportReceiptId,AuditOutboxHealth? Outbox=null);
 
 public sealed partial class OperationLedger
 {

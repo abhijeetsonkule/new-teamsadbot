@@ -95,7 +95,16 @@ internal static class FoundationHost
                 await app.StopAsync();
                 return 1;
             }
-            await app.WaitForShutdownAsync();
+            // Only an actual installed service that passed protected readiness
+            // starts the local derivative exporter. The smoke host never does.
+            using var exportStop=CancellationTokenSource.CreateLinkedTokenSource(app.Lifetime.ApplicationStopping);
+            var exportTask=Task.Run(()=>WindowsDailyAuditExport.RunAsync(layout,exportStop.Token));
+            try{await app.WaitForShutdownAsync();}
+            finally
+            {
+                exportStop.Cancel();
+                await exportTask;
+            }
             return 0;
         }
     }

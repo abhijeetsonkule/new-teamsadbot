@@ -148,7 +148,20 @@ internal static class WindowsLocalRoleRecordStore
     // current record authorization must be provided by trusted composition.
     internal static LocalManagerRoleSnapshot? ReadCurrentInitial(ServiceRegistrationPlan plan,
         Func<bool> currentServiceOwnershipApproved,Func<string,bool> effectiveParentApproved,
-        Func<LocalManagerRoleRecord,string,bool> currentApproval)
+        Func<LocalManagerRoleRecord,string,bool> currentApproval)=>
+        ReadInitial(plan,currentServiceOwnershipApproved,effectiveParentApproved,currentApproval,null);
+
+    // Separate elevated maintenance path; the caller must hold exclusive
+    // stopped-service ownership. Never used as the service reader fallback.
+    internal static LocalManagerRoleSnapshot? ReadCurrentInitialForMaintenance(ServiceRegistrationPlan plan,
+        Func<bool> currentServiceOwnershipApproved,Func<string,bool> effectiveParentApproved,
+        Func<LocalManagerRoleRecord,string,bool> currentApproval,string administratorSid)=>
+        ReadInitial(plan,currentServiceOwnershipApproved,effectiveParentApproved,currentApproval,
+            administratorSid??throw new ArgumentNullException(nameof(administratorSid)));
+
+    private static LocalManagerRoleSnapshot? ReadInitial(ServiceRegistrationPlan plan,
+        Func<bool> currentServiceOwnershipApproved,Func<string,bool> effectiveParentApproved,
+        Func<LocalManagerRoleRecord,string,bool> currentApproval,string? administratorSid)
     {
         ArgumentNullException.ThrowIfNull(plan);ArgumentNullException.ThrowIfNull(currentServiceOwnershipApproved);
         ArgumentNullException.ThrowIfNull(effectiveParentApproved);ArgumentNullException.ThrowIfNull(currentApproval);
@@ -164,11 +177,17 @@ internal static class WindowsLocalRoleRecordStore
                 using var impersonated=WindowsIdentity.GetCurrent(true);
                 using var identity=WindowsIdentity.GetCurrent();
                 var principal=new WindowsPrincipal(identity);
-                if(impersonated is not null||!identity.IsAuthenticated||identity.User?.Value!=plan.AccountSid||
-                    principal.IsInRole(WindowsBuiltInRole.Administrator))return false;
-                var serviceSid=(SecurityIdentifier)new NTAccount("NT SERVICE",ServiceRegistrationPlan.Name)
-                    .Translate(typeof(SecurityIdentifier));
-                if(!principal.IsInRole(serviceSid)||!currentServiceOwnershipApproved()||
+                if(impersonated is not null||!identity.IsAuthenticated)return false;
+                if(administratorSid is null)
+                {
+                    if(identity.User?.Value!=plan.AccountSid||principal.IsInRole(WindowsBuiltInRole.Administrator))return false;
+                    var serviceSid=(SecurityIdentifier)new NTAccount("NT SERVICE",ServiceRegistrationPlan.Name)
+                        .Translate(typeof(SecurityIdentifier));
+                    if(!principal.IsInRole(serviceSid))return false;
+                }
+                else if(identity.User?.Value!=administratorSid||administratorSid==plan.AccountSid||
+                    !principal.IsInRole(WindowsBuiltInRole.Administrator))return false;
+                if(!currentServiceOwnershipApproved()||
                     !plan.Layout.Directories.SequenceEqual(LocalPreflight.Layout().Directories)||
                     !effectiveParentApproved(root)||!dirs.VerifyDirectory(root,InstallDirectoryAccess.ServiceRead)||
                     !verifier.IsApproved(final,false)||!ExactFileAcl(final,plan.AccountSid)||
@@ -186,7 +205,8 @@ internal static class WindowsLocalRoleRecordStore
                 file.ReadExactly(bytes);
                 if(!Current())return null;
                 var ledger=OperationLedger.ForRetainedStorage(plan.Layout.AuditDatabase,Current);
-                return ledger.ResolveInitialLocalRolePolicy(bytes,plan.AccountSid,Current,currentApproval);
+                var snapshot=ledger.ResolveInitialLocalRolePolicy(bytes,plan.AccountSid,Current,currentApproval);
+                return administratorSid is null||snapshot?.RoleFor(administratorSid)==LocalManagerRole.Administrator?snapshot:null;
             }
             finally{CryptographicOperations.ZeroMemory(bytes);}
         }

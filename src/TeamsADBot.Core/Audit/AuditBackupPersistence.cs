@@ -24,8 +24,9 @@ public sealed partial class OperationLedger
         ArgumentNullException.ThrowIfNull(effectiveParentApproved);
         string? CurrentAdmin()
         {
+            using var impersonated=WindowsIdentity.GetCurrent(true);
             using var identity=WindowsIdentity.GetCurrent();
-            return new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator)?identity.User?.Value:null;
+            return impersonated is null&&identity.IsAuthenticated&&new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator)?identity.User?.Value:null;
         }
         bool Maintenance()=>exclusiveMaintenance()&&backupPolicyApproved();
         string sid=BackupAdmin(CurrentAdmin,Maintenance());

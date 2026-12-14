@@ -34,7 +34,14 @@ internal static class WindowsManagerRoleBootstrap
             throw new UnauthorizedAccessException("LOCAL_ROLE_BOOTSTRAP_BLOCKED");
         return approval;
     }
-    internal static PreparedLocalRoleBootstrap Execute(ServiceRegistrationPlan plan,LocalRoleApproval expected,string installationApprovalPath)
+    internal static PreparedLocalRoleBootstrap Execute(ServiceRegistrationPlan plan,LocalRoleApproval expected,string installationApprovalPath)=>
+        WithApprovedDraft(plan,expected,installationApprovalPath,(approval,draft)=>approval.BootstrapRole(plan,draft,expected));
+
+    internal static VerifiedAuditBackup ExecuteBackup(ServiceRegistrationPlan plan,LocalRoleApproval expected,string installationApprovalPath)=>
+        WithApprovedDraft(plan,expected,installationApprovalPath,(approval,draft)=>approval.BackupAndRehearse(plan,draft,expected));
+
+    private static T WithApprovedDraft<T>(ServiceRegistrationPlan plan,LocalRoleApproval expected,string installationApprovalPath,
+        Func<WindowsLocalInstallApproval,ReadOnlyMemory<byte>,T> action)
     {
         if(!expected.SameAs(Review(plan)))throw new UnauthorizedAccessException("LOCAL_ROLE_APPROVAL_CHANGED");
         var paths=new WindowsConfigPathVerifier(plan.Layout.DataRoot,plan.AccountSid);
@@ -50,7 +57,7 @@ internal static class WindowsManagerRoleBootstrap
             FreshInstallConfiguration.Validate(plain,plan.AccountSid);
             if(!paths.IsApproved(plan.Layout.Config,false))throw new UnauthorizedAccessException("LOCAL_ROLE_CONFIG_UNAPPROVED");
             using var approval=WindowsLocalInstallApproval.Open(installationApprovalPath,plan,plain);
-            return approval.BootstrapRole(plan,plain,expected);
+            return action(approval,plain);
         }
         finally
         {

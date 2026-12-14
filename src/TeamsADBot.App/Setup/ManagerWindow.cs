@@ -29,6 +29,10 @@ internal sealed class ManagerWindow:Window
                 HorizontalAlignment=HorizontalAlignment.Left,Margin=new Thickness(0,6,0,0)};
             bootstrap.Click+=(_,_)=>new ManagerRoleBootstrapWindow(this).ShowDialog();
             top.Children.Add(bootstrap);
+            var backup=new Button{Content="Encrypted audit backup / restore rehearsal",Padding=new Thickness(12,6,12,6),
+                HorizontalAlignment=HorizontalAlignment.Left,Margin=new Thickness(0,6,0,0)};
+            backup.Click+=(_,_)=>new ManagerRoleBootstrapWindow(this,backup:true).ShowDialog();
+            top.Children.Add(backup);
         }
         top.Children.Add(summary);
         DockPanel.SetDock(top,Dock.Top);panel.Children.Add(top);

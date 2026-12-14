@@ -96,4 +96,52 @@ public sealed class AuditBackupTests:IDisposable
         Assert.Equal(2L,Count("SELECT count(*) FROM operations"));
     }
     public void Dispose(){if(System.IO.Directory.Exists(folder))System.IO.Directory.Delete(folder,true);}
+
+    private PersistedAuditBackup PersistFixture(PreparedAuditBackup backup)
+    {
+        string id=Guid.NewGuid().ToString("N"),hash=Convert.ToHexString(SHA256.HashData(backup.EncryptedImage));
+        using var db=new SqliteConnection(new SqliteConnectionStringBuilder{DataSource=Db,Pooling=false}.ToString());db.Open();
+        using var cmd=db.CreateCommand();cmd.CommandText="""
+INSERT INTO audit_events(event_guid,correlation_id,timestamp_utc,timestamp_local,event_type,actor_windows_sid,outcome,details_json,app_version)
+VALUES($id,$prepared,$now,$now,'BACKUP',$sid,'PERSISTED',$details,'fixture');
+INSERT INTO audit_export_outbox(event_guid,created_utc) VALUES($id,$now);
+""";
+        cmd.Parameters.AddWithValue("$id",id);cmd.Parameters.AddWithValue("$prepared",backup.ReceiptId);
+        cmd.Parameters.AddWithValue("$now",Now.ToString("O"));cmd.Parameters.AddWithValue("$sid",Sid);
+        cmd.Parameters.AddWithValue("$details",System.Text.Json.JsonSerializer.Serialize(new{preparedReceiptId=backup.ReceiptId,sha256=hash,bytes=backup.EncryptedImage.Length}));
+        cmd.ExecuteNonQuery();
+        return new(BackupFilePolicy.Name(backup.ReceiptId,false),hash,backup.Summary,backup.ReceiptId,id);
+    }
+    [Fact]
+    public void BoundRehearsalVerifiesPersistedReceiptAndPreservesNewerOperations()
+    {
+        var ledger=Open();Assert.NotNull(ledger.CreateConfirmation(Bind(),"one",Now));
+        var backup=ledger.PrepareEncryptedAuditBackup(()=>Sid,()=>true,Now);
+        var persisted=PersistFixture(backup);
+        Assert.NotNull(ledger.CreateConfirmation(Bind(),"two",Now.AddMinutes(1)));
+        var rehearsal=ledger.RehearseBoundAuditBackup(backup.EncryptedImage,persisted,()=>Sid,()=>true,Now.AddMinutes(2));
+        Assert.Equal(backup.Summary,rehearsal.Summary);Assert.Equal(2L,Count("SELECT count(*) FROM operations"));
+        Assert.Equal(1L,Count("SELECT count(*) FROM audit_events WHERE event_type='RESTORE' AND outcome='REHEARSED'"));
+    }
+    [Fact]
+    public void BoundRehearsalRejectsMissingReceiptAndTamperedCiphertext()
+    {
+        var ledger=Open();var backup=ledger.PrepareEncryptedAuditBackup(()=>Sid,()=>true,Now);
+        var persisted=PersistFixture(backup);
+        Assert.Throws<InvalidDataException>(()=>ledger.RehearseBoundAuditBackup(backup.EncryptedImage,
+            persisted with{PersistedReceiptId=Guid.NewGuid().ToString("N")},()=>Sid,()=>true,Now));
+        backup.EncryptedImage[0]^=1;
+        Assert.Throws<InvalidDataException>(()=>ledger.RehearseBoundAuditBackup(backup.EncryptedImage,persisted,()=>Sid,()=>true,Now));
+        Assert.Equal(0L,Count("SELECT count(*) FROM audit_events WHERE event_type='RESTORE'"));
+    }
+    [Fact]
+    public void BoundRehearsalRejectsWrongActorOrSnapshotSummary()
+    {
+        var ledger=Open();var backup=ledger.PrepareEncryptedAuditBackup(()=>Sid,()=>true,Now);
+        var persisted=PersistFixture(backup);
+        Assert.Throws<InvalidDataException>(()=>ledger.RehearseBoundAuditBackup(backup.EncryptedImage,persisted,()=>"S-1-5-21-1-2-3-1102",()=>true,Now));
+        Assert.Throws<InvalidDataException>(()=>ledger.RehearseBoundAuditBackup(backup.EncryptedImage,
+            persisted with{Summary=new AuditBackupSummary(999,999,999)},()=>Sid,()=>true,Now));
+        Assert.Equal(0L,Count("SELECT count(*) FROM audit_events WHERE event_type='RESTORE'"));
+    }
 }

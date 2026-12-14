@@ -8,11 +8,11 @@ Specification: v2.1. Time-box limit: 300 minutes; no claim that 300 minutes were
 | P1 | PASS — development gate | Run #15: 110 tests, locked Windows compile and inactive EXE; core status/unlock/reset primitives and synthetic workflows pass. Native execution remains unregistered; actual AD lab acceptance and P3 secure handover pending. |
 | P2 | PASS — development gate | Run #19: 144 tests, signed synthetic SDK HTTP help/status/unlock/reset initiation and cards pass. Actual tenant/client acceptance pending. |
 | P3 | PASS — development gate | Run #29: 174 tests; joined signed SDK/HTTPS synthetic reset, one-time reveal, sanitized handover result, scheme isolation and replay denial passed. Real OIDC, AD and G09 pending. |
-| P4 | IN PROGRESS — 585 tests verified; initial role bootstrap manager UI candidate | Run #85 passed; 2 new scope/review cases await CI. Runtime IPC, service controls, role changes, maintenance and Windows acceptance incomplete. |
-| P5 | PENDING | Development CI includes 585 passing tests; integration, clean Windows 11 and approved lab acceptance pending. |
-| P6 | BLOCKED — release incomplete | Run #85 inactive development EXE exists; final application and production acceptance incomplete. |
+| P4 | IN PROGRESS — 587 tests verified; encrypted audit backup and restore rehearsal UI candidate | Run #86 passed; 3 new bound rehearsal cases await CI. Runtime IPC, live restore, service controls, maintenance and Windows acceptance incomplete. |
+| P5 | PENDING | Development CI includes 587 passing tests; integration, clean Windows 11 and approved lab acceptance pending. |
+| P6 | BLOCKED — release incomplete | Run #86 inactive development EXE exists; final application and production acceptance incomplete. |
 
-Current evidence: Run #85 passed 585 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p4-ci-run-85.md. No live AD or production approval.
+Current evidence: Run #86 passed 587 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p4-ci-run-86.md. No live AD or production approval.
 
 Remote: designated private repository on main. P0–P3 development gates passed; P4 in progress. Historical observations below are not current.
 
@@ -775,3 +775,8 @@ Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt.
 ### P4 initial role provisioning manager UI CI run #86
 - [Run 49391666673](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49391666673), source `23aeb958e3572e59bec45ff91f48e5573e1d1737`; observed `in_progress`, conclusion pending. Two new synthetic approval binding tests await verified logs (587 expected total). Run #85 remains latest verified development EXE (585 tests), artifact 16809540912, CI SHA-256 CC15363808C3AFF844ADF400B51E95BD702E7D4B6CC1D2FE55C4A6DFB6DDBC28.
 - No actual approved host bootstrap, UI execution, role activation, service changes or production operations. Tracking-only commit does not trigger another CI run. No automatic agent continuation scheduled.
+
+## P4 continuation — local encrypted audit backup and bound restore rehearsal
+- Reopened supplied implementation plan §6 and SOT §§24–26. Run #86 verified 587/587, zero warnings/errors and inactive single EXE smoke; evidence/p4-ci-run-86.md. Original 300-minute deadline elapsed; recovery does not reset it.
+- Connect existing SQLite online snapshot/DPAPI persistence to elevated manager maintenance button. Requires exact current role and installation approval, independently reviewed backup/key/retention policy explicitly confirmed, mapped elevated administrator, current applied initial-role receipt, protected canonical paths/ACLs, stopped/disabled SCM ownership, STOP marker, held installer mutex and current approval rechecks. Writes only new ciphertext under canonical protected backups directory, verifies readback and both PREPARED/PERSISTED receipts and exact SHA-256, rehearses restore in isolated in-memory SQLite, records linked RESTORE/REHEARSED receipt, never overwrites live DB. Three new synthetic binding/rehearsal cases (590 expected) await CI. No dependency/schema changes.
+- Decisions/limits: immediate manual audit-only backup and restore rehearsal, not complete backup/DR, daily scheduler, archive/settings/manifest coverage, actual live restore, external policy signature or automatic retention. UI confirmation represents explicit human review of written backup policy; it is not independent proof that policy is approved. No arbitrary backup destination, restore path or automatic retry. Native stopped-service and ACL/approval/role checks are not target acceptance; real protected host backup and restore drill, timing/concurrency, actual UI and failure reconciliation remain pending. Existing initial role restriction and current matching approval of original actor still apply; no role changes, actual service or AD operations. P4 exit remains open; runner quota unverified, no billing change.

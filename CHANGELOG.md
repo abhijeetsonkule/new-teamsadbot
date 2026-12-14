@@ -280,3 +280,6 @@
 
 ## 2026-12-15 — P4 initial role provisioning UI
 - Verify run #85 (585 tests). Add elevated manager dialog and exact reviewed installation/role reference binding, protected config read and connected bootstrap transaction. Two synthetic approval binding cases await CI; actual host/UI use and runtime IPC remain pending.
+
+## 2026-12-15 — P4 manual encrypted audit backup and restore rehearsal UI
+- Verify run #86 (587 tests). Wire protected offline manager backup and exact ciphertext/receipt-bound in-memory restore rehearsal; three synthetic cases await CI. No live restore, scheduling, full DR or host operation.

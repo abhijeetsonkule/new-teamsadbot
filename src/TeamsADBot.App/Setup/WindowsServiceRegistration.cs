@@ -1,4 +1,5 @@
 using System.IO;
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Security;
 using System.Security.AccessControl;
@@ -11,17 +12,20 @@ using TeamsADBot.Core.Audit;
 
 namespace TeamsADBot.App.Setup;
 
-// Registration ONLY. No StartService or enable API; an inactive host stays
-// inactive. Never call this until all independent installer gates are verified.
+// Fresh registration and separately approved write-disabled first-start trial.
+// No auto-start or activation API. Never call this until all independent installer gates are verified.
 // A successful result is a newly registered disabled service, not installation
 // or service-context acceptance. The connected installer calls this under its mutex.
 internal static class WindowsServiceRegistration
 {
     internal static void RegisterDisabled(ServiceRegistrationPlan plan,SecureString password,
-        WindowsInstallerMutex mutex,Func<ServiceRegistrationEvidence> current)
+        WindowsInstallerMutex mutex,Func<ServiceRegistrationEvidence> current,
+        Func<bool>? startupTrialApproved=null,ReadOnlyMemory<byte> approvedDraft=default)
     {
         ArgumentNullException.ThrowIfNull(mutex);ArgumentNullException.ThrowIfNull(current);
         ValidatePassword(password);
+        if(startupTrialApproved is not null&&(approvedDraft.IsEmpty||approvedDraft.Length>256*1024||!startupTrialApproved()))
+            throw new UnauthorizedAccessException("SCM_STARTUP_TRIAL_UNAPPROVED");
         bool Current()
         {
             using var impersonated=WindowsIdentity.GetCurrent(true);
@@ -67,7 +71,7 @@ internal static class WindowsServiceRegistration
             // CreateService fails when the name exists; never open or modify
             // a pre-existing service. Own process, disabled, normal error control.
             created=CreateServiceW(scm,ServiceRegistrationPlan.Name,"Teams AD Bot",
-                0x000F0017,ServiceRegistrationPlan.OwnProcess,ServiceRegistrationPlan.Disabled,1,
+                0x000F0037,ServiceRegistrationPlan.OwnProcess,ServiceRegistrationPlan.Disabled,1,
                 plan.BinaryCommand,null,IntPtr.Zero,null,plan.Account,secret);
         }
         finally{if(secret!=IntPtr.Zero)Marshal.ZeroFreeGlobalAllocUnicode(secret);}
@@ -85,8 +89,14 @@ internal static class WindowsServiceRegistration
                 VerifyConfiguration(created,plan);
                 ApplyEnvironment(plan.Layout);
                 if(!Current())throw new InvalidOperationException("SCM_PREREQUISITES_BLOCKED");
+                if(startupTrialApproved is not null)
+                {
+                    if(!Current())throw new InvalidOperationException("SCM_PREREQUISITES_BLOCKED");
+                    RunStartupTrial(created,plan,mutex,startupTrialApproved,approvedDraft);
+                }
                 ApplyRecovery(created);
-                if(!Current()||!auditPolicy.VerifyExisting(plan.Layout))throw new InvalidOperationException("SCM_PREREQUISITES_BLOCKED");
+                if(!(startupTrialApproved is null?Current():TrialAuthority(mutex,startupTrialApproved))||!auditPolicy.VerifyExisting(plan.Layout))
+                    throw new InvalidOperationException("SCM_PREREQUISITES_BLOCKED");
                 VerifyConfiguration(created,plan);
                 VerifyRecovery(created);
                 if(!QueryServiceStatus(created,out var status)||status.CurrentState!=1)
@@ -95,12 +105,123 @@ internal static class WindowsServiceRegistration
             catch
             {
                 // Only the handle obtained from this successful create is used.
-                // No start, existing-service deletion or destructive data rollback.
-                if(!DeleteService(created))throw new InvalidOperationException("SCM_ROLLBACK_UNCERTAIN");
+                // Never delete a service that has not been proven stopped.
+                // Trial cleanup is attempted even when approval was revoked.
+                if(startupTrialApproved is not null&&!DisableAndStop(created,plan))
+                    throw new InvalidOperationException("SCM_ROLLBACK_UNCERTAIN");
+                if(!QueryServiceStatus(created,out var failedState)||failedState.CurrentState!=1||!DeleteService(created))throw new InvalidOperationException("SCM_ROLLBACK_UNCERTAIN");
                 throw;
             }
         }
     }
+    private static bool TrialAuthority(WindowsInstallerMutex mutex,Func<bool> approved)
+    {
+        using var impersonated=WindowsIdentity.GetCurrent(true);
+        using var identity=WindowsIdentity.GetCurrent();
+        return mutex.IsHeld()&&impersonated is null&&new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator)&&approved();
+    }
+    private static void RunStartupTrial(ServiceHandle service,ServiceRegistrationPlan plan,WindowsInstallerMutex mutex,
+        Func<bool> approved,ReadOnlyMemory<byte> draft)
+    {
+        WindowsInstalledServiceProof? proof=null;
+        var timer=Stopwatch.StartNew();
+        bool Current()=>timer.Elapsed<TimeSpan.FromSeconds(60)&&TrialAuthority(mutex,approved);
+        try
+        {
+            if(!DisabledServiceTrial.Run(Current,
+                ()=>
+                {
+                    VerifyConfiguration(service,plan);
+                    if(!QueryServiceStatus(service,out var state)||state.CurrentState!=1)
+                        throw new InvalidOperationException("SCM_TRIAL_NOT_STOPPED");
+                    // Fresh SCM registration has no configured restart actions.
+                    // Prove this before enabling demand-start for the trial.
+                    RequireNoRecovery(service);
+                    SetStartType(service,3);
+                    VerifyConfiguration(service,plan,3);
+                },
+                ()=>
+                {
+                    if(!StartServiceW(service,0,IntPtr.Zero))throw new InvalidOperationException("SCM_TRIAL_START_FAILED");
+                },
+                ()=>ObserveTrial(service),
+                pid=>
+                {
+                    proof??=WindowsInstalledServiceProof.Open(plan,Current);
+                    if(!proof.Verify(pid))throw new InvalidOperationException("SCM_TRIAL_PROCESS_CHANGED");
+                    return proof.VerifyDisabledStartup(mutex,draft);
+                },
+                ()=>Thread.Sleep(250),
+                ()=>DisableAndStop(service,plan)))
+                throw new InvalidOperationException("SCM_TRIAL_UNVERIFIED");
+        }
+        finally{proof?.Dispose();}
+    }
+    private static void RequireNoRecovery(ServiceHandle service)
+    {
+        QueryRecovery(service,2,IntPtr.Zero,0,out uint size);
+        if(size<(uint)Marshal.SizeOf<NativeRecovery>()||size>65536)
+            throw new InvalidOperationException("SCM_TRIAL_RECOVERY_UNKNOWN");
+        IntPtr buffer=Marshal.AllocHGlobal((int)size);
+        try
+        {
+            if(!QueryRecovery(service,2,buffer,size,out _)||
+                Marshal.PtrToStructure<NativeRecovery>(buffer).Count!=0)
+                throw new InvalidOperationException("SCM_TRIAL_RECOVERY_CONFIGURED");
+        }
+        finally{Marshal.FreeHGlobal(buffer);}
+    }
+    private static void SetStartType(ServiceHandle service,uint type)
+    {
+        if(!ChangeServiceConfigW(service,uint.MaxValue,type,uint.MaxValue,null,null,IntPtr.Zero,null,null,IntPtr.Zero,null))
+            throw new InvalidOperationException("SCM_START_TYPE_FAILED");
+    }
+    private static DisabledServiceTrialObservation ObserveTrial(ServiceHandle service)
+    {
+        if(!QueryServiceStatusEx(service,0,out var state,(uint)Marshal.SizeOf<ServiceStatusProcess>(),out _)||
+            state.ServiceType!=ServiceRegistrationPlan.OwnProcess)
+            throw new InvalidOperationException("SCM_TRIAL_STATUS_FAILED");
+        return new(state.CurrentState switch
+        {1=>DisabledServiceTrialState.Stopped,2=>DisabledServiceTrialState.StartPending,4=>DisabledServiceTrialState.Running,
+            _=>DisabledServiceTrialState.Other},state.Pid);
+    }
+    // Disable before stop so a queued recovery action cannot restart it.
+    // No forced kill, no reopening a service by name, no unsafe deletion.
+    private static bool DisableAndStop(ServiceHandle service,ServiceRegistrationPlan plan)
+    {
+        try
+        {
+            SetStartType(service,ServiceRegistrationPlan.Disabled);
+            VerifyConfiguration(service,plan);
+            bool stopSent=false;
+            var timer=Stopwatch.StartNew();
+            for(int i=0;i<120&&timer.Elapsed<TimeSpan.FromSeconds(30);i++)
+            {
+                if(!QueryServiceStatus(service,out var state)||state.ServiceType!=ServiceRegistrationPlan.OwnProcess)return false;
+                if(state.CurrentState==1){VerifyConfiguration(service,plan);return true;}
+                if(!stopSent&&state.CurrentState!=2&&state.CurrentState!=3&&(state.ControlsAccepted&1)!=0)
+                {
+                    if(!ControlService(service,1,out _))return false;
+                    stopSent=true;
+                }
+                Thread.Sleep(250);
+            }
+            return false;
+        }
+        catch(Exception ex) when(ex is not OutOfMemoryException){return false;}
+    }
+    [StructLayout(LayoutKind.Sequential)]
+    private struct ServiceStatusProcess
+    {public uint ServiceType,CurrentState,ControlsAccepted,Win32ExitCode,ServiceSpecificExitCode,CheckPoint,WaitHint,Pid,Flags;}
+    [DllImport("advapi32.dll",ExactSpelling=true,SetLastError=true)]
+    private static extern bool QueryServiceStatusEx(ServiceHandle service,int level,out ServiceStatusProcess status,uint size,out uint needed);
+    [DllImport("advapi32.dll",ExactSpelling=true,SetLastError=true)]
+    private static extern bool StartServiceW(ServiceHandle service,uint argc,IntPtr argv);
+    [DllImport("advapi32.dll",ExactSpelling=true,SetLastError=true)]
+    private static extern bool ControlService(ServiceHandle service,uint control,out ServiceStatus status);
+    [DllImport("advapi32.dll",CharSet=CharSet.Unicode,ExactSpelling=true,SetLastError=true)]
+    private static extern bool ChangeServiceConfigW(ServiceHandle service,uint serviceType,uint startType,uint errorControl,
+        string? binaryPath,string? loadGroup,IntPtr tag,string? dependencies,string? account,IntPtr password,string? displayName);
     internal static void ValidatePassword(SecureString password)
     {
         ArgumentNullException.ThrowIfNull(password);
@@ -117,7 +238,7 @@ internal static class WindowsServiceRegistration
     }
     private static string ResolveSid(string account)=>
         ((SecurityIdentifier)new NTAccount(account).Translate(typeof(SecurityIdentifier))).Value;
-    private static void VerifyConfiguration(ServiceHandle service,ServiceRegistrationPlan plan)
+    private static void VerifyConfiguration(ServiceHandle service,ServiceRegistrationPlan plan,uint expectedStart=ServiceRegistrationPlan.Disabled)
     {
         QueryServiceConfigW(service,IntPtr.Zero,0,out uint size);
         if(size<Marshal.SizeOf<QueryConfig>()||size>65536)
@@ -128,7 +249,9 @@ internal static class WindowsServiceRegistration
             if(!QueryServiceConfigW(service,buffer,size,out _))throw new InvalidOperationException("SCM_READBACK_FAILED");
             var cfg=Marshal.PtrToStructure<QueryConfig>(buffer);
             string? account=Marshal.PtrToStringUni(cfg.Account);
-            if(account is null||!plan.Matches(cfg.ServiceType,cfg.StartType,Marshal.PtrToStringUni(cfg.BinaryPath),ResolveSid(account)))
+            if(account is null||(cfg.ServiceType!=ServiceRegistrationPlan.OwnProcess||cfg.StartType!=expectedStart||
+                !string.Equals(Marshal.PtrToStringUni(cfg.BinaryPath),plan.BinaryCommand,StringComparison.Ordinal)||
+                !string.Equals(ResolveSid(account),plan.AccountSid,StringComparison.Ordinal)))
                 throw new InvalidOperationException("SCM_READBACK_MISMATCH");
         }
         finally{Marshal.FreeHGlobal(buffer);}
@@ -153,7 +276,7 @@ internal static class WindowsServiceRegistration
                 throw new InvalidOperationException("SCM_DACL_MISMATCH");
     }
     // SERVICE_START on the newly created handle is required by Windows for
-    // SC_ACTION_RESTART configuration; no actual StartService call exists.
+    // SC_ACTION_RESTART configuration; applied only after any startup trial stops.
     private static void ApplyRecovery(ServiceHandle service)
     {
         int stride=Marshal.SizeOf<NativeRecoveryAction>();

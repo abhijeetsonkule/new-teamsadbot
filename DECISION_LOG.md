@@ -147,3 +147,5 @@
 - P4: distinguish SCM running from disabled application startup using local durable process-bound receipt, two-minute development acceptance window; independent SCM/process/artifact/identity proof still required. No external readiness route, service activation or live AD; receipt is service-writable evidence, not attestation. Preserve pre-host startup timeout risk for lab review.
 
 - P4: reuse pinned process handle for GetProcessTimes and existing approved image/SCM/token proof; require held installer mutex and elevated administrator, protected initial configuration/STOP and retained receipt. Recheck identity and freshness before/after lookup; service-writable evidence is not attestation. Native controller/start/rollback and target lab acceptance remain pending.
+
+- P4: separately approved first-start trial before crash recovery configuration; one native start, bounded polling and actual pinned receipt, disable then stop on every trial exit. Leave disabled/stopped on success; no auto-start or write activation. No hard bound on native RPC duration. Do not delete uncertain running service; preserve data. Native/lab and approval provider proof outstanding.

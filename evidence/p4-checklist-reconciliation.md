@@ -62,3 +62,5 @@ Update: run #69 verified 474 tests including eleven bounded recovery policy case
 Update: run #70 verified 481 tests including startup policy and retained access probe. Process-bound disabled readiness receipt/outbox and host integration submitted; seven tests pending. Actual SCM startup, identity, controller proof/rollback, setup and manager remain incomplete.
 
 Update: run #71 verified 488 tests including seven disabled startup receipt cases. Independent pinned-process receipt verification candidate submitted; six additional cases pending. Actual SCM start/stop/rollback, auto-start, setup and manager remain incomplete.
+
+Update: run #72 verified 494 tests including six independent receipt verification cases. Optional same-handle first-start trial and disable/stop rollback candidate submitted; eight synthetic cases pending. Actual SCM execution, final auto-start/running proof, setup and manager incomplete.

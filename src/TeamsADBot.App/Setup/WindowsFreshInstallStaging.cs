@@ -90,7 +90,7 @@ internal static class WindowsFreshInstallStaging
     internal static DisabledInstallResult StageAndRegisterDisabled(ServiceRegistrationPlan plan,SecureString password,
         ReadOnlyMemory<byte> disabledDraft,Func<bool> installationApproved,Func<string,bool> effectiveParentApproved,
         Func<bool> artifactApproved,Func<bool> configurationApproved,Func<bool> retainedAuditProvisioningApproved,
-        Func<bool> registrationApproved,Func<ServiceRegistrationEvidence> independentEvidence)
+        Func<bool> registrationApproved,Func<ServiceRegistrationEvidence> independentEvidence,Func<bool>? startupTrialApproved=null)
     {
         ArgumentNullException.ThrowIfNull(plan);ArgumentNullException.ThrowIfNull(password);
         ArgumentNullException.ThrowIfNull(installationApproved);ArgumentNullException.ThrowIfNull(effectiveParentApproved);
@@ -125,14 +125,20 @@ internal static class WindowsFreshInstallStaging
                 // Never synthesize independent effective ACL, audit or logon evidence.
                 return evidence;
             }
-            return DisabledInstallTransaction.Run(Approved,
+            bool TrialApproved()=>Approved()&&startupTrialApproved is not null&&startupTrialApproved()&&independentEvidence().Ready&&
+                effectiveParentApproved(Path.GetDirectoryName(plan.Layout.ProgramRoot)!)&&
+                effectiveParentApproved(Path.GetDirectoryName(plan.Layout.DataRoot)!)&&
+                effectiveParentApproved(plan.Layout.ProgramRoot)&&effectiveParentApproved(plan.Layout.DataRoot);
+            var result=DisabledInstallTransaction.Run(()=>Approved()&&(startupTrialApproved is null||startupTrialApproved()),
                 ()=>StageOwned(plan,mutex,Approved,effectiveParentApproved,artifactApproved,draft,configurationApproved,retainedAuditProvisioningApproved),
                 ()=>
                 {
                     if(LocalPreflight.ReadServiceState()!=ObservedServiceState.Absent)
                         throw new InvalidOperationException("SCM_EXISTING_OR_UNKNOWN");
-                    WindowsServiceRegistration.RegisterDisabled(plan,password,mutex,Evidence);
+                    WindowsServiceRegistration.RegisterDisabled(plan,password,mutex,Evidence,
+                        startupTrialApproved is null?null:TrialApproved,draft);
                 });
+            return result with{StartupTrialVerified=result.RegisteredDisabled&&startupTrialApproved is not null};
         }
         finally{CryptographicOperations.ZeroMemory(draft);}
     }

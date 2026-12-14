@@ -5,6 +5,7 @@ public sealed record DisabledInstallResult(bool RegisteredDisabled,DisabledInsta
     FreshStagingResult? Staging,bool ReconciliationRequired)
 {
     public bool InstallationComplete=>false;
+    public bool StartupTrialVerified {get;init;}
 }
 
 // Trusted synchronous coordinator. The registration action owns its newly

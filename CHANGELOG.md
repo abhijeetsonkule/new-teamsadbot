@@ -239,3 +239,6 @@
 
 ## 2026-12-15 — P4 independent pinned-process startup verification
 - Verify run #71 (488 tests). Add fresh-installer-only native pinned process creation-time and retained receipt/outbox verification, protected draft/STOP/ACL rechecks and six synthetic tests pending. No actual SCM start or activation.
+
+## 2026-12-15 — P4 approved disabled first-start trial
+- Verify run #72 (494 tests). Connect opt-in demand-start trial to new SCM handle under installer mutex; pin process/receipt, disable and stop, guarded rollback, eight synthetic tests pending. Default registration remains stopped; no auto-start or actual service execution.

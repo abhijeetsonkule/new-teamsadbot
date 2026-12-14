@@ -222,7 +222,8 @@ internal sealed class SetupWizardWindow : Window
             status.Text=result.RunningWriteDisabled?
                 "PASS: write-disabled service running at the final installer check. Full installation/production acceptance remains pending. Generate the local Teams ZIP separately.":
                 $"BLOCKED: installer step {result.Step}; staging step {result.Staging?.Step.ToString()??"not reached"}. "+
-                (result.ReconciliationRequired?"Reconciliation required; preserve existing data and review with the host administrator.":"No successful installation reported.");
+                (result.ReconciliationRequired?"Reconciliation required; preserve existing data and review with the host administrator.":"No successful installation reported.")+
+                $" Approval audit intent: {(result.ApprovalAuditIntentRecorded?"recorded":"not confirmed")}; outcome: {(result.ApprovalAuditOutcomeRecorded?"recorded":"not confirmed")}.";
         }
         catch{status.Text="BLOCKED: approval, local prerequisite or installer execution failed. Inspect local service/path state before retrying. No activation granted.";}
         finally{installing=false;IsEnabled=true;ClearSecrets();if(draft is not null)CryptographicOperations.ZeroMemory(draft);}

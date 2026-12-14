@@ -72,3 +72,5 @@ Update: run #74 verified 510 tests including eight final auto-start sequence cas
 Update: run #75 verified 518 tests including preliminary review policy. Dedicated service logon/effective-access candidate integrated before SCM create; six synthetic policy cases pending. Actual dedicated account, independent approvals, installed SCM token, wizard/manager and lab acceptance remain incomplete.
 
 Update: run #76 verified 524 tests. Protected scoped local approval record and WPF installer invocation candidate submitted; six policy cases pending. Actual local approvals, WPF/SCM execution, approval audit, target identity/permissions, manager and maintenance remain incomplete. No P4 exit.
+
+Update: run #77 verified 530 tests including six local approval policy cases. Approval-linked retained installer audit candidate submitted; seven tests pending. Early staging failures, uncertain commit/rollback, cross-process recovery, actual WPF/SCM, manager and maintenance remain unverified. No P4 exit.

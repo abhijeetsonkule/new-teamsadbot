@@ -254,3 +254,6 @@
 
 ## 2026-12-15 — P4 scoped local approval and WPF installer entry
 - Verify run #76 (524 tests). Add local protected approval record and exact host/admin/plan/draft scope, expiry, owner references, local password prompt and actual native installer source invocation. Six synthetic tests pending. No actual account logon, installation, external approval verification or activation.
+
+## 2026-12-15 — P4 approval-linked installation audit
+- Verify run #77 (530 tests). Add retained SQLite approval-correlated intent before logon/SCM, typed outcome inside rollback boundary and reconciliation attempt, atomic outbox and WPF receipt flags. Seven tests pending. Pre-ledger audit and cross-resource reconciliation remain incomplete; no actual install or activation.

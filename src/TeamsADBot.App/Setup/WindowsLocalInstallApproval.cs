@@ -106,7 +106,7 @@ internal sealed class WindowsLocalInstallApproval:IDisposable
                 // synthetic observations. Native installer independently
                 // verifies actual structural access, logon and SCM readiness.
                 return new ServiceRegistrationEvidence(mutex.IsHeld(),current,current,current,current,current,current);
-            },Approved,Approved,Approved);
+            },Approved,new InstallAuditBinding(record.ApprovalId,scope.AdministratorSid),Approved,Approved);
     }
     public void Dispose()
     {

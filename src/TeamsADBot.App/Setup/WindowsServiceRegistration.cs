@@ -20,7 +20,7 @@ internal static class WindowsServiceRegistration
 {
     internal static void RegisterDisabled(ServiceRegistrationPlan plan,SecureString password,
         WindowsInstallerMutex mutex,Func<ServiceRegistrationEvidence> current,
-        Func<bool>? startupTrialApproved=null,ReadOnlyMemory<byte> approvedDraft=default,Func<bool>? autoStartApproved=null)
+        Func<bool>? startupTrialApproved=null,ReadOnlyMemory<byte> approvedDraft=default,Func<bool>? autoStartApproved=null,Action? recordAcceptance=null)
     {
         ArgumentNullException.ThrowIfNull(mutex);ArgumentNullException.ThrowIfNull(current);
         ValidatePassword(password);
@@ -108,6 +108,8 @@ internal static class WindowsServiceRegistration
                     bool FinalApproved()=>startupTrialApproved is not null&&startupTrialApproved()&&autoStartApproved();
                     RunFinalStart(created,plan,mutex,FinalApproved,approvedDraft);
                 }
+                // Durable acceptance is inside the newly created handle rollback boundary.
+                recordAcceptance?.Invoke();
             }
             catch
             {

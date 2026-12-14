@@ -5,6 +5,7 @@ using System.Security.Principal;
 using System.Security;
 using System.Security.Cryptography;
 using TeamsADBot.Core.Configuration;
+using TeamsADBot.Core.Audit;
 
 namespace TeamsADBot.App.Setup;
 
@@ -67,7 +68,7 @@ internal static class WindowsFreshInstallStaging
             ()=>WindowsFreshInstallAudit.CreateFresh(plan,Current,effectiveParentApproved),
             ()=>WindowsFreshInstallAudit.PrepareRetainedServiceFiles(plan,mutex,Current,effectiveParentApproved));
     }
-    private static void VerifyStagedFiles(ServiceRegistrationPlan plan,ReadOnlyMemory<byte> draft)
+    private static void VerifyStagedFiles(ServiceRegistrationPlan plan,ReadOnlyMemory<byte> draft,bool requireEmpty=true)
     {
             var acl=new InstallDirectoryAcl(plan.AccountSid);
             if(plan.Layout.Directories.Any(d=>!acl.VerifyDirectory(d.Path,d.Access)))
@@ -82,7 +83,9 @@ internal static class WindowsFreshInstallStaging
             if(marker.Length!=1||marker.ReadByte()!=1)throw new InvalidOperationException("INSTALL_STOP_MARKER_INVALID");
             using var config=new FileStream(plan.Layout.Config,FileMode.Open,FileAccess.Read,FileShare.Read);
             FreshInstallConfiguration.Verify(config,draft,plan.AccountSid);
-            WindowsFreshInstallAudit.VerifyRetained(plan);
+            if(requireEmpty)WindowsFreshInstallAudit.VerifyRetained(plan);
+            else if(!new AuditStorageFilePolicy(plan.AccountSid).VerifyExisting(plan.Layout))
+                throw new UnauthorizedAccessException("INSTALL_AUDIT_ACL_MISMATCH");
     }
 
     // Connected write-disabled transaction. All mutation and verification run
@@ -90,9 +93,9 @@ internal static class WindowsFreshInstallStaging
     internal static DisabledInstallResult StageAndRegisterDisabled(ServiceRegistrationPlan plan,SecureString password,
         ReadOnlyMemory<byte> disabledDraft,Func<bool> installationApproved,Func<string,bool> effectiveParentApproved,
         Func<bool> artifactApproved,Func<bool> configurationApproved,Func<bool> retainedAuditProvisioningApproved,
-        Func<bool> registrationApproved,Func<WindowsInstallerMutex,ServiceRegistrationEvidence> independentEvidence,Func<bool> serviceLogonProbeApproved,Func<bool>? startupTrialApproved=null,Func<bool>? autoStartApproved=null)
+        Func<bool> registrationApproved,Func<WindowsInstallerMutex,ServiceRegistrationEvidence> independentEvidence,Func<bool> serviceLogonProbeApproved,InstallAuditBinding auditBinding,Func<bool>? startupTrialApproved=null,Func<bool>? autoStartApproved=null)
     {
-        ArgumentNullException.ThrowIfNull(plan);ArgumentNullException.ThrowIfNull(password);
+        ArgumentNullException.ThrowIfNull(plan);ArgumentNullException.ThrowIfNull(password);ArgumentNullException.ThrowIfNull(auditBinding);
         ArgumentNullException.ThrowIfNull(installationApproved);ArgumentNullException.ThrowIfNull(effectiveParentApproved);
         ArgumentNullException.ThrowIfNull(artifactApproved);ArgumentNullException.ThrowIfNull(configurationApproved);
         ArgumentNullException.ThrowIfNull(retainedAuditProvisioningApproved);ArgumentNullException.ThrowIfNull(registrationApproved);
@@ -112,6 +115,16 @@ internal static class WindowsFreshInstallStaging
                 return mutex.IsHeld()&&impersonated is null&&new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator)&&
                     installationApproved()&&artifactApproved()&&configurationApproved()&&retainedAuditProvisioningApproved()&&registrationApproved()&&serviceLogonProbeApproved();
             }
+            OperationLedger? ledger=null;
+            bool intentCommitted=false,outcomeCommitted=false;
+            bool AuditStorageCurrent()
+            {
+                using var impersonated=WindowsIdentity.GetCurrent(true);
+                using var identity=WindowsIdentity.GetCurrent();
+                return mutex.IsHeld()&&impersonated is null&&identity.User?.Value==auditBinding.AdministratorSid&&
+                    new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator)&&
+                    new AuditStorageFilePolicy(plan.AccountSid).VerifyExisting(plan.Layout);
+            }
             ServiceRegistrationEvidence Evidence()
             {
                 if(!Approved())throw new UnauthorizedAccessException("SCM_PREREQUISITES_BLOCKED");
@@ -122,7 +135,7 @@ internal static class WindowsFreshInstallStaging
                     !effectiveParentApproved(plan.Layout.ProgramRoot)||!effectiveParentApproved(plan.Layout.DataRoot))
                     throw new UnauthorizedAccessException("SCM_PARENT_UNAPPROVED");
                 WindowsFreshInstallConfiguration.VerifyIdentity(plan,draft);
-                VerifyStagedFiles(plan,draft);
+                VerifyStagedFiles(plan,draft,!intentCommitted);
                 if(!Approved())throw new UnauthorizedAccessException("SCM_PREREQUISITES_BLOCKED");
                 // Never synthesize independent effective ACL, audit or logon evidence.
                 return evidence;
@@ -140,12 +153,32 @@ internal static class WindowsFreshInstallStaging
                     if(LocalPreflight.ReadServiceState()!=ObservedServiceState.Absent)
                         throw new InvalidOperationException("SCM_EXISTING_OR_UNKNOWN");
                     _=Evidence();
+                    ledger=OperationLedger.ForRetainedStorage(plan.Layout.AuditDatabase,AuditStorageCurrent);
+                    if(!Approved())throw new UnauthorizedAccessException("INSTALL_AUDIT_UNAPPROVED");
+                    ledger.PrepareInstallAudit(auditBinding,DateTimeOffset.UtcNow);
+                    intentCommitted=true;
+                    if(!Approved())throw new UnauthorizedAccessException("INSTALL_AUDIT_UNAPPROVED");
                     WindowsServiceLogonProof.VerifyOnce(plan,password,draft,mutex,()=>Approved()&&independentEvidence(mutex).Ready);
                     WindowsServiceRegistration.RegisterDisabled(plan,password,mutex,Evidence,
-                        startupTrialApproved is null?null:TrialApproved,draft,autoStartApproved is null?null:FinalApproved);
+                        startupTrialApproved is null?null:TrialApproved,draft,autoStartApproved is null?null:FinalApproved,
+                        ()=>
+                        {
+                            if(!Approved()||(startupTrialApproved is not null&&!TrialApproved())||(autoStartApproved is not null&&!FinalApproved()))
+                                throw new UnauthorizedAccessException("INSTALL_AUDIT_UNAPPROVED");
+                            ledger.FinishInstallAudit(auditBinding,autoStartApproved is not null?InstallAuditOutcome.RunningWriteDisabled:
+                                startupTrialApproved is not null?InstallAuditOutcome.TrialVerifiedStopped:InstallAuditOutcome.RegisteredDisabled,DateTimeOffset.UtcNow);
+                            outcomeCommitted=true;
+                        });
                 });
-            bool registered=result.RegisteredDisabled;
-            return result with{RegisteredDisabled=registered&&autoStartApproved is null,
+            if(!result.RegisteredDisabled&&intentCommitted&&!outcomeCommitted&&ledger is not null)
+            {
+                try{ledger.FinishInstallAudit(auditBinding,InstallAuditOutcome.ReconciliationRequired,DateTimeOffset.UtcNow);outcomeCommitted=true;}
+                catch(Exception ex) when(ex is not OutOfMemoryException){/* preserve unresolved intent; no fabricated receipt */}
+            }
+            bool registered=result.RegisteredDisabled&&outcomeCommitted;
+            return result with{ApprovalAuditIntentRecorded=intentCommitted,ApprovalAuditOutcomeRecorded=outcomeCommitted,
+                ReconciliationRequired=result.ReconciliationRequired||(result.RegisteredDisabled&&!outcomeCommitted),
+                RegisteredDisabled=registered&&autoStartApproved is null,
                 StartupTrialVerified=registered&&startupTrialApproved is not null,
                 RunningWriteDisabled=registered&&autoStartApproved is not null};
         }

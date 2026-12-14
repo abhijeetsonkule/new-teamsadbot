@@ -8,11 +8,11 @@ Specification: v2.1. Time-box limit: 300 minutes; no claim that 300 minutes were
 | P1 | PASS — development gate | Run #15: 110 tests, locked Windows compile and inactive EXE; core status/unlock/reset primitives and synthetic workflows pass. Native execution remains unregistered; actual AD lab acceptance and P3 secure handover pending. |
 | P2 | PASS — development gate | Run #19: 144 tests, signed synthetic SDK HTTP help/status/unlock/reset initiation and cards pass. Actual tenant/client acceptance pending. |
 | P3 | PASS — development gate | Run #29: 174 tests; joined signed SDK/HTTPS synthetic reset, one-time reveal, sanitized handover result, scheme isolation and replay denial passed. Real OIDC, AD and G09 pending. |
-| P4 | IN PROGRESS — 537 tests verified; protected pending local role record candidate | Run #78 passed. Separate encrypted explicit-SID role record and protected pending bootstrap storage submitted; CI pending. Durable activation receipt, manager wiring, maintenance and actual Windows acceptance incomplete. |
-| P5 | PENDING | Development CI includes 537 passing tests; integration, clean Windows 11 and approved lab acceptance pending. |
-| P6 | BLOCKED — release incomplete | Run #78 inactive development EXE exists; final application and production acceptance incomplete. |
+| P4 | IN PROGRESS — 545 tests verified; pending role bootstrap audit candidate | Run #79 passed. New exact pending-record audit binding and six tests await CI. Native promotion, applied receipt, manager wiring, maintenance and actual Windows acceptance incomplete. |
+| P5 | PENDING | Development CI includes 545 passing tests; integration, clean Windows 11 and approved lab acceptance pending. |
+| P6 | BLOCKED — release incomplete | Run #79 inactive development EXE exists; final application and production acceptance incomplete. |
 
-Current evidence: Run #78 passed 537 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p4-ci-run-78.md. No live AD or production approval.
+Current evidence: Run #79 passed 545 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p4-ci-run-79.md. No live AD or production approval.
 
 Remote: designated private repository on main. P0–P3 development gates passed; P4 in progress. Historical observations below are not current.
 
@@ -715,3 +715,8 @@ Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt.
 
 ### P4 protected pending local-manager role record CI run #79
 - [Run 49385852759](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49385852759), source `feaf2db40c845bd07c2f1bbb806b64e73561e341`; observed `in_progress`, conclusion pending. Eight additional role-record codec/DPAPI cases await verification (545 expected total). Run #78 remains latest verified development EXE (537 tests), artifact 16805861852, CI SHA-256 52DC682596901CDE94A9B52907EEED4FFBFE6F830FCDA12DD0C91CAEE7CE7D77. No role activation, final policy promotion, actual host file creation, SCM or AD operation. Durable bootstrap and activation receipts, current role reader, manager IPC, actual ownership/effective access and target lab remain pending. Tracking-only commit does not trigger another build.
+
+## P4 continuation — durable pending local role bootstrap intent
+- Run #79 verified 545/545, zero warnings/errors, locked Windows build and inactive EXE smoke; see evidence/p4-ci-run-79.md. Remote main is authoritative; older uploaded recovery bundle is superseded. Original five-hour deadline elapsed; requested continuation does not reset it.
+- Add typed PREPARED bootstrap receipt and exact protected pending-file SHA-256, initial revision, explicit grants, service SID, actual approving actor and unique approval reference; audit and outbox commit in one SQLite transaction. Require current elevated actor, exclusive ownership and exact approval callback before transaction and at commit. Add exact historical receipt/outbox lookup; it is NOT authorization or evidence of promotion. Native pending stage now returns the verified encrypted-file digest. No active record creation, native promotion, applied receipt or IPC registration. Six new synthetic tests (551 expected) await locked CI; no dependency/schema change.
+- Limits: callbacks are contracts, not independent native proof; no bootstrap caller connected yet. Approval revocation after commit can leave historical PREPARED intent, deliberately not activation. Need native stopped-service ownership/effective-parent checks, protected pending digest/readback binding, atomic promotion, applied receipt, crash reconciliation, active reader and manager integration. No production data or actual service/AD operations. P4 exit remains pending. The workflow file change triggers one bounded Windows CI run; runner quota not independently verified, no billing changes.

@@ -16,7 +16,7 @@ internal static class WindowsLocalRoleRecordStore
 {
     internal const string PendingName="local-roles.enc.pending";
     internal const string FinalName="local-roles.enc";
-    internal static void StageInitial(ServiceRegistrationPlan plan,WindowsInstallerMutex mutex,
+    internal static string StageInitial(ServiceRegistrationPlan plan,WindowsInstallerMutex mutex,
         LocalManagerRoleRecord record,Func<LocalManagerRoleRecord,bool> approved)
     {
         ArgumentNullException.ThrowIfNull(plan);ArgumentNullException.ThrowIfNull(mutex);
@@ -68,6 +68,7 @@ internal static class WindowsLocalRoleRecordStore
             if(read.Length!=encoded.Length||!CryptographicOperations.FixedTimeEquals(SHA256.HashData(read),SHA256.HashData(encoded)))
                 throw new IOException("LOCAL_ROLE_RECORD_READBACK");
             Check();
+            return Convert.ToHexString(SHA256.HashData(encoded));
         }
         finally{CryptographicOperations.ZeroMemory(encoded);}
     }

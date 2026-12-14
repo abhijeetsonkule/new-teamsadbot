@@ -260,3 +260,6 @@
 
 ## 2026-12-15 — P4 protected pending local-manager role record
 - Verify run #78 (537 tests). Add purpose-separated encrypted explicit-SID role record and protected pending bootstrap storage, eight synthetic codec/DPAPI cases pending. No implicit administrator role, active authority, actual file creation or host mutation.
+
+## 2026-12-15 — P4 durable pending role bootstrap intent
+- Verify run #79 (545 tests). Add exact pending-record digest, initial role policy, actor and approval-linked PREPARED audit/outbox binding, historical receipt check and six synthetic tests. CI pending; no promotion, applied receipt or manager activation.

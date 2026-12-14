@@ -6,6 +6,7 @@ using System.Security.Principal;
 using System.Text;
 using Microsoft.Win32.SafeHandles;
 using TeamsADBot.Core.Configuration;
+using TeamsADBot.Core.Audit;
 using TeamsADBot.Core.Management;
 
 namespace TeamsADBot.App.Setup;
@@ -87,6 +88,57 @@ internal sealed class WindowsInstalledServiceProof:IDisposable
         }
         catch{return false;}
     }
+    // Fresh installer verification only, not a manager/ordinary-user API.
+    // Same pinned native process handle is used for creation time, identity,
+    // liveness and receipt. The caller must own the installer mutex.
+    internal bool VerifyDisabledStartup(WindowsInstallerMutex mutex,ReadOnlyMemory<byte> approvedDraft)
+    {
+        ArgumentNullException.ThrowIfNull(mutex);
+        if(disposed||approvedDraft.IsEmpty||approvedDraft.Length>256*1024)return false;
+        try
+        {
+            bool Administrator()
+            {
+                using var impersonated=WindowsIdentity.GetCurrent(true);
+                using var current=WindowsIdentity.GetCurrent();
+                return impersonated is null&&new WindowsPrincipal(current).IsInRole(WindowsBuiltInRole.Administrator);
+            }
+            if(!mutex.IsHeld()||!Administrator()||!Verify(pid)||!TryReadCreationTime(out var start))return false;
+            var stamp=new DisabledServiceStartupStamp(pid,start,plan.AccountSid);
+            var audit=new AuditStorageFilePolicy(plan.AccountSid);
+            var paths=new WindowsConfigPathVerifier(plan.Layout.DataRoot,plan.AccountSid);
+            var dirs=new InstallDirectoryAcl(plan.AccountSid);
+            bool Current()
+            {
+                return mutex.IsHeld()&&Administrator()&&Verify(pid)&&TryReadCreationTime(out var actual)&&actual==start&&
+                    plan.Layout.Directories.All(d=>dirs.VerifyDirectory(d.Path,d.Access))&&
+                    paths.IsApproved(plan.Layout.Config,false)&&paths.IsApproved(plan.Layout.EmergencyMarker,false)&&
+                    audit.VerifyExisting(plan.Layout);
+            }
+            if(!Current())return false;
+            using var config=new FileStream(plan.Layout.Config,FileMode.Open,FileAccess.Read,FileShare.Read);
+            using var marker=new FileStream(plan.Layout.EmergencyMarker,FileMode.Open,FileAccess.Read,FileShare.Read);
+            if(marker.Length!=1||marker.ReadByte()!=1)return false;
+            FreshInstallConfiguration.Verify(config,approvedDraft,plan.AccountSid);
+            var ledger=OperationLedger.ForRetainedStorage(plan.Layout.AuditDatabase,Current);
+            return ledger.VerifyDisabledStartupReceipt(stamp,Current,()=>DateTimeOffset.UtcNow)&&Current();
+        }
+        catch(Exception ex) when(ex is not OutOfMemoryException){return false;}
+    }
+    private bool TryReadCreationTime(out DateTimeOffset startedUtc)
+    {
+        startedUtc=default;
+        if(disposed||!GetProcessTimes(process,out var created,out _,out _,out _))return false;
+        long ticks=((long)created.High<<32)|created.Low;
+        if(ticks<=0)return false;
+        startedUtc=new DateTimeOffset(DateTime.FromFileTimeUtc(ticks));
+        return true;
+    }
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativeFileTime {public uint Low,High;}
+    [DllImport("kernel32.dll",ExactSpelling=true,SetLastError=true)]
+    private static extern bool GetProcessTimes(SafeProcessHandle process,out NativeFileTime created,
+        out NativeFileTime exited,out NativeFileTime kernel,out NativeFileTime user);
     private static ServiceStatusProcess ReadState(ServiceHandle service)
     {
         if(!QueryServiceStatusEx(service,0,out var result,(uint)Marshal.SizeOf<ServiceStatusProcess>(),out _))throw Denied();

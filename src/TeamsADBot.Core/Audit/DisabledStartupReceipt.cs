@@ -80,4 +80,26 @@ AND e.timestamp_utc>=$start AND e.timestamp_utc<=$now AND o.created_utc=e.timest
         RequireOperationalRetainedStorage();
         return matched;
     }
+
+    // Independent process/approval recheck surrounding the retained receipt
+    // lookup. A true result is a point-in-time startup acceptance candidate,
+    // not permission to activate operations or proof of continued liveness.
+    public bool VerifyDisabledStartupReceipt(DisabledServiceStartupStamp stamp,
+        Func<bool> currentProcessVerified,Func<DateTimeOffset> utcNow)
+    {
+        ArgumentNullException.ThrowIfNull(currentProcessVerified);
+        ArgumentNullException.ThrowIfNull(utcNow);
+        if(retainedStorageApproved is null)return false;
+        try
+        {
+            if(!currentProcessVerified())return false;
+            DateTimeOffset observed=utcNow();
+            if(!HasDisabledStartupReceipt(stamp,observed)||!currentProcessVerified())return false;
+            DateTimeOffset final=utcNow();
+            if(final<observed||final<stamp.ProcessStartedUtc||final-stamp.ProcessStartedUtc>StartupReceiptWindow)return false;
+            RequireOperationalRetainedStorage();
+            return currentProcessVerified();
+        }
+        catch(Exception ex) when(ex is not OutOfMemoryException){return false;}
+    }
 }

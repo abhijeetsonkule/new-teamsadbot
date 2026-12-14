@@ -236,3 +236,6 @@
 
 ## 2026-12-15 — P4 process-bound disabled startup receipt
 - Verify run #70 (481 tests). Add retained ledger startup receipt/outbox tied to process ID, process start UTC and SID, freshness and replay checks; emit only after installed closed host starts and repeats local preflight. Seven tests pending. No actual SCM startup or activation.
+
+## 2026-12-15 — P4 independent pinned-process startup verification
+- Verify run #71 (488 tests). Add fresh-installer-only native pinned process creation-time and retained receipt/outbox verification, protected draft/STOP/ACL rechecks and six synthetic tests pending. No actual SCM start or activation.

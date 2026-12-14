@@ -72,5 +72,48 @@ public sealed class DisabledStartupReceiptTests:IDisposable
         Assert.Throws<ArgumentException>(()=>Open().RecordDisabledStartupReady(Stamp with{ServiceAccountSid="S-1-5-18"},Start));
         Assert.Throws<ArgumentException>(()=>Open().RecordDisabledStartupReady(Stamp with{ProcessStartedUtc=Start.ToOffset(TimeSpan.FromHours(1))},Start));
     }
+    [Fact]
+    public void IndependentCurrentProcessAndReceiptBothRequired()
+    {
+        Open().RecordDisabledStartupReady(Stamp,Start.AddSeconds(1));
+        Assert.True(Open().VerifyDisabledStartupReceipt(Stamp,()=>true,()=>Start.AddSeconds(2)));
+        Assert.False(Open().VerifyDisabledStartupReceipt(Stamp,()=>false,()=>Start.AddSeconds(2)));
+        Assert.False(Open().VerifyDisabledStartupReceipt(Stamp with{ProcessId=1235},()=>true,()=>Start.AddSeconds(2)));
+    }
+    [Fact]
+    public void ProcessChangeDuringReceiptReadDeniesAcceptance()
+    {
+        Open().RecordDisabledStartupReady(Stamp,Start.AddSeconds(1));
+        int calls=0;
+        Assert.False(Open().VerifyDisabledStartupReceipt(Stamp,()=>++calls==1,()=>Start.AddSeconds(2)));
+        Assert.Equal(2,calls);
+    }
+    [Fact]
+    public void FinalProcessRecheckRequired()
+    {
+        Open().RecordDisabledStartupReady(Stamp,Start.AddSeconds(1));
+        int calls=0;
+        Assert.False(Open().VerifyDisabledStartupReceipt(Stamp,()=>++calls<3,()=>Start.AddSeconds(2)));
+        Assert.Equal(3,calls);
+    }
+    [Theory]
+    [InlineData(121)]
+    [InlineData(1)]
+    public void ExpiredOrBackwardsClockDuringReadDeniesAcceptance(int finalSeconds)
+    {
+        Open().RecordDisabledStartupReady(Stamp,Start.AddSeconds(1));
+        int checks=0;
+        Assert.False(Open().VerifyDisabledStartupReceipt(Stamp,()=>true,
+            ()=>Start.AddSeconds(++checks==1?2:finalSeconds)));
+    }
+    [Fact]
+    public void MissingSidecarOrFailedProcessProofDeniesAcceptance()
+    {
+        var ledger=Open();ledger.RecordDisabledStartupReady(Stamp,Start.AddSeconds(1));
+        Assert.False(ledger.VerifyDisabledStartupReceipt(Stamp,()=>throw new InvalidOperationException(),()=>Start.AddSeconds(2)));
+        File.Delete(Db+"-wal");
+        Assert.False(ledger.VerifyDisabledStartupReceipt(Stamp,()=>true,()=>Start.AddSeconds(2)));
+        Assert.False(File.Exists(Db+"-wal"));
+    }
     public void Dispose()=>System.IO.Directory.Delete(folder,true);
 }

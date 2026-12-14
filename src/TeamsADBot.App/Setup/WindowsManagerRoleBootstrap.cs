@@ -44,6 +44,9 @@ internal static class WindowsManagerRoleBootstrap
         AuditSearchQuery query,AuditReviewFormat format)=>
         WithApprovedDraft(plan,expected,installationApprovalPath,(approval,draft)=>approval.SearchAudit(plan,draft,expected,query,format));
 
+    internal static string AcquireAgent(ServiceRegistrationPlan plan,LocalRoleApproval expected,string installationApprovalPath,string agentApprovalPath)=>
+        WithApprovedDraft(plan,expected,installationApprovalPath,(approval,draft)=>approval.AcquireAgent(plan,draft,expected,agentApprovalPath));
+
     private static T WithApprovedDraft<T>(ServiceRegistrationPlan plan,LocalRoleApproval expected,string installationApprovalPath,
         Func<WindowsLocalInstallApproval,ReadOnlyMemory<byte>,T> action)
     {

@@ -80,8 +80,16 @@ public static class AgentAcquisition
     // The installer supplies a trusted protected-path verifier. Existing
     // files are never overwritten. ACL provisioning and publisher/version
     // verification are independent installer gates, not claimed by this API.
-    public static string StageNew(AgentRelease release,byte[] archive,string approvedFolder,IProtectedPathVerifier paths)
+    public static string StageNew(AgentRelease release,byte[] archive,string approvedFolder,IProtectedPathVerifier paths)=>
+        StageNewApproved(release,archive,approvedFolder,paths,()=>true,_=>true);
+
+    // Native composition must supply current approval and actual publisher/PE
+    // verification. Verify staged bytes before promotion, then final readback.
+    public static string StageNewApproved(AgentRelease release,byte[] archive,string approvedFolder,IProtectedPathVerifier paths,
+        Func<bool> currentApproval,Func<string,bool> verifyPublisher)
     {
+        ArgumentNullException.ThrowIfNull(currentApproval);ArgumentNullException.ThrowIfNull(verifyPublisher);
+        if(!currentApproval())throw new UnauthorizedAccessException("AGENT_APPROVAL_REVOKED");
         var binary=VerifyArchive(release,archive);
         if(!Path.IsPathFullyQualified(approvedFolder)||approvedFolder.StartsWith(@"\\",StringComparison.Ordinal)||
             !System.IO.Directory.Exists(approvedFolder)||!paths.IsApproved(approvedFolder,true))
@@ -100,10 +108,10 @@ public static class AgentAcquisition
                 if(!paths.IsApproved(staged,false))throw new InvalidOperationException("AGENT_PATH_NOT_APPROVED");
                 f.Write(binary);f.Flush(true);
             }
-            if(!VerifyExisting(release,staged,paths))throw new InvalidDataException("AGENT_STAGING_REJECTED");
+            if(!VerifyExisting(release,staged,paths)||!verifyPublisher(staged)||!currentApproval())throw new InvalidDataException("AGENT_STAGING_REJECTED");
             if(!paths.IsApproved(approvedFolder,true))throw new InvalidOperationException("AGENT_PATH_NOT_APPROVED");
             File.Move(staged,final,false);
-            if(!VerifyExisting(release,final,paths))throw new InvalidDataException("AGENT_STAGING_REJECTED");
+            if(!VerifyExisting(release,final,paths)||!verifyPublisher(final)||!currentApproval())throw new InvalidDataException("AGENT_STAGING_REJECTED");
             return final;
         }
         finally{if(created&&File.Exists(staged))File.Delete(staged);}

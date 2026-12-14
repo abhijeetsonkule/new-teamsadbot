@@ -100,7 +100,7 @@ internal static class WindowsAuditMaintenance
         });
     }
 
-    private static T WithAuthorizedMaintenance<T>(ServiceRegistrationPlan plan,LocalRoleApproval expected,
+    internal static T WithAuthorizedMaintenance<T>(ServiceRegistrationPlan plan,LocalRoleApproval expected,
         Func<bool> installationApproved,Func<string,bool> effectiveParentApproved,Func<OperationLedger,Func<bool>,string,T> action)
     {
         using var mutex=WindowsInstallerMutex.Acquire();

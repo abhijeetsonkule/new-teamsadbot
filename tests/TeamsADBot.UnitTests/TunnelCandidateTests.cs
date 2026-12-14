@@ -109,4 +109,39 @@ public sealed class TunnelCandidateTests
         Assert.Equal(TimeSpan.FromSeconds(2),TunnelLaunchPolicy.RetryDelay(1,0));
         Assert.Equal(TimeSpan.FromSeconds(60),TunnelLaunchPolicy.RetryDelay(100,1000));
     }
+
+    [Fact]
+    public void PublisherDenialPreventsPromotionAndExistingBinaryIsPreserved()
+    {
+        string folder=Path.Combine(Path.GetTempPath(),"teamsadbot-stage-"+Guid.NewGuid().ToString("N"));
+        System.IO.Directory.CreateDirectory(folder);
+        try
+        {
+            var zip=Zip();var release=Release(zip);var paths=new FixturePaths(true);
+            Assert.Throws<InvalidDataException>(()=>AgentAcquisition.StageNewApproved(release,zip,folder,paths,()=>true,_=>false));
+            Assert.Empty(System.IO.Directory.GetFiles(folder));
+            Assert.Throws<UnauthorizedAccessException>(()=>AgentAcquisition.StageNewApproved(release,zip,folder,paths,()=>false,_=>true));
+            string final=AgentAcquisition.StageNewApproved(release,zip,folder,paths,()=>true,_=>true);
+            Assert.Throws<IOException>(()=>AgentAcquisition.StageNewApproved(release,zip,folder,paths,()=>true,_=>true));
+            Assert.Equal(Binary,File.ReadAllBytes(final));
+        }
+        finally{System.IO.Directory.Delete(folder,true);}
+    }
+    [Fact]
+    public void ReleaseApprovalBindsHostInstallationVersionHashAndExpiry()
+    {
+        var release=Release(Zip());var install=Guid.NewGuid();
+        var now=new DateTimeOffset(2026,1,1,0,0,0,TimeSpan.Zero);
+        byte[] bytes=System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(new{version=1,approvalId=Guid.NewGuid(),installationId=install,
+            provenanceReference=Guid.NewGuid(),termsReference=Guid.NewGuid(),endpointProtectionReference=Guid.NewGuid(),host="FIXTURE",
+            issuedUtc=now.ToString("O"),expiresUtc=now.AddMinutes(30).ToString("O"),downloadUri=release.DownloadUri.ToString(),
+            agentVersion=release.Version,archiveSha256=release.ArchiveSha256,exeSha256=release.ExeSha256,allowUnsigned=false});
+        var approved=AgentAcquisitionApproval.Parse(bytes,"FIXTURE",install,release.Version,release.ExeSha256,now);
+        Assert.False(approved.AllowUnsigned);
+        Assert.Throws<UnauthorizedAccessException>(()=>AgentAcquisitionApproval.Parse(bytes,"OTHER",install,release.Version,release.ExeSha256,now));
+        Assert.Throws<UnauthorizedAccessException>(()=>AgentAcquisitionApproval.Parse(bytes,"FIXTURE",Guid.NewGuid(),release.Version,release.ExeSha256,now));
+        Assert.Throws<UnauthorizedAccessException>(()=>AgentAcquisitionApproval.Parse(bytes,"FIXTURE",install,"3.1.0",release.ExeSha256,now));
+        Assert.Throws<UnauthorizedAccessException>(()=>AgentAcquisitionApproval.Parse(bytes,"FIXTURE",install,release.Version,new string('0',64),now));
+        Assert.Throws<UnauthorizedAccessException>(()=>AgentAcquisitionApproval.Parse(bytes,"FIXTURE",install,release.Version,release.ExeSha256,now.AddHours(1)));
+    }
 }

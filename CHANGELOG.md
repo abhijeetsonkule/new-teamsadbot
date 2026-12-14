@@ -295,3 +295,6 @@
 
 ## 2026-12-15 — P4 installed-service daily audit export
 - Verify run #90 (609 tests). Add protected UTC daily outbox worker, typed projection, bounded retry, local offline lag/failed count, six synthetic cases await CI. No live AD activation or host operation.
+
+## 2026-12-15 — P4 approved ngrok acquisition maintenance
+- Verify run #91 (615 tests). Add protected release approval and explicit offline acquisition manager path with hash/PE/trust checks and audit receipts; two cases await CI. No vendor download, execution or live activation.

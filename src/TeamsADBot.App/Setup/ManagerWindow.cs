@@ -41,6 +41,10 @@ internal sealed class ManagerWindow:Window
                 HorizontalAlignment=HorizontalAlignment.Left,Margin=new Thickness(0,6,0,0)};
             audit.Click+=(_,_)=>new AuditReviewWindow(this).ShowDialog();
             top.Children.Add(audit);
+            var agent=new Button{Content="Acquire approved ngrok agent",Padding=new Thickness(12,6,12,6),
+                HorizontalAlignment=HorizontalAlignment.Left,Margin=new Thickness(0,6,0,0)};
+            agent.Click+=(_,_)=>new AgentAcquisitionWindow(this).ShowDialog();
+            top.Children.Add(agent);
         }
         top.Children.Add(summary);
         DockPanel.SetDock(top,Dock.Top);panel.Children.Add(top);

@@ -7,6 +7,7 @@ using System.Security.Principal;
 using TeamsADBot.Core.Audit;
 using TeamsADBot.Core.Configuration;
 using TeamsADBot.Core.Management;
+using TeamsADBot.Core.Tunnel;
 
 namespace TeamsADBot.App.Setup;
 
@@ -33,7 +34,7 @@ internal sealed class WindowsLocalInstallApproval:IDisposable
             throw new UnauthorizedAccessException("INSTALL_APPROVAL_ADMIN_REQUIRED");
         return InstallApprovalScope.Create(plan,draft,Environment.MachineName,identity.User.Value);
     }
-    private static bool ProtectedPath(string path,string sid)
+    internal static bool ProtectedPath(string path,string sid)
     {
         if(!Path.IsPathFullyQualified(path)||path.StartsWith(@"\\",StringComparison.Ordinal)||
             !string.Equals(Path.GetFullPath(path),path,StringComparison.OrdinalIgnoreCase)||
@@ -115,6 +116,12 @@ internal sealed class WindowsLocalInstallApproval:IDisposable
         if(!Current(plan,draft)||!expected.MatchesInstallation(record.ApprovalId,record.References["effectiveParents"]))
             throw new UnauthorizedAccessException("LOCAL_ROLE_INSTALL_APPROVAL_MISMATCH");
         return WindowsAuditMaintenance.SearchAndExport(plan,expected,()=>Current(plan,draft),p=>Parent(plan,draft,p),query,format);
+    }
+    internal string AcquireAgent(ServiceRegistrationPlan plan,ReadOnlyMemory<byte> draft,LocalRoleApproval expected,string agentApprovalPath)
+    {
+        if(!Current(plan,draft)||!expected.MatchesInstallation(record.ApprovalId,record.References["effectiveParents"]))
+            throw new UnauthorizedAccessException("LOCAL_ROLE_INSTALL_APPROVAL_MISMATCH");
+        return WindowsAgentAcquisition.Execute(plan,draft,record.ApprovalId,expected,agentApprovalPath,()=>Current(plan,draft),p=>Parent(plan,draft,p));
     }
     internal DisabledInstallResult Execute(ServiceRegistrationPlan plan,ReadOnlyMemory<byte> draft,SecureString password)
     {

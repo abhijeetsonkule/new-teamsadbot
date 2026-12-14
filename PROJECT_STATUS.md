@@ -752,3 +752,8 @@ Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt.
 - Remaining P4: actual local current approval provider and bootstrap UI/host wiring, safe role change/reconciliation and read-only manager integration, maintenance/emergency controls, ngrok/Teams and actual clean Windows install acceptance. P5/P6 remain pending/blocked. Bounded Windows CI requested; quota unverified, no billing setting change. No production approval.
 
 - Post-commit source inspection found the native StageInitial call omitted its record argument; corrected before claiming a build pass. Earlier candidate may fail compilation. Corrected source must pass its own locked CI; no security or test weakening.
+
+### P4 connected bootstrap CI runs #83 and #84
+- Initial [run #83](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49389432774), source `9d4e6001b688a04371ddd50f3616b1d1fc1026e3`; observed `in_progress`, conclusion pending. Native staging argument omission identified in source review, not a claimed CI result. Superseded by corrected candidate.
+- Corrected [run #84](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49389512042), source `899e0fc86de3964c835614b670c449b178973d04`; observed `in_progress`, conclusion pending. Seven new synthetic cases await verified logs (573 expected total). Run #82 remains latest verified development EXE (566 tests), artifact 16807572122, CI SHA-256 6FED3A6D8EA668E6543A531B0A822E8FBA404A0936F655B191EE3706BF51BCCE.
+- No actual host bootstrap, role activation, SCM changes or production operations. Tracking-only commit does not trigger another CI run. No automatic agent continuation scheduled.

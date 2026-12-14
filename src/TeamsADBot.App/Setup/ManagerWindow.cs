@@ -37,6 +37,10 @@ internal sealed class ManagerWindow:Window
                 HorizontalAlignment=HorizontalAlignment.Left,Margin=new Thickness(0,6,0,0)};
             emergency.Click+=(_,_)=>new EmergencyDisableWindow(this).ShowDialog();
             top.Children.Add(emergency);
+            var audit=new Button{Content="Audit search / JSONL export",Padding=new Thickness(12,6,12,6),
+                HorizontalAlignment=HorizontalAlignment.Left,Margin=new Thickness(0,6,0,0)};
+            audit.Click+=(_,_)=>new AuditReviewWindow(this).ShowDialog();
+            top.Children.Add(audit);
         }
         top.Children.Add(summary);
         DockPanel.SetDock(top,Dock.Top);panel.Children.Add(top);

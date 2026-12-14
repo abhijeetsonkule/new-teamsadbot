@@ -18,32 +18,14 @@ internal static class WindowsAuditMaintenance
     internal static VerifiedAuditBackup BackupAndRehearse(ServiceRegistrationPlan plan,LocalRoleApproval expected,
         Func<bool> installationApproved,Func<string,bool> effectiveParentApproved)
     {
-        using var mutex=WindowsInstallerMutex.Acquire();
-        using var identity=WindowsIdentity.GetCurrent();
-        string sid=identity.User?.Value??throw new UnauthorizedAccessException("AUDIT_ADMIN_REQUIRED");
-        var layout=plan.Layout;
-        var dirs=new InstallDirectoryAcl(plan.AccountSid);
-        var audit=new AuditStorageFilePolicy(plan.AccountSid);
-        var paths=new WindowsConfigPathVerifier(layout.DataRoot,plan.AccountSid);
-        string folder=Path.Combine(layout.DataRoot,"backups");
-        bool Basic()=>mutex.IsHeld()&&WindowsManagerRoleBootstrap.IsElevated()&&installationApproved()&&
-            expected.SameAs(WindowsLocalRoleApproval.Read(plan))&&
-            layout.Directories.SequenceEqual(LocalPreflight.Layout().Directories)&&
-            effectiveParentApproved(layout.ProgramRoot)&&effectiveParentApproved(layout.DataRoot)&&
-            layout.Directories.All(d=>dirs.VerifyDirectory(d.Path,d.Access))&&audit.VerifyExisting(layout)&&
-            paths.IsApproved(layout.EmergencyMarker,false);
-        if(!Basic())throw new UnauthorizedAccessException("AUDIT_MAINTENANCE_BLOCKED");
-        using var marker=new FileStream(layout.EmergencyMarker,FileMode.Open,FileAccess.Read,FileShare.Read);
-        if(marker.Length!=1||marker.ReadByte()!=1)throw new UnauthorizedAccessException("AUDIT_STOP_REQUIRED");
-        return WindowsInstalledServiceProof.WithStoppedDisabled(plan,Basic,stopped=>{
-            bool Storage()=>Basic()&&stopped();
-            bool Authorized()=>Storage()&&WindowsLocalRoleRecordStore.ReadCurrentInitialForMaintenance(plan,Storage,
-                effectiveParentApproved,(r,_)=>expected.Matches(r,DateTimeOffset.UtcNow),sid)?.RoleFor(sid)==LocalManagerRole.Administrator;
+        return WithAuthorizedMaintenance(plan,expected,installationApproved,effectiveParentApproved,(ledger,Authorized,sid)=>{
+            var layout=plan.Layout;
+            var dirs=new InstallDirectoryAcl(plan.AccountSid);
+            string folder=Path.Combine(layout.DataRoot,"backups");
             string? CurrentAdmin()=>Authorized()?sid:null;
             bool Parent(string path)=>path==folder&&effectiveParentApproved(layout.DataRoot)&&
                 dirs.VerifyDirectory(folder,InstallDirectoryAccess.AdministratorsOnly);
             if(!Authorized()||!Parent(folder))throw new UnauthorizedAccessException("AUDIT_MAINTENANCE_BLOCKED");
-            var ledger=OperationLedger.ForRetainedStorage(layout.AuditDatabase,Storage);
             // UI confirmation is explicit administrator review of written backup policy;
             // current mapped admin/installation proof must remain valid throughout.
             var backup=ledger.PersistEncryptedAuditBackup(layout,plan.AccountSid,Authorized,Authorized,Parent,DateTimeOffset.UtcNow);
@@ -63,6 +45,78 @@ internal static class WindowsAuditMaintenance
                 return new VerifiedAuditBackup(backup,rehearsal);
             }
             finally{CryptographicOperations.ZeroMemory(bytes);}
+        });
+    }
+
+    internal static LocalAuditReview SearchAndExport(ServiceRegistrationPlan plan,LocalRoleApproval expected,
+        Func<bool> installationApproved,Func<string,bool> effectiveParentApproved,AuditSearchQuery query,bool export)
+    {
+        return WithAuthorizedMaintenance(plan,expected,installationApproved,effectiveParentApproved,(ledger,Authorized,sid)=>{
+            string? CurrentAdmin()=>Authorized()?sid:null;
+            var search=ledger.SearchLocalAudit(query,CurrentAdmin,Authorized,DateTimeOffset.UtcNow);
+            if(!export||search.Truncated||search.Rows.Count==0)return new LocalAuditReview(search,null,null,null);
+            string folder=Path.Combine(plan.Layout.DataRoot,"diagnostics");
+            var dirs=new InstallDirectoryAcl(plan.AccountSid);
+            bool Parent()=>Authorized()&&effectiveParentApproved(plan.Layout.DataRoot)&&
+                dirs.VerifyDirectory(folder,InstallDirectoryAccess.AdministratorsOnly);
+            if(!Parent())throw new UnauthorizedAccessException("AUDIT_EXPORT_PARENT");
+            byte[] bytes=ledger.PrepareLocalAuditJsonl(search);
+            string prepared=ledger.RecordLocalAuditExport(CurrentAdmin,Parent,false,DateTimeOffset.UtcNow);
+            string name="audit-review-"+prepared+".jsonl",pending=Path.Combine(folder,name+".pending"),final=Path.Combine(folder,name);
+            bool Protected(string path)=>Parent()&&(File.GetAttributes(path)&(FileAttributes.Directory|FileAttributes.ReparsePoint))==0&&
+                BackupFilePolicy.Matches(new RawSecurityDescriptor(new FileInfo(path)
+                    .GetAccessControl(AccessControlSections.Owner|AccessControlSections.Access).GetSecurityDescriptorBinaryForm(),0));
+            try
+            {
+                if(!Parent())throw new UnauthorizedAccessException("AUDIT_EXPORT_PARENT");
+                using(var file=new FileInfo(pending).Create(FileMode.CreateNew,FileSystemRights.FullControl,
+                    FileShare.None,4096,FileOptions.WriteThrough,BackupFilePolicy.BuildSecurity()))
+                {
+                    file.Write(bytes);file.Flush(true);
+                }
+                string digest=Convert.ToHexString(SHA256.HashData(bytes));
+                if(!Protected(pending))throw new UnauthorizedAccessException("AUDIT_EXPORT_FILE");
+                using(var file=new FileStream(pending,FileMode.Open,FileAccess.Read,FileShare.Read))
+                    BackupFilePolicy.VerifyCiphertext(file,bytes.Length,digest);
+                if(!Parent())throw new UnauthorizedAccessException("AUDIT_EXPORT_PARENT");
+                File.Move(pending,final,false);
+                if(!Protected(final))throw new UnauthorizedAccessException("AUDIT_EXPORT_FILE");
+                using var read=new FileStream(final,FileMode.Open,FileAccess.Read,FileShare.Read);
+                BackupFilePolicy.VerifyCiphertext(read,bytes.Length,digest);
+                string receipt=ledger.RecordLocalAuditExport(CurrentAdmin,()=>Protected(final),true,DateTimeOffset.UtcNow);
+                if(!Protected(final))throw new UnauthorizedAccessException("AUDIT_EXPORT_FILE");
+                return new LocalAuditReview(search,name,digest,receipt);
+            }
+            finally{CryptographicOperations.ZeroMemory(bytes);}
+        });
+    }
+
+    private static T WithAuthorizedMaintenance<T>(ServiceRegistrationPlan plan,LocalRoleApproval expected,
+        Func<bool> installationApproved,Func<string,bool> effectiveParentApproved,Func<OperationLedger,Func<bool>,string,T> action)
+    {
+        using var mutex=WindowsInstallerMutex.Acquire();
+        using var identity=WindowsIdentity.GetCurrent();
+        string sid=identity.User?.Value??throw new UnauthorizedAccessException("AUDIT_ADMIN_REQUIRED");
+        var layout=plan.Layout;
+        var dirs=new InstallDirectoryAcl(plan.AccountSid);
+        var audit=new AuditStorageFilePolicy(plan.AccountSid);
+        var paths=new WindowsConfigPathVerifier(layout.DataRoot,plan.AccountSid);
+        bool Basic()=>mutex.IsHeld()&&WindowsManagerRoleBootstrap.IsElevated()&&installationApproved()&&
+            expected.SameAs(WindowsLocalRoleApproval.Read(plan))&&
+            layout.Directories.SequenceEqual(LocalPreflight.Layout().Directories)&&
+            effectiveParentApproved(layout.ProgramRoot)&&effectiveParentApproved(layout.DataRoot)&&
+            layout.Directories.All(d=>dirs.VerifyDirectory(d.Path,d.Access))&&audit.VerifyExisting(layout)&&
+            paths.IsApproved(layout.EmergencyMarker,false);
+        if(!Basic())throw new UnauthorizedAccessException("AUDIT_MAINTENANCE_BLOCKED");
+        using var marker=new FileStream(layout.EmergencyMarker,FileMode.Open,FileAccess.Read,FileShare.Read);
+        if(marker.Length!=1||marker.ReadByte()!=1)throw new UnauthorizedAccessException("AUDIT_STOP_REQUIRED");
+        return WindowsInstalledServiceProof.WithStoppedDisabled(plan,Basic,stopped=>{
+            bool Storage()=>Basic()&&stopped();
+            bool Authorized()=>Storage()&&WindowsLocalRoleRecordStore.ReadCurrentInitialForMaintenance(plan,Storage,
+                effectiveParentApproved,(r,_)=>expected.Matches(r,DateTimeOffset.UtcNow),sid)?.RoleFor(sid)==LocalManagerRole.Administrator;
+            if(!Authorized())throw new UnauthorizedAccessException("AUDIT_MAINTENANCE_BLOCKED");
+            var ledger=OperationLedger.ForRetainedStorage(layout.AuditDatabase,Storage);
+            return action(ledger,Authorized,sid);
         });
     }
 }

@@ -8,11 +8,11 @@ Specification: v2.1. Time-box limit: 300 minutes; no claim that 300 minutes were
 | P1 | PASS — development gate | Run #15: 110 tests, locked Windows compile and inactive EXE; core status/unlock/reset primitives and synthetic workflows pass. Native execution remains unregistered; actual AD lab acceptance and P3 secure handover pending. |
 | P2 | PASS — development gate | Run #19: 144 tests, signed synthetic SDK HTTP help/status/unlock/reset initiation and cards pass. Actual tenant/client acceptance pending. |
 | P3 | PASS — development gate | Run #29: 174 tests; joined signed SDK/HTTPS synthetic reset, one-time reveal, sanitized handover result, scheme isolation and replay denial passed. Real OIDC, AD and G09 pending. |
-| P4 | IN PROGRESS — 590 tests verified; local emergency write-disable UI candidate | Run #87 passed; 5 new emergency cases await CI. Runtime service acknowledgement, IPC, maintenance and Windows acceptance incomplete. |
-| P5 | PENDING | Development CI includes 590 passing tests; integration, clean Windows 11 and approved lab acceptance pending. |
-| P6 | BLOCKED — release incomplete | Run #87 inactive development EXE exists; final application and production acceptance incomplete. |
+| P4 | IN PROGRESS — 595 tests verified; bounded local audit review/JSONL export candidate | Run #88 passed; 5 new audit-search cases await CI. Runtime IPC, CSV, daily exporter, repair/uninstall and Windows acceptance incomplete. |
+| P5 | PENDING | Development CI includes 595 passing tests; integration, clean Windows 11 and approved lab acceptance pending. |
+| P6 | BLOCKED — release incomplete | Run #88 inactive development EXE exists; final application and production acceptance incomplete. |
 
-Current evidence: Run #87 passed 590 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p4-ci-run-87.md. No live AD or production approval.
+Current evidence: Run #88 passed 595 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p4-ci-run-88.md. No live AD or production approval.
 
 Remote: designated private repository on main. P0–P3 development gates passed; P4 in progress. Historical observations below are not current.
 
@@ -793,3 +793,8 @@ Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt.
 ### P4 emergency local write-disable CI run #88
 - [Run 49393345925](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49393345925), source `fc8687129c766a356d5f0a589eaa5b314776a1ee`; observed `in_progress`, conclusion pending. Five new synthetic emergency tests await verified logs (595 expected total). Run #87 remains latest verified development EXE (590 tests), artifact 16809093068, CI SHA-256 9D9FE0125D38735B7EA13CA83D9BCB38D25373E7D5609BCF515E9672D2B7E198.
 - No actual host STOP operation, service acknowledgement, role/service activation or production changes. Tracking-only commit does not trigger another CI run. No automatic agent continuation scheduled.
+
+## P4 continuation — bounded audit search and protected JSONL review export
+- Read supplied 5-hour implementation plan §6 and SOT §§20,21,24,25 directly. Run #88 verified 595/595, 0 warnings/errors, locked Windows build and inactive EXE smoke; evidence/p4-ci-run-88.md. Original hard deadline elapsed; requested recovery only.
+- Add parameterized UTC date, exact request/correlation/event GUID, actor OID/Windows SID, target GUID and allowlisted outcome query; maximum 31-day interval and 500 rows, explicit truncation, no truncated/empty export. Typed allowlisted DTO excludes details JSON, names, raw exceptions and unknown event/outcome values (OTHER); UTC and IST timestamps. Audit local search, export preparation and persistence. Reuse offline approved mapped admin, stopped/disabled SCM proof, installer mutex, protected role and installation evidence, STOP marker and retained audit storage. New WPF audit review with protected local JSONL only, new-file/no-overwrite staging, exact ACL and SHA-256 readback. Five synthetic cases (600 expected) await CI. No new packages/schema changes.
+- Decisions/limits: offline administrator-only review with same original actor restriction as backup, not runtime IPC or ordinary viewer. Manual export in protected diagnostics distinct from asynchronous daily outbox export; no outbox acknowledgement change, CSV, archive/retention scheduler, full typed business event inventory or cryptographic non-repudiation. Unknown event/outcome maps OTHER, not silently reported as known; user must narrow truncated queries. Audit export receipts are separate observations, not a cross-resource transaction or signed manifest; uncertain files retained. Human policy confirmation is not external proof. Actual UI/native file behaviour, access revocation during/after display, performance and lab secret canaries remain pending. No actual host, service, Teams or AD changes. P4 open; P5/P6 pending/blocked. No billing change.

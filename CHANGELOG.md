@@ -286,3 +286,6 @@
 
 ## 2026-12-15 — P4 emergency local write-disable
 - Verify run #87 (590 tests). Add STOP-only local manager UI, registered ownership and current mapped role checks, verified durable marker and separate audit outcome, five synthetic cases await CI. No re-enable, live service acknowledgement or production operations.
+
+## 2026-12-15 — P4 local audit search and protected review export
+- Verify run #88 (595 tests). Add bounded typed search, offline elevated manager review and protected JSONL export; five synthetic cases await CI. No daily export scheduling, CSV, runtime activation or host operation.

@@ -8,11 +8,11 @@ Specification: v2.1. Time-box limit: 300 minutes; no claim that 300 minutes were
 | P1 | PASS — development gate | Run #15: 110 tests, locked Windows compile and inactive EXE; core status/unlock/reset primitives and synthetic workflows pass. Native execution remains unregistered; actual AD lab acceptance and P3 secure handover pending. |
 | P2 | PASS — development gate | Run #19: 144 tests, signed synthetic SDK HTTP help/status/unlock/reset initiation and cards pass. Actual tenant/client acceptance pending. |
 | P3 | PASS — development gate | Run #29: 174 tests; joined signed SDK/HTTPS synthetic reset, one-time reveal, sanitized handover result, scheme isolation and replay denial passed. Real OIDC, AD and G09 pending. |
-| P4 | IN PROGRESS — 631 tests verified; consolidated runtime integration batch | Run #94 passed; read-only installed-service IPC and manager client integration await CI. Live tunnel approval/runtime, service controls, operator management, repair/uninstall and Windows acceptance remain incomplete. |
+| P4 | IN PROGRESS — 631 tests verified; consolidated manager controls batch | Run #95 passed; service controls and inactive engineer proposal management await CI. Live tunnel, actual operator activation, repair/uninstall and Windows acceptance remain incomplete. |
 | P5 | PENDING | Development CI includes 631 passing tests; integration, clean Windows 11 and approved lab acceptance pending. |
-| P6 | BLOCKED — release incomplete | Run #94 inactive development EXE exists; final application and production acceptance incomplete. |
+| P6 | BLOCKED — release incomplete | Run #95 inactive development EXE exists; final application and production acceptance incomplete. |
 
-Current evidence: Run #94 passed 631 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p4-ci-run-94.md. No live AD or production approval.
+Current evidence: Run #95 passed 631 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p4-ci-run-95.md. No live AD or production approval.
 
 Remote: designated private repository on main. P0–P3 development gates passed; P4 in progress. Historical observations below are not current.
 
@@ -855,3 +855,7 @@ Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt.
 
 ### Consolidated runtime integration — CI run #95
 - [Run 49402357417](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49402357417), source `12eff527456990756be6ecc74fc8640b13817d48`; observed `in_progress`, conclusion pending. Existing 631-case regression suite expected; latest verified run #94 (631/631), EXE artifact 16813034488, CI SHA-256 8BE0F38A51802433FC3FED45D988CBB1CE6D01B6AF3BB963A4DB4ACD0348C79D. No actual native IPC or vendor tunnel execution verified. No background ChatGPT work scheduled.
+
+## P4 consolidated closure batch 2 — service controls and engineer proposals
+- Reopened actual supplied plan §6 and SOT §§9,16,21. Run #95 verified 631/631, clean build and inactive smoke. Connect elevated current mapped admin SCM start/stop/restart to existing exact registration proof, installer mutex, pinned disabled config/STOP marker, durable PREPARED and APPLIED/uncertain audit/outbox. STOP disables SCM before graceful shutdown; START/RESTART reuse verified write-disabled auto-start sequence with bounded timeout and process-bound readiness. No forced kill, account change, live features or tunnel launch.
+- Add existing inactive engineer roster read and add/update/remove by OID, exact tenant validation via disabled draft validator, encrypted revision proposal in administrator-only diagnostics, old/new draft digests and audited receipt. No live config replacement, no active/verified operator grant or revocation; approval and revision-aware runtime application remain blocked. Reason is fixed explicit approved local maintenance, not user-supplied detailed reason; old/new values represented by digests rather than individual field diff. No independent native test or actual host access. Current initial role bootstrap still requires external authorized host admin to stop/disable before provisioning. Existing strict SCM DACL blocks ordinary-user and service self-query; native IPC acceptance remains open. No new dependencies/schema changes. Existing regression suite reused; CI pending. P4 closure not met. Next batch installation lifecycle; no extra optional refinements. Original deadline elapsed, no production operation or background execution.

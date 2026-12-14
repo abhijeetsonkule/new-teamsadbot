@@ -6,8 +6,8 @@ Authoritative requirements: [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md), v2.1. Phas
 
 ## Current verified Windows build
 
-- [Run #94](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49400893203): 631 passing tests, zero warnings/errors, locked restore, inactive EXE and smoke passed. Existing approved ngrok path fallback compiled and synthetic tests passed. Installed-service read-only manager IPC/client integration awaits CI.
-- [Run #94 EXE artifact](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49400893203/artifacts/16813034488) (CI retention applies); SHA-256 reported by CI: `8BE0F38A51802433FC3FED45D988CBB1CE6D01B6AF3BB963A4DB4ACD0348C79D`. Inactive development artifact only.
+- [Run #95](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49402357417): 631 passing tests, zero warnings/errors, locked restore, inactive EXE and smoke passed. Installed-service read-only manager IPC compiled. Consolidated service controls and inactive engineer proposal candidate awaits CI.
+- [Run #95 EXE artifact](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49402357417/artifacts/16813452205) (CI retention applies); SHA-256 reported by CI: `A147C15D5D3D39CFBED63E059ACD06C44DE872EFF1DC2F662DC98A4CE6D92AF3`. Inactive development artifact only.
 
 ## Locked development build
 

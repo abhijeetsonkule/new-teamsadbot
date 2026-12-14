@@ -123,6 +123,48 @@ internal static class WindowsServiceRegistration
             }
         }
     }
+    // Existing installation control, never create/delete or change account.
+    // STOP marker and disabled configuration are held by the caller.
+    internal static void ControlExisting(ServiceRegistrationPlan plan,WindowsInstallerMutex mutex,
+        Func<bool> approved,ReadOnlyMemory<byte> draft,string action)
+    {
+        if(action is not ("START" or "STOP" or "RESTART")||!TrialAuthority(mutex,approved))
+            throw new UnauthorizedAccessException("SCM_CONTROL_DENIED");
+        using var scm=OpenSCManagerW(null,null,1);
+        using var service=OpenServiceW(scm,ServiceRegistrationPlan.Name,0x37);
+        if(scm.IsInvalid||service.IsInvalid)throw new InvalidOperationException("SCM_CONTROL_OPEN");
+        // Verify exact identity and command irrespective of current start mode.
+        void Check()
+        {
+            if(!TrialAuthority(mutex,approved))throw new UnauthorizedAccessException("SCM_CONTROL_DENIED");
+            bool matched=false;
+            foreach(uint type in new uint[]{2,3,4})
+            {
+                try{VerifyConfiguration(service,plan,type);matched=true;break;}
+                catch(InvalidOperationException){ }
+            }
+            if(!matched)throw new InvalidOperationException("SCM_CONTROL_SCOPE");
+        }
+        Check();
+        var initial=ObserveTrial(service);
+        if(action=="START"&&initial.State!=DisabledServiceTrialState.Stopped||
+            action=="RESTART"&&initial.State!=DisabledServiceTrialState.Running||
+            action=="STOP"&&initial.State is not (DisabledServiceTrialState.Running or DisabledServiceTrialState.Stopped))
+            throw new InvalidOperationException("SCM_CONTROL_STATE");
+        // Disable first to prevent crash recovery restart; graceful SCM stop
+        // joins installed host workers. No forced process kill.
+        Check();
+        if(!DisableAndStop(service,plan))throw new InvalidOperationException("SCM_STOP_UNCERTAIN");
+        if(action=="STOP")return;
+        Check();
+        // Existing verified bounded startup sequence checks process token,
+        // exact disabled config, recovery policy and fresh readiness receipt.
+        RunFinalStart(service,plan,mutex,approved,draft);
+    }
+
+    [DllImport("advapi32.dll",CharSet=CharSet.Unicode,ExactSpelling=true,SetLastError=true)]
+    private static extern ServiceHandle OpenServiceW(ServiceHandle scm,string name,uint access);
+
     private static bool TrialAuthority(WindowsInstallerMutex mutex,Func<bool> approved)
     {
         using var impersonated=WindowsIdentity.GetCurrent(true);

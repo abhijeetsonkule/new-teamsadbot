@@ -1,0 +1,66 @@
+using System.Windows;
+using System.Windows.Controls;
+using TeamsADBot.Core.Configuration;
+using TeamsADBot.Core.Management;
+
+namespace TeamsADBot.App.Setup;
+
+internal sealed class ManagerControlsWindow:Window
+{
+    private readonly TextBox account=new(){MaxLength=256},sid=new(){MaxLength=184},hash=new(){MaxLength=64};
+    private readonly TextBox oid=new(){MaxLength=36},tenant=new(){MaxLength=36},upn=new(){MaxLength=256},mapped=new(){MaxLength=184},reference=new(){MaxLength=256};
+    private readonly CheckBox read=new(){Content="status"},unlock=new(){Content="unlock"},reset=new(){Content="reset"};
+    private readonly ListBox list=new(){Height=120};
+    private readonly TextBlock status=new(){TextWrapping=TextWrapping.Wrap};
+    private readonly StackPanel panel=new(){Margin=new Thickness(20)};
+    private readonly List<EngineerCandidate> candidates=[];
+    private ServiceRegistrationPlan? plan;private LocalRoleApproval? approval;private string? approvalPath;
+    private bool busy,loaded;
+    internal ManagerControlsWindow(Window owner,bool engineers)
+    {
+        Owner=owner;Title=engineers?"Engineer candidate proposals":"Write-disabled service controls";
+        Width=760;Height=720;WindowStartupLocation=WindowStartupLocation.CenterOwner;
+        panel.Children.Add(new TextBlock{Text=engineers?"Read installed inactive candidates; add/edit/remove and save an encrypted proposal. No active allowlist or installed configuration change. Requires stopped/disabled service.":"Approved SCM start/stop/restart. STOP disables automatic startup; START/RESTART restore verified write-disabled automatic startup. No AD or tunnel activation.",TextWrapping=TextWrapping.Wrap});
+        Field("Approved account",account);Field("Service SID",sid);Field("Approved EXE SHA-256",hash);
+        Add("Review current protected approvals",async()=>await Review(engineers));
+        if(engineers)
+        {
+            panel.Children.Add(list);Field("Tenant GUID",tenant);Field("Engineer OID",oid);Field("UPN metadata",upn);Field("Mapped AD SID",mapped);Field("Verification reference",reference);
+            panel.Children.Add(read);panel.Children.Add(unlock);panel.Children.Add(reset);
+            list.SelectionChanged+=(_,_)=>{if(list.SelectedIndex>=0&&list.SelectedIndex<candidates.Count){var e=candidates[list.SelectedIndex];tenant.Text=e.TenantId;oid.Text=e.Oid;upn.Text=e.Upn;mapped.Text=e.MappedAdSid;reference.Text=e.VerificationReference;read.IsChecked=e.ProposedActions.Contains("status");unlock.IsChecked=e.ProposedActions.Contains("unlock");reset.IsChecked=e.ProposedActions.Contains("reset");}};
+            Add("Add / update by OID",()=>{if(!loaded)return Task.CompletedTask;var actions=new List<string>();if(read.IsChecked==true)actions.Add("status");if(unlock.IsChecked==true)actions.Add("unlock");if(reset.IsChecked==true)actions.Add("reset");
+                if(!Guid.TryParse(oid.Text,out var id)||id==Guid.Empty||!Guid.TryParse(tenant.Text,out var tid)||tid==Guid.Empty){status.Text="Valid tenant and OID required.";return Task.CompletedTask;}
+                var item=new EngineerCandidate(tid.ToString("D"),id.ToString("D"),upn.Text,mapped.Text,reference.Text,actions);int i=candidates.FindIndex(x=>Guid.Parse(x.Oid)==id);if(i>=0)candidates[i]=item;else if(candidates.Count<256)candidates.Add(item);Refresh();return Task.CompletedTask;});
+            Add("Remove selected candidate",()=>{if(loaded&&list.SelectedIndex>=0){candidates.RemoveAt(list.SelectedIndex);Refresh();}return Task.CompletedTask;});
+            Add("Save encrypted proposal",async()=>{if(!loaded||plan is null||approval is null||approvalPath is null)return;
+                if(MessageBox.Show(this,"Save inactive candidate proposal only? Installed configuration will not change.","Confirm proposal",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+                status.Text=await Task.Run(()=>WindowsManagerRoleBootstrap.StageEngineers(plan,approval,approvalPath,candidates.ToArray()));});
+        }
+        else foreach(string a in new[]{"START","STOP","RESTART"})
+            Add(a,async()=>{if(!loaded||plan is null||approval is null||approvalPath is null)return;
+                if(MessageBox.Show(this,"Execute "+a+" for the verified write-disabled service? No live AD features will be enabled.","Confirm SCM control",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+                status.Text="Verified SCM action receipt: "+await Task.Run(()=>WindowsManagerRoleBootstrap.ControlService(plan,approval,approvalPath,a));});
+        panel.Children.Add(status);Content=new ScrollViewer{Content=panel,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
+        Closing+=(_,e)=>{if(busy)e.Cancel=true;};
+    }
+    private void Field(string label,TextBox b){panel.Children.Add(new Label{Content=label,Target=b});panel.Children.Add(b);}
+    private void Add(string label,Func<Task> action)
+    {
+        var button=new Button{Content=label,Margin=new Thickness(0,5,0,0)};panel.Children.Add(button);
+        button.Click+=async (_,_)=>{if(busy)return;busy=true;panel.IsEnabled=false;try{await action();}
+            catch{status.Text="BLOCKED or uncertain: check current approvals, SCM, protected storage and audit. Do not retry blindly.";loaded=false;}
+            finally{panel.IsEnabled=true;busy=false;}};
+    }
+    private void Refresh(){list.ItemsSource=null;list.ItemsSource=candidates.Select(x=>x.Upn+" — "+x.Oid+" (inactive)").ToArray();}
+    private async Task Review(bool engineers)
+    {
+        loaded=false;var selected=ServiceRegistrationPlan.Create(LocalPreflight.Layout(),account.Text,sid.Text,hash.Text);
+        var expected=await Task.Run(()=>engineers?WindowsManagerRoleBootstrap.Review(selected):WindowsEmergencyDisable.Review(selected));
+        var dialog=new Microsoft.Win32.OpenFileDialog{Filter="Local installation approval (*.json)|*.json",CheckFileExists=true,Multiselect=false};
+        if(dialog.ShowDialog(this)!=true)return;
+        if(MessageBox.Show(this,"Confirm independently reviewed current installation and role evidence for this exact host. No activation approval is granted.","Review evidence",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+        plan=selected;approval=expected;approvalPath=dialog.FileName;
+        if(engineers){var rows=await Task.Run(()=>WindowsManagerRoleBootstrap.ReadEngineers(selected,expected,dialog.FileName));candidates.Clear();candidates.AddRange(rows);Refresh();}
+        loaded=true;status.Text="Review loaded. Current authorization will be rechecked at execution.";
+    }
+}

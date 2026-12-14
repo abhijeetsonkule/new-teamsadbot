@@ -307,3 +307,6 @@
 
 ## 2026-12-15 — P4 consolidated runtime integration batch 1 (partial)
 - Verify run #94 (631 tests). Connect installed service read-only IPC worker and non-elevated manager overview to existing role, process and transport proofs. Native client proof access and live tunnel gates remain unverified; no activation. Freeze optional refinements and consolidate remaining closure work.
+
+## 2026-12-15 — P4 consolidated batch 2
+- Verify run #95 (631 tests). Add approved elevated service lifecycle controls and inactive encrypted engineer roster proposal workflow. Native acceptance and live operator activation pending.

@@ -47,10 +47,19 @@ internal static class WindowsManagerRoleBootstrap
     internal static string AcquireAgent(ServiceRegistrationPlan plan,LocalRoleApproval expected,string installationApprovalPath,string agentApprovalPath)=>
         WithApprovedDraft(plan,expected,installationApprovalPath,(approval,draft)=>approval.AcquireAgent(plan,draft,expected,agentApprovalPath));
 
+    internal static string ControlService(ServiceRegistrationPlan plan,LocalRoleApproval expected,string installationApprovalPath,string action)=>
+        WithApprovedDraft(plan,expected,installationApprovalPath,(approval,draft)=>approval.ControlService(plan,draft,expected,action),allowRunning:true);
+
+    internal static IReadOnlyList<EngineerCandidate> ReadEngineers(ServiceRegistrationPlan plan,LocalRoleApproval expected,string installationApprovalPath)=>
+        WithApprovedDraft(plan,expected,installationApprovalPath,(approval,draft)=>approval.ReadEngineers(plan,draft,expected));
+
+    internal static string StageEngineers(ServiceRegistrationPlan plan,LocalRoleApproval expected,string installationApprovalPath,IReadOnlyList<EngineerCandidate> candidates)=>
+        WithApprovedDraft(plan,expected,installationApprovalPath,(approval,draft)=>approval.StageEngineers(plan,draft,expected,candidates));
+
     private static T WithApprovedDraft<T>(ServiceRegistrationPlan plan,LocalRoleApproval expected,string installationApprovalPath,
-        Func<WindowsLocalInstallApproval,ReadOnlyMemory<byte>,T> action)
+        Func<WindowsLocalInstallApproval,ReadOnlyMemory<byte>,T> action,bool allowRunning=false)
     {
-        if(!expected.SameAs(Review(plan)))throw new UnauthorizedAccessException("LOCAL_ROLE_APPROVAL_CHANGED");
+        if(!expected.SameAs(allowRunning?WindowsEmergencyDisable.Review(plan):Review(plan)))throw new UnauthorizedAccessException("LOCAL_ROLE_APPROVAL_CHANGED");
         var paths=new WindowsConfigPathVerifier(plan.Layout.DataRoot,plan.AccountSid);
         if(!paths.IsApproved(plan.Layout.DataRoot,true)||!paths.IsApproved(plan.Layout.Config,false))
             throw new UnauthorizedAccessException("LOCAL_ROLE_CONFIG_UNAPPROVED");

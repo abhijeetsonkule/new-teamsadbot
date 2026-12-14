@@ -224,3 +224,6 @@
 
 ## 2026-12-14 — P4 retained staging signature recovery
 - Record run #66 compilation failure. Add missing existing approval callback to StageOwned signature; preserve approval gates. Five previously added tests await corrective CI.
+
+## 2026-12-15 — P4 connected disabled SCM registration candidate
+- Verify run #67 (457 tests). Connect fresh staging and disabled SCM registration under one mutex; independent evidence and staged-file rechecks, secure password validation, final stopped-status check, six sequence tests pending. No actual install/start or activation.

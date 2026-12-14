@@ -6,10 +6,8 @@ Authoritative requirements: [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md), v2.1. Phas
 
 ## Current verified Windows build
 
-- [Run #65](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49179412401): 452 passing tests, zero warnings/errors, locked restore, inactive EXE and smoke passed. Restricted Windows token audit fixture passed.
-- [Run #65 EXE artifact](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49179412401/artifacts/16704005115) (CI retention applies); SHA-256 reported by CI: `8C40452B03049DB67C4DF31207A4DE75FD36D852339D658C8D9421F4C5B7A1F8`. Inactive development artifact only.
-
-Run #66 failed two installer signature/scope compile checks; no new executable. Corrective CI pending. Run #65 remains the verified build.
+- [Run #67](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49180060471): 457 passing tests, zero warnings/errors, locked restore, inactive EXE and smoke passed. Corrected run #66 staging signature; retained staging sequence verified.
+- [Run #67 EXE artifact](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49180060471/artifacts/16704215686) (CI retention applies); SHA-256 reported by CI: `436BBDACC2C453B927A26D5E1D706DB40CB8FE708748C735913339D0CF731C35`. Inactive development artifact only.
 
 ## Locked development build
 

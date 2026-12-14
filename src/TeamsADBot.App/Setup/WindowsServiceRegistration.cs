@@ -14,15 +14,21 @@ namespace TeamsADBot.App.Setup;
 // Registration ONLY. No StartService or enable API; an inactive host stays
 // inactive. Never call this until all independent installer gates are verified.
 // A successful result is a newly registered disabled service, not installation
-// or service-context acceptance. No GUI or runtime caller is registered.
+// or service-context acceptance. The connected installer calls this under its mutex.
 internal static class WindowsServiceRegistration
 {
     internal static void RegisterDisabled(ServiceRegistrationPlan plan,SecureString password,
-        Func<ServiceRegistrationEvidence> current)
+        WindowsInstallerMutex mutex,Func<ServiceRegistrationEvidence> current)
     {
-        using var identity=WindowsIdentity.GetCurrent();
-        if(!new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator)||!current().Ready||
-            password.Length is <1 or >1024||!password.IsReadOnly())
+        ArgumentNullException.ThrowIfNull(mutex);ArgumentNullException.ThrowIfNull(current);
+        ValidatePassword(password);
+        bool Current()
+        {
+            using var impersonated=WindowsIdentity.GetCurrent(true);
+            using var identity=WindowsIdentity.GetCurrent();
+            return mutex.IsHeld()&&impersonated is null&&new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator)&&current().Ready;
+        }
+        if(!Current())
             throw new InvalidOperationException("SCM_PREREQUISITES_BLOCKED");
         var expected=InstallLayoutPlan.Create(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
             Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData));
@@ -49,7 +55,7 @@ internal static class WindowsServiceRegistration
             throw new InvalidOperationException("SCM_ARTIFACT_MISMATCH");
         using var scm=OpenSCManagerW(null,null,0x0003); // CONNECT | CREATE_SERVICE
         if(scm.IsInvalid)throw new InvalidOperationException("SCM_OPEN_FAILED");
-        if(!current().Ready||!auditPolicy.VerifyExisting(plan.Layout))throw new InvalidOperationException("SCM_PREREQUISITES_BLOCKED");
+        if(!Current()||!auditPolicy.VerifyExisting(plan.Layout))throw new InvalidOperationException("SCM_PREREQUISITES_BLOCKED");
         IntPtr secret=IntPtr.Zero;
         ServiceHandle created;
         try
@@ -78,7 +84,10 @@ internal static class WindowsServiceRegistration
                     throw new InvalidOperationException("SCM_SERVICE_SID_MISMATCH");
                 VerifyConfiguration(created,plan);
                 ApplyEnvironment(plan.Layout);
-                if(!current().Ready)throw new InvalidOperationException("SCM_PREREQUISITES_BLOCKED");
+                if(!Current()||!auditPolicy.VerifyExisting(plan.Layout))throw new InvalidOperationException("SCM_PREREQUISITES_BLOCKED");
+                VerifyConfiguration(created,plan);
+                if(!QueryServiceStatus(created,out var status)||status.CurrentState!=1)
+                    throw new InvalidOperationException("SCM_NOT_STOPPED");
             }
             catch
             {
@@ -88,6 +97,20 @@ internal static class WindowsServiceRegistration
                 throw;
             }
         }
+    }
+    internal static void ValidatePassword(SecureString password)
+    {
+        ArgumentNullException.ThrowIfNull(password);
+        if(password.Length is <1 or >1024||!password.IsReadOnly())
+            throw new InvalidOperationException("SCM_PASSWORD_INVALID");
+        IntPtr secret=IntPtr.Zero;
+        try
+        {
+            secret=Marshal.SecureStringToGlobalAllocUnicode(password);
+            for(int i=0;i<password.Length;i++)
+                if(Marshal.ReadInt16(secret,i*2)==0)throw new InvalidOperationException("SCM_PASSWORD_INVALID");
+        }
+        finally{if(secret!=IntPtr.Zero)Marshal.ZeroFreeGlobalAllocUnicode(secret);}
     }
     private static string ResolveSid(string account)=>
         ((SecurityIdentifier)new NTAccount(account).Translate(typeof(SecurityIdentifier))).Value;
@@ -146,6 +169,11 @@ internal static class WindowsServiceRegistration
         public ServiceHandle():base(true){}
         protected override bool ReleaseHandle()=>CloseServiceHandle(handle);
     }
+    [StructLayout(LayoutKind.Sequential)]
+    private struct ServiceStatus
+    {public uint ServiceType,CurrentState,ControlsAccepted,Win32ExitCode,ServiceSpecificExitCode,CheckPoint,WaitHint;}
+    [DllImport("advapi32.dll",ExactSpelling=true,SetLastError=true)]
+    private static extern bool QueryServiceStatus(ServiceHandle service,out ServiceStatus status);
     [StructLayout(LayoutKind.Sequential)]
     private struct QueryConfig
     {

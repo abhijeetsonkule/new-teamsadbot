@@ -137,3 +137,5 @@
 - P4: restricted runner NTFS fixture passed. Integrate retained audit ACL provisioning as separately approved stage after initial audit DB, before final verification under the same mutex. No cleanup-capable ordinary DB open after retained provisioning. Partial failure requires reconciliation; no readiness inference, actual service identity and cross-process proof outstanding.
 
 - P4 compile-first: correct omitted private method parameter rather than removing or weakening retained-audit approval. Defer SCM integration until corrective CI passes. No scope or security change.
+
+- P4: keep one installer mutex through disabled-only SCM registration; independent effective ACL/storage/logon evidence remains required, no inferred approvals. Final proof inside newly-created-handle rollback boundary, staged files preserved for reconciliation; no startup or complete installation claim. Native and intended identity acceptance outstanding.

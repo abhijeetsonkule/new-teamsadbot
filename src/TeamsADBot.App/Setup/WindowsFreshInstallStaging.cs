@@ -2,6 +2,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using System.Security.Principal;
+using System.Security;
 using System.Security.Cryptography;
 using TeamsADBot.Core.Configuration;
 
@@ -21,14 +22,17 @@ internal static class WindowsFreshInstallStaging
         ArgumentNullException.ThrowIfNull(configurationApproved);ArgumentNullException.ThrowIfNull(retainedAuditProvisioningApproved);
         if(disabledDraft.IsEmpty||disabledDraft.Length>256*1024)throw new InvalidDataException("INSTALL_CONFIG_SIZE");
         byte[] draft=disabledDraft.ToArray();
-        try{return StageOwned(plan,installationApproved,effectiveParentApproved,artifactApproved,draft,configurationApproved,retainedAuditProvisioningApproved);}
+        try
+        {
+            using var mutex=WindowsInstallerMutex.Acquire();
+            return StageOwned(plan,mutex,installationApproved,effectiveParentApproved,artifactApproved,draft,configurationApproved,retainedAuditProvisioningApproved);
+        }
         finally{CryptographicOperations.ZeroMemory(draft);}
     }
-    private static FreshStagingResult StageOwned(ServiceRegistrationPlan plan,Func<bool> installationApproved,
+    private static FreshStagingResult StageOwned(ServiceRegistrationPlan plan,WindowsInstallerMutex mutex,Func<bool> installationApproved,
         Func<string,bool> effectiveParentApproved,Func<bool> artifactApproved,ReadOnlyMemory<byte> draft,
         Func<bool> configurationApproved,Func<bool> retainedAuditProvisioningApproved)
     {
-        using var mutex=WindowsInstallerMutex.Acquire();
         bool Current()
         {
             using var impersonated=WindowsIdentity.GetCurrent(true);
@@ -55,8 +59,16 @@ internal static class WindowsFreshInstallStaging
                     throw new InvalidOperationException("INSTALL_STORAGE_UNAVAILABLE");
             }
         }
-        void Verify()
-        {
+        return FreshInstallStaging.Run(Current,Precheck,
+            ()=>WindowsInstallDirectories.CreateFresh(plan.Layout,plan.AccountSid,effectiveParentApproved,Current()),
+            ()=>WindowsEmergencyMarkerProvisioning.CreateFresh(plan.Layout,plan.AccountSid,Current(),effectiveParentApproved),
+            ()=>WindowsInstallArtifact.CopyCurrentExecutable(plan,Current,effectiveParentApproved,artifactApproved),()=>VerifyStagedFiles(plan,draft),
+            ()=>WindowsFreshInstallConfiguration.WriteFresh(plan,draft,Current,effectiveParentApproved),
+            ()=>WindowsFreshInstallAudit.CreateFresh(plan,Current,effectiveParentApproved),
+            ()=>WindowsFreshInstallAudit.PrepareRetainedServiceFiles(plan,mutex,Current,effectiveParentApproved));
+    }
+    private static void VerifyStagedFiles(ServiceRegistrationPlan plan,ReadOnlyMemory<byte> draft)
+    {
             var acl=new InstallDirectoryAcl(plan.AccountSid);
             if(plan.Layout.Directories.Any(d=>!acl.VerifyDirectory(d.Path,d.Access)))
                 throw new InvalidOperationException("INSTALL_DIRECTORY_ACL_MISMATCH");
@@ -71,13 +83,57 @@ internal static class WindowsFreshInstallStaging
             using var config=new FileStream(plan.Layout.Config,FileMode.Open,FileAccess.Read,FileShare.Read);
             FreshInstallConfiguration.Verify(config,draft,plan.AccountSid);
             WindowsFreshInstallAudit.VerifyRetained(plan);
+    }
+
+    // Connected disabled-only transaction. All mutation and verification run
+    // synchronously under one acquired native mutex. No GUI caller or startup.
+    internal static DisabledInstallResult StageAndRegisterDisabled(ServiceRegistrationPlan plan,SecureString password,
+        ReadOnlyMemory<byte> disabledDraft,Func<bool> installationApproved,Func<string,bool> effectiveParentApproved,
+        Func<bool> artifactApproved,Func<bool> configurationApproved,Func<bool> retainedAuditProvisioningApproved,
+        Func<bool> registrationApproved,Func<ServiceRegistrationEvidence> independentEvidence)
+    {
+        ArgumentNullException.ThrowIfNull(plan);ArgumentNullException.ThrowIfNull(password);
+        ArgumentNullException.ThrowIfNull(installationApproved);ArgumentNullException.ThrowIfNull(effectiveParentApproved);
+        ArgumentNullException.ThrowIfNull(artifactApproved);ArgumentNullException.ThrowIfNull(configurationApproved);
+        ArgumentNullException.ThrowIfNull(retainedAuditProvisioningApproved);ArgumentNullException.ThrowIfNull(registrationApproved);
+        ArgumentNullException.ThrowIfNull(independentEvidence);
+        WindowsServiceRegistration.ValidatePassword(password);
+        if(disabledDraft.IsEmpty||disabledDraft.Length>256*1024)throw new InvalidDataException("INSTALL_CONFIG_SIZE");
+        byte[] draft=disabledDraft.ToArray();
+        try
+        {
+            using var mutex=WindowsInstallerMutex.Acquire();
+            bool Approved()
+            {
+                using var impersonated=WindowsIdentity.GetCurrent(true);
+                using var identity=WindowsIdentity.GetCurrent();
+                return mutex.IsHeld()&&impersonated is null&&new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator)&&
+                    installationApproved()&&artifactApproved()&&configurationApproved()&&retainedAuditProvisioningApproved()&&registrationApproved();
+            }
+            ServiceRegistrationEvidence Evidence()
+            {
+                if(!Approved())throw new UnauthorizedAccessException("SCM_PREREQUISITES_BLOCKED");
+                var evidence=independentEvidence();
+                if(!evidence.Ready)throw new UnauthorizedAccessException("SCM_PREREQUISITES_BLOCKED");
+                if(!effectiveParentApproved(Path.GetDirectoryName(plan.Layout.ProgramRoot)!)||
+                    !effectiveParentApproved(Path.GetDirectoryName(plan.Layout.DataRoot)!)||
+                    !effectiveParentApproved(plan.Layout.ProgramRoot)||!effectiveParentApproved(plan.Layout.DataRoot))
+                    throw new UnauthorizedAccessException("SCM_PARENT_UNAPPROVED");
+                WindowsFreshInstallConfiguration.VerifyIdentity(plan,draft);
+                VerifyStagedFiles(plan,draft);
+                if(!Approved())throw new UnauthorizedAccessException("SCM_PREREQUISITES_BLOCKED");
+                // Never synthesize independent effective ACL, audit or logon evidence.
+                return evidence;
+            }
+            return DisabledInstallTransaction.Run(Approved,
+                ()=>StageOwned(plan,mutex,Approved,effectiveParentApproved,artifactApproved,draft,configurationApproved,retainedAuditProvisioningApproved),
+                ()=>
+                {
+                    if(LocalPreflight.ReadServiceState()!=ObservedServiceState.Absent)
+                        throw new InvalidOperationException("SCM_EXISTING_OR_UNKNOWN");
+                    WindowsServiceRegistration.RegisterDisabled(plan,password,mutex,Evidence);
+                });
         }
-        return FreshInstallStaging.Run(Current,Precheck,
-            ()=>WindowsInstallDirectories.CreateFresh(plan.Layout,plan.AccountSid,effectiveParentApproved,Current()),
-            ()=>WindowsEmergencyMarkerProvisioning.CreateFresh(plan.Layout,plan.AccountSid,Current(),effectiveParentApproved),
-            ()=>WindowsInstallArtifact.CopyCurrentExecutable(plan,Current,effectiveParentApproved,artifactApproved),Verify,
-            ()=>WindowsFreshInstallConfiguration.WriteFresh(plan,draft,Current,effectiveParentApproved),
-            ()=>WindowsFreshInstallAudit.CreateFresh(plan,Current,effectiveParentApproved),
-            ()=>WindowsFreshInstallAudit.PrepareRetainedServiceFiles(plan,mutex,Current,effectiveParentApproved));
+        finally{CryptographicOperations.ZeroMemory(draft);}
     }
 }

@@ -47,7 +47,7 @@ internal static class WindowsInitialRoleBootstrap
             bool VerifyPending(string digest)=>Current()&&WindowsLocalRoleRecordStore.VerifyPending(plan,record,digest)&&Current();
             var ledger=OperationLedger.ForRetainedStorage(layout.AuditDatabase,Current);
             return InitialRoleBootstrapTransaction.Run(record,Current,()=>!ledger.HasAnyLocalRoleHistory(),
-                ()=>WindowsLocalRoleRecordStore.StageInitial(plan,mutex,r=>record.SameAs(r)&&Current()),
+                ()=>WindowsLocalRoleRecordStore.StageInitial(plan,mutex,record,r=>record.SameAs(r)&&Current()),
                 VerifyPending,digest=>ledger.PrepareLocalRoleBootstrap(record,digest,Peer,
                     (r,d)=>record.SameAs(r)&&d==digest&&VerifyPending(d),Current,DateTimeOffset.UtcNow),
                 receipt=>WindowsLocalRoleRecordStore.PromoteInitial(plan,mutex,receipt,

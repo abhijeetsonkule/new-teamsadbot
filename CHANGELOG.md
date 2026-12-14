@@ -227,3 +227,6 @@
 
 ## 2026-12-15 — P4 connected disabled SCM registration candidate
 - Verify run #67 (457 tests). Connect fresh staging and disabled SCM registration under one mutex; independent evidence and staged-file rechecks, secure password validation, final stopped-status check, six sequence tests pending. No actual install/start or activation.
+
+## 2026-12-15 — P4 bounded SCM recovery configuration
+- Verify run #68 (463 tests). Add fixed two-restart crash-only recovery policy with final no-action, native SCM configuration and exact readback inside disabled registration rollback boundary. Eleven synthetic tests pending. No service startup or production change.

@@ -139,3 +139,5 @@
 - P4 compile-first: correct omitted private method parameter rather than removing or weakening retained-audit approval. Defer SCM integration until corrective CI passes. No scope or security change.
 
 - P4: keep one installer mutex through disabled-only SCM registration; independent effective ACL/storage/logon evidence remains required, no inferred approvals. Final proof inside newly-created-handle rollback boundary, staged files preserved for reconciliation; no startup or complete installation claim. Native and intended identity acceptance outstanding.
+
+- P4: proposed bounded crash recovery delays 30s/120s, then no action; reset after quiet day, no non-crash recovery, arbitrary commands or reboot. Exact timing chosen since specification does not prescribe it. Native SCM needs SERVICE_START on installer create handle for configuring restart actions; no actual start call. Actual crash/logoff/reboot and identity/no-replay lab proof mandatory.

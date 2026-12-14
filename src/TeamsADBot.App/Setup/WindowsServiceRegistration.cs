@@ -67,7 +67,7 @@ internal static class WindowsServiceRegistration
             // CreateService fails when the name exists; never open or modify
             // a pre-existing service. Own process, disabled, normal error control.
             created=CreateServiceW(scm,ServiceRegistrationPlan.Name,"Teams AD Bot",
-                0x000F0007,ServiceRegistrationPlan.OwnProcess,ServiceRegistrationPlan.Disabled,1,
+                0x000F0017,ServiceRegistrationPlan.OwnProcess,ServiceRegistrationPlan.Disabled,1,
                 plan.BinaryCommand,null,IntPtr.Zero,null,plan.Account,secret);
         }
         finally{if(secret!=IntPtr.Zero)Marshal.ZeroFreeGlobalAllocUnicode(secret);}
@@ -84,8 +84,11 @@ internal static class WindowsServiceRegistration
                     throw new InvalidOperationException("SCM_SERVICE_SID_MISMATCH");
                 VerifyConfiguration(created,plan);
                 ApplyEnvironment(plan.Layout);
+                if(!Current())throw new InvalidOperationException("SCM_PREREQUISITES_BLOCKED");
+                ApplyRecovery(created);
                 if(!Current()||!auditPolicy.VerifyExisting(plan.Layout))throw new InvalidOperationException("SCM_PREREQUISITES_BLOCKED");
                 VerifyConfiguration(created,plan);
+                VerifyRecovery(created);
                 if(!QueryServiceStatus(created,out var status)||status.CurrentState!=1)
                     throw new InvalidOperationException("SCM_NOT_STOPPED");
             }
@@ -149,6 +152,83 @@ internal static class WindowsServiceRegistration
                 ace.AceFlags!=AceFlags.None||ace.AccessMask!=0xF01FF||!allowed.Remove(ace.SecurityIdentifier.Value))
                 throw new InvalidOperationException("SCM_DACL_MISMATCH");
     }
+    // SERVICE_START on the newly created handle is required by Windows for
+    // SC_ACTION_RESTART configuration; no actual StartService call exists.
+    private static void ApplyRecovery(ServiceHandle service)
+    {
+        int stride=Marshal.SizeOf<NativeRecoveryAction>();
+        IntPtr actions=Marshal.AllocHGlobal(stride*ServiceRecoveryPolicy.Actions.Count);
+        IntPtr empty=IntPtr.Zero;
+        try
+        {
+            empty=Marshal.StringToHGlobalUni(string.Empty);
+            for(int i=0;i<ServiceRecoveryPolicy.Actions.Count;i++)
+            {
+                var action=ServiceRecoveryPolicy.Actions[i];
+                Marshal.StructureToPtr(new NativeRecoveryAction{Type=action.Type,Delay=action.DelayMilliseconds},
+                    IntPtr.Add(actions,i*stride),false);
+            }
+            var config=new NativeRecovery{ResetSeconds=ServiceRecoveryPolicy.ResetSeconds,
+                RebootMessage=empty,Command=empty,Count=(uint)ServiceRecoveryPolicy.Actions.Count,Actions=actions};
+            uint crashOnly=0;
+            if(!ChangeRecovery(service,2,ref config)||!ChangeServiceConfig2W(service,4,ref crashOnly))
+                throw new InvalidOperationException("SCM_RECOVERY_SET_FAILED");
+            VerifyRecovery(service);
+        }
+        finally
+        {
+            if(empty!=IntPtr.Zero)Marshal.FreeHGlobal(empty);
+            Marshal.FreeHGlobal(actions);
+        }
+    }
+    private static void VerifyRecovery(ServiceHandle service)
+    {
+        QueryRecovery(service,2,IntPtr.Zero,0,out uint size);
+        if(size<(uint)Marshal.SizeOf<NativeRecovery>()||size>65536)
+            throw new InvalidOperationException("SCM_RECOVERY_READBACK_FAILED");
+        IntPtr buffer=Marshal.AllocHGlobal((int)size);
+        try
+        {
+            if(!QueryRecovery(service,2,buffer,size,out _)||
+                !QueryServiceConfig2W(service,4,out uint nonCrash,4,out uint needed)||needed>4||nonCrash>1)
+                throw new InvalidOperationException("SCM_RECOVERY_READBACK_FAILED");
+            var config=Marshal.PtrToStructure<NativeRecovery>(buffer);
+            int stride=Marshal.SizeOf<NativeRecoveryAction>();
+            bool InBuffer(IntPtr ptr,int bytes)
+            {
+                long start=buffer.ToInt64(),address=ptr.ToInt64();
+                return address>=start&&bytes>=0&&(ulong)(address-start)+(uint)bytes<=size;
+            }
+            bool NonEmptyOrInvalid(IntPtr ptr)=>ptr!=IntPtr.Zero&&
+                (!InBuffer(ptr,2)||Marshal.ReadInt16(ptr)!=0);
+            if(config.Count!=ServiceRecoveryPolicy.Actions.Count||!InBuffer(config.Actions,stride*(int)config.Count))
+                throw new InvalidOperationException("SCM_RECOVERY_READBACK_MISMATCH");
+            var actual=new List<ServiceRecoveryAction>();
+            for(int i=0;i<(int)config.Count;i++)
+            {
+                var action=Marshal.PtrToStructure<NativeRecoveryAction>(IntPtr.Add(config.Actions,i*stride));
+                actual.Add(new(action.Type,action.Delay));
+            }
+            if(!ServiceRecoveryPolicy.Matches(config.ResetSeconds,nonCrash!=0,
+                NonEmptyOrInvalid(config.RebootMessage),NonEmptyOrInvalid(config.Command),actual))
+                throw new InvalidOperationException("SCM_RECOVERY_READBACK_MISMATCH");
+        }
+        finally{Marshal.FreeHGlobal(buffer);}
+    }
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativeRecoveryAction {public uint Type,Delay;}
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativeRecovery
+    {
+        public uint ResetSeconds;
+        public IntPtr RebootMessage,Command;
+        public uint Count;
+        public IntPtr Actions;
+    }
+    [DllImport("advapi32.dll",EntryPoint="ChangeServiceConfig2W",ExactSpelling=true,SetLastError=true)]
+    private static extern bool ChangeRecovery(ServiceHandle service,uint level,ref NativeRecovery config);
+    [DllImport("advapi32.dll",EntryPoint="QueryServiceConfig2W",ExactSpelling=true,SetLastError=true)]
+    private static extern bool QueryRecovery(ServiceHandle service,uint level,IntPtr buffer,uint size,out uint needed);
     private static void ApplyEnvironment(InstallLayoutPlan layout)
     {
         using var machine=RegistryKey.OpenBaseKey(RegistryHive.LocalMachine,RegistryView.Registry64);

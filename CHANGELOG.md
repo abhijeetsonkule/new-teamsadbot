@@ -298,3 +298,6 @@
 
 ## 2026-12-15 — P4 approved ngrok acquisition maintenance
 - Verify run #91 (615 tests). Add protected release approval and explicit offline acquisition manager path with hash/PE/trust checks and audit receipts; two cases await CI. No vendor download, execution or live activation.
+
+## 2026-12-15 — P4 approved first-run ngrok acquisition
+- Verify run #92 (617 tests). Connect explicit acquisition consent and protected release evidence to the fresh install transaction; acquire after durable intent, before SCM registration, verify exact protected binary, record applied receipt. Two new staging cases await CI. No actual download, installation or live activation.

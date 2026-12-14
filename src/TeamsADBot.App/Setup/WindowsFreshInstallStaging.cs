@@ -93,7 +93,7 @@ internal static class WindowsFreshInstallStaging
     internal static DisabledInstallResult StageAndRegisterDisabled(ServiceRegistrationPlan plan,SecureString password,
         ReadOnlyMemory<byte> disabledDraft,Func<bool> installationApproved,Func<string,bool> effectiveParentApproved,
         Func<bool> artifactApproved,Func<bool> configurationApproved,Func<bool> retainedAuditProvisioningApproved,
-        Func<bool> registrationApproved,Func<WindowsInstallerMutex,ServiceRegistrationEvidence> independentEvidence,Func<bool> serviceLogonProbeApproved,InstallAuditBinding auditBinding,Func<bool>? startupTrialApproved=null,Func<bool>? autoStartApproved=null)
+        Func<bool> registrationApproved,Func<WindowsInstallerMutex,ServiceRegistrationEvidence> independentEvidence,Func<bool> serviceLogonProbeApproved,InstallAuditBinding auditBinding,Func<bool>? startupTrialApproved=null,Func<bool>? autoStartApproved=null,WindowsFreshAgentSession? agent=null)
     {
         ArgumentNullException.ThrowIfNull(plan);ArgumentNullException.ThrowIfNull(password);ArgumentNullException.ThrowIfNull(auditBinding);
         ArgumentNullException.ThrowIfNull(installationApproved);ArgumentNullException.ThrowIfNull(effectiveParentApproved);
@@ -116,7 +116,7 @@ internal static class WindowsFreshInstallStaging
                     installationApproved()&&artifactApproved()&&configurationApproved()&&retainedAuditProvisioningApproved()&&registrationApproved()&&serviceLogonProbeApproved();
             }
             OperationLedger? ledger=null;
-            bool intentCommitted=false,outcomeCommitted=false;
+            bool intentCommitted=false,outcomeCommitted=false,agentAcquired=false;
             bool AuditStorageCurrent()
             {
                 using var impersonated=WindowsIdentity.GetCurrent(true);
@@ -136,11 +136,12 @@ internal static class WindowsFreshInstallStaging
                     throw new UnauthorizedAccessException("SCM_PARENT_UNAPPROVED");
                 WindowsFreshInstallConfiguration.VerifyIdentity(plan,draft);
                 VerifyStagedFiles(plan,draft,!intentCommitted);
+                if(agentAcquired&&agent?.VerifyInstalled()!=true)throw new UnauthorizedAccessException("AGENT_INSTALL_READBACK");
                 if(!Approved())throw new UnauthorizedAccessException("SCM_PREREQUISITES_BLOCKED");
                 // Never synthesize independent effective ACL, audit or logon evidence.
                 return evidence;
             }
-            bool TrialApproved()=>Approved()&&startupTrialApproved is not null&&startupTrialApproved()&&independentEvidence(mutex).Ready&&
+            bool TrialApproved()=>Approved()&&(agent is null||agentAcquired&&agent.VerifyInstalled())&&startupTrialApproved is not null&&startupTrialApproved()&&independentEvidence(mutex).Ready&&
                 effectiveParentApproved(Path.GetDirectoryName(plan.Layout.ProgramRoot)!)&&
                 effectiveParentApproved(Path.GetDirectoryName(plan.Layout.DataRoot)!)&&
                 effectiveParentApproved(plan.Layout.ProgramRoot)&&effectiveParentApproved(plan.Layout.DataRoot);
@@ -157,6 +158,12 @@ internal static class WindowsFreshInstallStaging
                     if(!Approved())throw new UnauthorizedAccessException("INSTALL_AUDIT_UNAPPROVED");
                     ledger.PrepareInstallAudit(auditBinding,DateTimeOffset.UtcNow);
                     intentCommitted=true;
+                    if(agent is not null)
+                    {
+                        agent.Acquire(ledger,Approved,auditBinding.AdministratorSid);
+                        agentAcquired=true;
+                        _=Evidence();
+                    }
                     if(!Approved())throw new UnauthorizedAccessException("INSTALL_AUDIT_UNAPPROVED");
                     WindowsServiceLogonProof.VerifyOnce(plan,password,draft,mutex,()=>Approved()&&independentEvidence(mutex).Ready);
                     WindowsServiceRegistration.RegisterDisabled(plan,password,mutex,Evidence,

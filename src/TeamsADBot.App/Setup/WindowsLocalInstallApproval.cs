@@ -123,9 +123,10 @@ internal sealed class WindowsLocalInstallApproval:IDisposable
             throw new UnauthorizedAccessException("LOCAL_ROLE_INSTALL_APPROVAL_MISMATCH");
         return WindowsAgentAcquisition.Execute(plan,draft,record.ApprovalId,expected,agentApprovalPath,()=>Current(plan,draft),p=>Parent(plan,draft,p));
     }
-    internal DisabledInstallResult Execute(ServiceRegistrationPlan plan,ReadOnlyMemory<byte> draft,SecureString password)
+    internal DisabledInstallResult Execute(ServiceRegistrationPlan plan,ReadOnlyMemory<byte> draft,SecureString password,string? agentApprovalPath=null)
     {
-        bool Approved()=>Current(plan,draft);
+        using var agent=agentApprovalPath is null?null:WindowsFreshAgentSession.Open(plan,draft,record.ApprovalId,agentApprovalPath,()=>Current(plan,draft));
+        bool Approved()=>Current(plan,draft)&&(agent is null||agent.Current());
         if(!Approved())throw new UnauthorizedAccessException("INSTALL_APPROVAL_REVOKED");
         return WindowsFreshInstallStaging.StageAndRegisterDisabled(plan,password,draft,Approved,
             p=>Parent(plan,draft,p),Approved,Approved,Approved,Approved,
@@ -136,7 +137,7 @@ internal sealed class WindowsLocalInstallApproval:IDisposable
                 // synthetic observations. Native installer independently
                 // verifies actual structural access, logon and SCM readiness.
                 return new ServiceRegistrationEvidence(mutex.IsHeld(),current,current,current,current,current,current);
-            },Approved,new InstallAuditBinding(record.ApprovalId,scope.AdministratorSid),Approved,Approved);
+            },Approved,new InstallAuditBinding(record.ApprovalId,scope.AdministratorSid),Approved,Approved,agent);
     }
     public void Dispose()
     {

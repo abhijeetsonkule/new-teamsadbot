@@ -144,4 +144,37 @@ public sealed class TunnelCandidateTests
         Assert.Throws<UnauthorizedAccessException>(()=>AgentAcquisitionApproval.Parse(bytes,"FIXTURE",install,release.Version,new string('0',64),now));
         Assert.Throws<UnauthorizedAccessException>(()=>AgentAcquisitionApproval.Parse(bytes,"FIXTURE",install,release.Version,release.ExeSha256,now.AddHours(1)));
     }
+
+    [Fact]
+    public void NativeStagingWriterRunsOnlyAfterCurrentApprovalAndRetainsUncertainFile()
+    {
+        string folder=Path.Combine(Path.GetTempPath(),"teamsadbot-native-stage-"+Guid.NewGuid().ToString("N"));
+        System.IO.Directory.CreateDirectory(folder);
+        try
+        {
+            var zip=Zip();var release=Release(zip);var paths=new FixturePaths(true);int created=0;
+            FileStream NewFile(string path){created++;return new FileStream(path,FileMode.CreateNew,FileAccess.Write,FileShare.None);}
+            Assert.Throws<UnauthorizedAccessException>(()=>AgentAcquisition.StageNewApproved(release,zip,folder,paths,()=>false,_=>true,NewFile));
+            Assert.Equal(0,created);
+            Assert.Throws<InvalidDataException>(()=>AgentAcquisition.StageNewApproved(release,zip,folder,paths,()=>true,_=>false,NewFile));
+            Assert.Equal(1,created);
+            Assert.False(File.Exists(Path.Combine(folder,"ngrok.exe")));
+            Assert.Single(System.IO.Directory.GetFiles(folder));
+        }
+        finally{System.IO.Directory.Delete(folder,true);}
+    }
+    [Fact]
+    public void ApprovalRevocationDuringTrustCheckPreventsPromotion()
+    {
+        string folder=Path.Combine(Path.GetTempPath(),"teamsadbot-revoked-stage-"+Guid.NewGuid().ToString("N"));
+        System.IO.Directory.CreateDirectory(folder);
+        try
+        {
+            var zip=Zip();var release=Release(zip);bool current=true;
+            Assert.Throws<InvalidDataException>(()=>AgentAcquisition.StageNewApproved(release,zip,folder,new FixturePaths(true),
+                ()=>current,_=>{current=false;return true;}));
+            Assert.False(File.Exists(Path.Combine(folder,"ngrok.exe")));
+        }
+        finally{System.IO.Directory.Delete(folder,true);}
+    }
 }

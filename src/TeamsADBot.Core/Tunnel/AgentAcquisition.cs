@@ -86,7 +86,7 @@ public static class AgentAcquisition
     // Native composition must supply current approval and actual publisher/PE
     // verification. Verify staged bytes before promotion, then final readback.
     public static string StageNewApproved(AgentRelease release,byte[] archive,string approvedFolder,IProtectedPathVerifier paths,
-        Func<bool> currentApproval,Func<string,bool> verifyPublisher)
+        Func<bool> currentApproval,Func<string,bool> verifyPublisher,Func<string,FileStream>? createProtectedFile=null)
     {
         ArgumentNullException.ThrowIfNull(currentApproval);ArgumentNullException.ThrowIfNull(verifyPublisher);
         if(!currentApproval())throw new UnauthorizedAccessException("AGENT_APPROVAL_REVOKED");
@@ -97,24 +97,26 @@ public static class AgentAcquisition
         for(DirectoryInfo? d=new(approvedFolder);d is not null;d=d.Parent)
             if((d.Attributes&FileAttributes.ReparsePoint)!=0)throw new InvalidOperationException("AGENT_PATH_NOT_APPROVED");
         string final=Path.Combine(approvedFolder,"ngrok.exe");
-        if(File.Exists(final))throw new IOException("AGENT_EXISTS");
+        if(File.Exists(final)||System.IO.Directory.Exists(final))throw new IOException("AGENT_EXISTS");
         string staged=Path.Combine(approvedFolder,"agent-"+Guid.NewGuid().ToString("N")+".tmp");
         bool created=false;
         try
         {
-            using(var f=new FileStream(staged,FileMode.CreateNew,FileAccess.Write,FileShare.None))
+            if(!currentApproval()||!paths.IsApproved(approvedFolder,true))throw new UnauthorizedAccessException("AGENT_APPROVAL_REVOKED");
+            using(var f=createProtectedFile is null?new FileStream(staged,FileMode.CreateNew,FileAccess.Write,FileShare.None):createProtectedFile(staged))
             {
                 created=true;
-                if(!paths.IsApproved(staged,false))throw new InvalidOperationException("AGENT_PATH_NOT_APPROVED");
+                if(f.Length!=0||!f.CanWrite)throw new InvalidOperationException("AGENT_STAGING_NOT_NEW");
                 f.Write(binary);f.Flush(true);
             }
             if(!VerifyExisting(release,staged,paths)||!verifyPublisher(staged)||!currentApproval())throw new InvalidDataException("AGENT_STAGING_REJECTED");
-            if(!paths.IsApproved(approvedFolder,true))throw new InvalidOperationException("AGENT_PATH_NOT_APPROVED");
+            if(!paths.IsApproved(approvedFolder,true)||!currentApproval())throw new InvalidOperationException("AGENT_PATH_NOT_APPROVED");
             File.Move(staged,final,false);
             if(!VerifyExisting(release,final,paths)||!verifyPublisher(final)||!currentApproval())throw new InvalidDataException("AGENT_STAGING_REJECTED");
             return final;
         }
-        finally{if(created&&File.Exists(staged))File.Delete(staged);}
+        finally{if(createProtectedFile is null&&created&&File.Exists(staged))File.Delete(staged);}
+        // Native staging preserves uncertain files for explicit reconciliation.
     }
     public static bool VerifyExisting(AgentRelease release,string path,IProtectedPathVerifier paths)
     {

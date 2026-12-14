@@ -50,7 +50,8 @@ internal static class WindowsAgentAcquisition
             // Keep the thread-bound installer mutex on this worker thread.
             byte[] archive=AgentAcquisition.DownloadAsync(approval.Release).GetAwaiter().GetResult();
             if(!Approved())throw new UnauthorizedAccessException("AGENT_APPROVAL_REVOKED");
-            AgentAcquisition.StageNewApproved(approval.Release,archive,plan.Layout.AgentFolder,paths,Approved,Publisher);
+            AgentAcquisition.StageNewApproved(approval.Release,archive,plan.Layout.AgentFolder,paths,Approved,Publisher,
+                f=>WindowsFreshAgentSession.CreateProtectedFile(f,plan.AccountSid));
             string receipt=ledger.RecordAgentAcquisition(approval,()=>Approved()?sid:null,()=>Approved()&&
                 AgentAcquisition.VerifyExisting(approval.Release,path,paths),true,DateTimeOffset.UtcNow);
             return "Approved binary staged, hash and trust checked. Receipt: "+receipt+". No launch or live activation.";

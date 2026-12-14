@@ -86,11 +86,11 @@ internal static class WindowsFreshInstallStaging
     }
 
     // Connected write-disabled transaction. All mutation and verification run
-    // synchronously under one acquired native mutex. No GUI caller or startup.
+    // synchronously under one acquired native mutex. Local approval entry supplies current independent evidence.
     internal static DisabledInstallResult StageAndRegisterDisabled(ServiceRegistrationPlan plan,SecureString password,
         ReadOnlyMemory<byte> disabledDraft,Func<bool> installationApproved,Func<string,bool> effectiveParentApproved,
         Func<bool> artifactApproved,Func<bool> configurationApproved,Func<bool> retainedAuditProvisioningApproved,
-        Func<bool> registrationApproved,Func<ServiceRegistrationEvidence> independentEvidence,Func<bool> serviceLogonProbeApproved,Func<bool>? startupTrialApproved=null,Func<bool>? autoStartApproved=null)
+        Func<bool> registrationApproved,Func<WindowsInstallerMutex,ServiceRegistrationEvidence> independentEvidence,Func<bool> serviceLogonProbeApproved,Func<bool>? startupTrialApproved=null,Func<bool>? autoStartApproved=null)
     {
         ArgumentNullException.ThrowIfNull(plan);ArgumentNullException.ThrowIfNull(password);
         ArgumentNullException.ThrowIfNull(installationApproved);ArgumentNullException.ThrowIfNull(effectiveParentApproved);
@@ -115,7 +115,7 @@ internal static class WindowsFreshInstallStaging
             ServiceRegistrationEvidence Evidence()
             {
                 if(!Approved())throw new UnauthorizedAccessException("SCM_PREREQUISITES_BLOCKED");
-                var evidence=independentEvidence();
+                var evidence=independentEvidence(mutex);
                 if(!evidence.Ready)throw new UnauthorizedAccessException("SCM_PREREQUISITES_BLOCKED");
                 if(!effectiveParentApproved(Path.GetDirectoryName(plan.Layout.ProgramRoot)!)||
                     !effectiveParentApproved(Path.GetDirectoryName(plan.Layout.DataRoot)!)||
@@ -127,7 +127,7 @@ internal static class WindowsFreshInstallStaging
                 // Never synthesize independent effective ACL, audit or logon evidence.
                 return evidence;
             }
-            bool TrialApproved()=>Approved()&&startupTrialApproved is not null&&startupTrialApproved()&&independentEvidence().Ready&&
+            bool TrialApproved()=>Approved()&&startupTrialApproved is not null&&startupTrialApproved()&&independentEvidence(mutex).Ready&&
                 effectiveParentApproved(Path.GetDirectoryName(plan.Layout.ProgramRoot)!)&&
                 effectiveParentApproved(Path.GetDirectoryName(plan.Layout.DataRoot)!)&&
                 effectiveParentApproved(plan.Layout.ProgramRoot)&&effectiveParentApproved(plan.Layout.DataRoot);
@@ -140,7 +140,7 @@ internal static class WindowsFreshInstallStaging
                     if(LocalPreflight.ReadServiceState()!=ObservedServiceState.Absent)
                         throw new InvalidOperationException("SCM_EXISTING_OR_UNKNOWN");
                     _=Evidence();
-                    WindowsServiceLogonProof.VerifyOnce(plan,password,draft,mutex,()=>Approved()&&independentEvidence().Ready);
+                    WindowsServiceLogonProof.VerifyOnce(plan,password,draft,mutex,()=>Approved()&&independentEvidence(mutex).Ready);
                     WindowsServiceRegistration.RegisterDisabled(plan,password,mutex,Evidence,
                         startupTrialApproved is null?null:TrialApproved,draft,autoStartApproved is null?null:FinalApproved);
                 });

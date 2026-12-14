@@ -1,4 +1,5 @@
 using System.IO;
+using System.Security;
 
 using System.Security.Cryptography;
 using System.Security.Principal;
@@ -22,6 +23,7 @@ internal sealed class SetupWizardWindow : Window
     private readonly Button back=new(){Content="Back",MinWidth=90,Margin=new Thickness(4)};
     private readonly Button next=new(){Content="Next",MinWidth=90,Margin=new Thickness(4)};
     private int step;
+    private bool installing;
     public SetupWizardWindow()
     {
         Title="Teams AD Bot — Setup (development; disabled)";
@@ -41,7 +43,7 @@ internal sealed class SetupWizardWindow : Window
         nav.Children.Add(back);nav.Children.Add(next);nav.Children.Add(cancel);footer.Children.Add(nav);
         DockPanel.SetDock(footer,Dock.Bottom);layout.Children.Add(footer);
         layout.Children.Add(new ScrollViewer{Content=content,VerticalScrollBarVisibility=ScrollBarVisibility.Auto});
-        Content=layout;Closed+=(_,_)=>ClearSecrets();ShowPage();
+        Content=layout;Closing+=(_,e)=>{if(installing)e.Cancel=true;};Closed+=(_,_)=>ClearSecrets();ShowPage();
     }
     private void ShowPage()
     {heading.Text=$"{step+1} / 6 — {titles[step]}";content.Content=pages[step];back.IsEnabled=step>0;next.IsEnabled=step<5;status.Text="";}
@@ -131,7 +133,10 @@ internal sealed class SetupWizardWindow : Window
         var reviewText=new TextBlock{TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,6,0,10)};
         AddButton(p,"Review fresh installation prerequisites",()=>ReviewInstallation(scmAccount.Text,releaseHash.Text,reviewText));
         p.Children.Add(reviewText);
-        Note(p,"Review is read-only and is not authorization. Independent effective-access, service-logon and deployment approvals remain required. No SCM password collected until an approved installer entry is available.");
+        Note(p,"The preliminary review is not authorization. An approved local record is required for the exact host, configuration and executable. Review written owner approvals independently; reference IDs alone do not prove their authenticity.");
+        AddButton(p,"Show local approval record template",()=>ShowInstallApprovalTemplate(scmAccount.Text,releaseHash.Text));
+        AddButton(p,"Install approved write-disabled service",()=>InstallApproved(scmAccount.Text,releaseHash.Text));
+        Note(p,"Installation uses the local administrator-only approval record, then asks for the dedicated SCM password. The status, unlock and reset features stay OFF. Never upload the approval template or record to Git or chat.");
         AddButton(p,"Validate disabled draft",()=>ValidateOrSave(false));AddButton(p,"Save new encrypted draft",()=>ValidateOrSave(true));
         Note(p,"Save requires elevated administrator and pre-existing protected ProgramData root. Existing config is not overwritten. Saving a draft into an existing root is not a fresh installation; reconcile existing paths before retrying.");
         var packageVersion=new TextBox{Text="2.1.0",MaxLength=32,MinHeight=28};
@@ -142,6 +147,85 @@ internal sealed class SetupWizardWindow : Window
         p.Children.Add(reviewed);
         AddButton(p,"Generate Teams app ZIP candidate",()=>ExportTeamsPackage(packageVersion.Text,priorVersion.Text,reviewed.IsChecked==true));
         Note(p,"Candidate only. Official schema validation and Teams administrator upload/acceptance still required. No credentials or engineer inventory included.");
+    }
+    private (ServiceRegistrationPlan Plan,byte[] Draft) InstallSnapshot(string account,string hash)
+    {
+        var values=new Dictionary<string,string>(StringComparer.Ordinal);
+        byte[]? draft=null;
+        try
+        {
+            foreach(var item in fields)values[item.Key]=item.Value is PasswordBox secret?secret.Password:((TextBox)item.Value).Text;
+            draft=SetupDraftBuilder.Build(values,engineers);
+            var plan=ServiceRegistrationPlan.Create(LocalPreflight.Layout(),account,values["activeDirectory.serviceAccountSid"],hash);
+            var snapshot=(plan,draft);draft=null;return snapshot;
+        }
+        finally{values.Clear();if(draft is not null)CryptographicOperations.ZeroMemory(draft);}
+    }
+    private void ShowInstallApprovalTemplate(string account,string hash)
+    {
+        byte[]? draft=null;
+        try
+        {
+            var snapshot=InstallSnapshot(account,hash);draft=snapshot.Draft;
+            var scope=WindowsLocalInstallApproval.ScopeFor(snapshot.Plan,draft);
+            var window=new Window{Owner=this,Title="Local only — approval record template",Width=700,Height=520,
+                WindowStartupLocation=WindowStartupLocation.CenterOwner};
+            var panel=new DockPanel{Margin=new Thickness(12)};
+            var text=new TextBlock{Text="Local administrative use only. Contains private scope and a configuration digest. Do not share. Replace empty GUIDs only with actual written approval references; save the completed record in a protected administrator-only directory/file. Maximum one hour validity.",
+                TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,8)};
+            DockPanel.SetDock(text,Dock.Top);panel.Children.Add(text);
+            panel.Children.Add(new TextBox{Text=LocalInstallApproval.Template(scope,DateTimeOffset.UtcNow),IsReadOnly=true,
+                AcceptsReturn=true,TextWrapping=TextWrapping.Wrap,VerticalScrollBarVisibility=ScrollBarVisibility.Auto});
+            window.Content=panel;window.ShowDialog();
+        }
+        catch{status.Text="BLOCKED: validate draft, approved artifact digest and elevated administrator before preparing a local approval template.";}
+        finally{if(draft is not null)CryptographicOperations.ZeroMemory(draft);}
+    }
+    private SecureString? RequestServicePassword()
+    {
+        var window=new Window{Owner=this,Title="Dedicated service-account password",Width=460,Height=190,
+            WindowStartupLocation=WindowStartupLocation.CenterOwner,ResizeMode=ResizeMode.NoResize};
+        var panel=new StackPanel{Margin=new Thickness(12)};
+        Note(panel,"One service-logon probe will be attempted. A failed credential can contribute to account lockout. No password will be saved by the application.");
+        var box=new PasswordBox{MaxLength=1024,MinHeight=30};panel.Children.Add(box);
+        AddButton(panel,"Approve and install",()=>{using var candidate=box.SecurePassword;if(candidate.Length>0)window.DialogResult=true;});
+        window.Content=panel;
+        try
+        {
+            if(window.ShowDialog()!=true)return null;
+            var secret=box.SecurePassword;secret.MakeReadOnly();return secret;
+        }
+        finally{box.Clear();}
+    }
+    private async void InstallApproved(string account,string hash)
+    {
+        if(installing||checkingDirectory)return;
+        byte[]? draft=null;
+        try
+        {
+            var snapshot=InstallSnapshot(account,hash);draft=snapshot.Draft;
+            var dialog=new Microsoft.Win32.OpenFileDialog{Filter="Local approval record (*.json)|*.json",CheckFileExists=true,Multiselect=false};
+            if(dialog.ShowDialog(this)!=true)return;
+            using var approval=WindowsLocalInstallApproval.Open(dialog.FileName,snapshot.Plan,draft);
+            installing=true;IsEnabled=false;
+            var report=await Task.Run(()=>WindowsFreshInstallReview.Collect(snapshot.Draft,account,snapshot.Plan.AccountSid,hash));
+            IsEnabled=true;
+            if(!report.PreliminaryChecksPassed||!approval.Current(snapshot.Plan,draft))
+            {status.Text="BLOCKED: repeat prerequisite review; approval or current local evidence unavailable.";return;}
+            if(MessageBox.Show(this,"Confirm you independently reviewed every referenced written owner approval for this exact scope. The service will be started and configured for automatic startup with all AD features OFF. No production activation is granted. Proceed?",
+                "Confirm local installation",MessageBoxButton.YesNo,MessageBoxImage.Warning)!=MessageBoxResult.Yes)return;
+            using var password=RequestServicePassword();
+            if(password is null)return;
+            installing=true;IsEnabled=false;
+            status.Text="Executing approved local installation; AD operations remain disabled.";
+            var result=await Task.Run(()=>approval.Execute(snapshot.Plan,snapshot.Draft,password));
+            status.Text=result.RunningWriteDisabled?
+                "PASS: write-disabled service running at the final installer check. Full installation/production acceptance remains pending. Generate the local Teams ZIP separately.":
+                $"BLOCKED: installer step {result.Step}; staging step {result.Staging?.Step.ToString()??"not reached"}. "+
+                (result.ReconciliationRequired?"Reconciliation required; preserve existing data and review with the host administrator.":"No successful installation reported.");
+        }
+        catch{status.Text="BLOCKED: approval, local prerequisite or installer execution failed. Inspect local service/path state before retrying. No activation granted.";}
+        finally{installing=false;IsEnabled=true;ClearSecrets();if(draft is not null)CryptographicOperations.ZeroMemory(draft);}
     }
     private async void ReviewInstallation(string account,string hash,TextBlock output)
     {

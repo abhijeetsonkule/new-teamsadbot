@@ -1,0 +1,115 @@
+using System.IO;
+using System.Runtime.Versioning;
+using System.Security;
+using System.Security.AccessControl;
+using System.Security.Cryptography;
+using System.Security.Principal;
+using TeamsADBot.Core.Audit;
+using TeamsADBot.Core.Configuration;
+
+namespace TeamsADBot.App.Setup;
+
+// Administrator-owned local record, pinned through the transaction. The
+// administrator must independently review the referenced written evidence.
+// This is not a signature-verification or production authorization provider.
+[SupportedOSPlatform("windows")]
+internal sealed class WindowsLocalInstallApproval:IDisposable
+{
+    private readonly string path;
+    private readonly FileStream file;
+    private readonly LocalInstallApproval record;
+    private readonly InstallApprovalScope scope;
+    private readonly byte[] digest;
+    private bool disposed;
+    private WindowsLocalInstallApproval(string path,FileStream file,LocalInstallApproval record,InstallApprovalScope scope,byte[] digest)
+    {this.path=path;this.file=file;this.record=record;this.scope=scope;this.digest=digest;}
+    internal Guid ApprovalId=>record.ApprovalId;
+    internal static InstallApprovalScope ScopeFor(ServiceRegistrationPlan plan,ReadOnlyMemory<byte> draft)
+    {
+        using var impersonated=WindowsIdentity.GetCurrent(true);
+        using var identity=WindowsIdentity.GetCurrent();
+        if(impersonated is not null||!new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator)||identity.User is null)
+            throw new UnauthorizedAccessException("INSTALL_APPROVAL_ADMIN_REQUIRED");
+        return InstallApprovalScope.Create(plan,draft,Environment.MachineName,identity.User.Value);
+    }
+    private static bool ProtectedPath(string path,string sid)
+    {
+        if(!Path.IsPathFullyQualified(path)||path.StartsWith(@"\\",StringComparison.Ordinal)||
+            !string.Equals(Path.GetFullPath(path),path,StringComparison.OrdinalIgnoreCase)||
+            (File.GetAttributes(path)&(FileAttributes.Directory|FileAttributes.ReparsePoint))!=0)return false;
+        string folder=Path.GetDirectoryName(path)!;
+        if(!new InstallDirectoryAcl(sid).VerifyDirectory(folder,InstallDirectoryAccess.AdministratorsOnly))return false;
+        return BackupFilePolicy.Matches(new RawSecurityDescriptor(new FileInfo(path)
+            .GetAccessControl(AccessControlSections.Owner|AccessControlSections.Access).GetSecurityDescriptorBinaryForm(),0));
+    }
+    internal static WindowsLocalInstallApproval Open(string path,ServiceRegistrationPlan plan,ReadOnlyMemory<byte> draft)
+    {
+        var scope=ScopeFor(plan,draft);
+        if(!ProtectedPath(path,plan.AccountSid))throw new UnauthorizedAccessException("INSTALL_APPROVAL_PATH");
+        var file=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read);
+        try
+        {
+            if(file.Length is <1 or >16384)throw new InvalidDataException("INSTALL_APPROVAL_SIZE");
+            byte[] bytes=new byte[(int)file.Length];
+            try
+            {
+                file.ReadExactly(bytes);
+                var approval=LocalInstallApproval.Parse(bytes,scope,DateTimeOffset.UtcNow);
+                var session=new WindowsLocalInstallApproval(path,file,approval,scope,SHA256.HashData(bytes));
+                if(!session.Current(plan,draft))throw new UnauthorizedAccessException("INSTALL_APPROVAL_REVOKED");
+                return session;
+            }
+            finally{CryptographicOperations.ZeroMemory(bytes);}
+        }
+        catch{file.Dispose();throw;}
+    }
+    internal bool Current(ServiceRegistrationPlan plan,ReadOnlyMemory<byte> draft)
+    {
+        if(disposed)return false;
+        try
+        {
+            if(ScopeFor(plan,draft)!=scope||!record.Matches(scope,DateTimeOffset.UtcNow)||
+                !ProtectedPath(path,plan.AccountSid)||file.Length is <1 or >16384)return false;
+            file.Position=0;
+            return CryptographicOperations.FixedTimeEquals(digest,SHA256.HashData(file));
+        }
+        catch(Exception ex) when(ex is not OutOfMemoryException){return false;}
+    }
+    // Exact scope of written effective-parent review, plus current structural
+    // checks. Existing system-parent effective rights are not inferred here.
+    private bool Parent(ServiceRegistrationPlan plan,ReadOnlyMemory<byte> draft,string candidate)
+    {
+        if(!Current(plan,draft))return false;
+        var layout=plan.Layout;
+        if(candidate==layout.ProgramRoot||candidate==layout.DataRoot)
+            return new InstallDirectoryAcl(plan.AccountSid).VerifyDirectory(candidate,InstallDirectoryAccess.ServiceRead);
+        if(candidate!=Path.GetDirectoryName(layout.ProgramRoot)&&candidate!=Path.GetDirectoryName(layout.DataRoot))return false;
+        try
+        {
+            if(new DriveInfo(Path.GetPathRoot(candidate)!).DriveFormat!="NTFS")return false;
+            for(DirectoryInfo? d=new(candidate);d is not null;d=d.Parent)
+                if(!d.Exists||(d.Attributes&FileAttributes.ReparsePoint)!=0)return false;
+            return true;
+        }
+        catch{return false;}
+    }
+    internal DisabledInstallResult Execute(ServiceRegistrationPlan plan,ReadOnlyMemory<byte> draft,SecureString password)
+    {
+        bool Approved()=>Current(plan,draft);
+        if(!Approved())throw new UnauthorizedAccessException("INSTALL_APPROVAL_REVOKED");
+        return WindowsFreshInstallStaging.StageAndRegisterDisabled(plan,password,draft,Approved,
+            p=>Parent(plan,draft,p),Approved,Approved,Approved,Approved,
+            mutex=>
+            {
+                bool current=Approved();
+                // These flags represent reviewed written owner evidence, not
+                // synthetic observations. Native installer independently
+                // verifies actual structural access, logon and SCM readiness.
+                return new ServiceRegistrationEvidence(mutex.IsHeld(),current,current,current,current,current,current);
+            },Approved,Approved,Approved);
+    }
+    public void Dispose()
+    {
+        if(disposed)return;disposed=true;file.Dispose();CryptographicOperations.ZeroMemory(digest);
+    }
+}

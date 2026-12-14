@@ -251,3 +251,6 @@
 
 ## 2026-12-15 — P4 dedicated service logon/effective-access probe
 - Verify run #75 (518 tests). Require separately approved one-attempt dedicated service logon after staging and before SCM create; actual token and existing-object access checks, retained transaction rollback, six policy tests pending. No actual account logon or service operation performed.
+
+## 2026-12-15 — P4 scoped local approval and WPF installer entry
+- Verify run #76 (524 tests). Add local protected approval record and exact host/admin/plan/draft scope, expiry, owner references, local password prompt and actual native installer source invocation. Six synthetic tests pending. No actual account logon, installation, external approval verification or activation.

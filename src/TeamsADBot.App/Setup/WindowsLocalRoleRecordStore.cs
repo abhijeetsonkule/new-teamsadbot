@@ -151,8 +151,10 @@ internal static class WindowsLocalRoleRecordStore
         Func<LocalManagerRoleRecord,string,bool> currentApproval)=>
         ReadInitial(plan,currentServiceOwnershipApproved,effectiveParentApproved,currentApproval,null);
 
-    // Separate elevated maintenance path; the caller must hold exclusive
-    // stopped-service ownership. Never used as the service reader fallback.
+    // Separate elevated maintenance path; the caller must prove exclusive
+    // approved installation ownership. Backup/bootstrap require stopped SCM;
+    // emergency stop-only caller may verify registered ownership instead.
+    // Never used as the service reader fallback.
     internal static LocalManagerRoleSnapshot? ReadCurrentInitialForMaintenance(ServiceRegistrationPlan plan,
         Func<bool> currentServiceOwnershipApproved,Func<string,bool> effectiveParentApproved,
         Func<LocalManagerRoleRecord,string,bool> currentApproval,string administratorSid)=>

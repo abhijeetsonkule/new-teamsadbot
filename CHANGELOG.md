@@ -283,3 +283,6 @@
 
 ## 2026-12-15 — P4 manual encrypted audit backup and restore rehearsal UI
 - Verify run #86 (587 tests). Wire protected offline manager backup and exact ciphertext/receipt-bound in-memory restore rehearsal; three synthetic cases await CI. No live restore, scheduling, full DR or host operation.
+
+## 2026-12-15 — P4 emergency local write-disable
+- Verify run #87 (590 tests). Add STOP-only local manager UI, registered ownership and current mapped role checks, verified durable marker and separate audit outcome, five synthetic cases await CI. No re-enable, live service acknowledgement or production operations.

@@ -51,10 +51,24 @@ public sealed class EmergencyWriteLatch
         if(!authorizedLocalAdministrator())throw new UnauthorizedAccessException("EMERGENCY_ADMIN_REQUIRED");
         Interlocked.Exchange(ref observedStop,1);
         VerifyPath();
+        if(!authorizedLocalAdministrator())throw new UnauthorizedAccessException("EMERGENCY_ADMIN_REQUIRED");
         using var file=new FileStream(path,FileMode.Open,FileAccess.ReadWrite,FileShare.None);
         if(file.Length!=1)throw new InvalidDataException("EMERGENCY_MARKER_INVALID");
+        if(!authorizedLocalAdministrator())throw new UnauthorizedAccessException("EMERGENCY_ADMIN_REQUIRED");
         file.Position=0;file.WriteByte(1);file.Flush(true);
         file.Position=0;
         if(file.ReadByte()!=1)throw new IOException("EMERGENCY_MARKER_READBACK_FAILED");
+    }
+    // Unlike IsStopped, this confirms actual durable marker contents;
+    // missing/corrupt/locked state blocks writes but is not a success receipt.
+    public bool ConfirmPersistedStop()
+    {
+        try
+        {
+            VerifyPath();
+            using var file=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read);
+            return file.Length==1&&file.ReadByte()==1;
+        }
+        catch(Exception ex) when(ex is not OutOfMemoryException){return false;}
     }
 }

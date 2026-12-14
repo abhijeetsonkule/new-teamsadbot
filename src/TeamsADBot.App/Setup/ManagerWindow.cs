@@ -33,6 +33,10 @@ internal sealed class ManagerWindow:Window
                 HorizontalAlignment=HorizontalAlignment.Left,Margin=new Thickness(0,6,0,0)};
             backup.Click+=(_,_)=>new ManagerRoleBootstrapWindow(this,backup:true).ShowDialog();
             top.Children.Add(backup);
+            var emergency=new Button{Content="Emergency write-disable",Padding=new Thickness(12,6,12,6),
+                HorizontalAlignment=HorizontalAlignment.Left,Margin=new Thickness(0,6,0,0)};
+            emergency.Click+=(_,_)=>new EmergencyDisableWindow(this).ShowDialog();
+            top.Children.Add(emergency);
         }
         top.Children.Add(summary);
         DockPanel.SetDock(top,Dock.Top);panel.Children.Add(top);

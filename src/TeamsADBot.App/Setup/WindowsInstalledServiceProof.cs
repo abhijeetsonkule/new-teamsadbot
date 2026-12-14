@@ -90,6 +90,38 @@ internal sealed class WindowsInstalledServiceProof:IDisposable
         if(!Current())throw Denied();
         return result;
     }
+    // Emergency marker ownership proof only: query fixed SCM registration
+    // and pin exact protected disk artifact. No process manipulation and no
+    // requirement that the service is stopped; transitions must not prevent
+    // requesting STOP. Does not attest running code or service acknowledgement.
+    internal static T WithRegisteredInstallation<T>(ServiceRegistrationPlan plan,Func<bool> approved,Func<Func<bool>,T> action)
+    {
+        ArgumentNullException.ThrowIfNull(plan);ArgumentNullException.ThrowIfNull(approved);ArgumentNullException.ThrowIfNull(action);
+        if(!approved()||!plan.Layout.Directories.SequenceEqual(LocalPreflight.Layout().Directories))throw Denied();
+        using var scm=OpenSCManagerW(null,null,1);
+        if(scm.IsInvalid)throw Denied();
+        using var service=OpenServiceW(scm,ServiceRegistrationPlan.Name,5);
+        if(service.IsInvalid)throw Denied();
+        var paths=new WindowsConfigPathVerifier(plan.Layout.ProgramRoot,plan.AccountSid);
+        if(!paths.IsApproved(plan.Layout.ProgramRoot,true)||!paths.IsApproved(plan.Layout.Executable,false))throw Denied();
+        using var image=new FileStream(plan.Layout.Executable,FileMode.Open,FileAccess.Read,FileShare.Read);
+        if(image.Length is <2 or >512*1024*1024||
+            !CryptographicOperations.FixedTimeEquals(SHA256.HashData(image),Convert.FromHexString(plan.ExecutableSha256)))throw Denied();
+        bool Current()
+        {
+            try
+            {
+                if(!approved()||!paths.IsApproved(plan.Layout.ProgramRoot,true)||!paths.IsApproved(plan.Layout.Executable,false))return false;
+                var cfg=ReadConfig(service);
+                return cfg.StartType is 2 or 3 or 4&&cfg.Command==plan.BinaryCommand&&cfg.AccountSid==plan.AccountSid&&approved();
+            }
+            catch(Exception ex) when(ex is not OutOfMemoryException){return false;}
+        }
+        if(!Current())throw Denied();
+        // No post-action authorization exception may mask a confirmed STOP.
+        // The caller separately reports persisted marker and audit evidence.
+        return action(Current);
+    }
     private static UnauthorizedAccessException Denied()=>new("LOCAL_MANAGER_SERVER_UNVERIFIED");
     internal bool Verify(uint connectedPid)
     {

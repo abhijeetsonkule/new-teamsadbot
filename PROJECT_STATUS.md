@@ -8,11 +8,11 @@ Specification: v2.1. Time-box limit: 300 minutes; no claim that 300 minutes were
 | P1 | PASS — development gate | Run #15: 110 tests, locked Windows compile and inactive EXE; core status/unlock/reset primitives and synthetic workflows pass. Native execution remains unregistered; actual AD lab acceptance and P3 secure handover pending. |
 | P2 | PASS — development gate | Run #19: 144 tests, signed synthetic SDK HTTP help/status/unlock/reset initiation and cards pass. Actual tenant/client acceptance pending. |
 | P3 | PASS — development gate | Run #29: 174 tests; joined signed SDK/HTTPS synthetic reset, one-time reveal, sanitized handover result, scheme isolation and replay denial passed. Real OIDC, AD and G09 pending. |
-| P4 | IN PROGRESS — 587 tests verified; encrypted audit backup and restore rehearsal UI candidate | Run #86 passed; 3 new bound rehearsal cases await CI. Runtime IPC, live restore, service controls, maintenance and Windows acceptance incomplete. |
-| P5 | PENDING | Development CI includes 587 passing tests; integration, clean Windows 11 and approved lab acceptance pending. |
-| P6 | BLOCKED — release incomplete | Run #86 inactive development EXE exists; final application and production acceptance incomplete. |
+| P4 | IN PROGRESS — 590 tests verified; local emergency write-disable UI candidate | Run #87 passed; 5 new emergency cases await CI. Runtime service acknowledgement, IPC, maintenance and Windows acceptance incomplete. |
+| P5 | PENDING | Development CI includes 590 passing tests; integration, clean Windows 11 and approved lab acceptance pending. |
+| P6 | BLOCKED — release incomplete | Run #87 inactive development EXE exists; final application and production acceptance incomplete. |
 
-Current evidence: Run #86 passed 587 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p4-ci-run-86.md. No live AD or production approval.
+Current evidence: Run #87 passed 590 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p4-ci-run-87.md. No live AD or production approval.
 
 Remote: designated private repository on main. P0–P3 development gates passed; P4 in progress. Historical observations below are not current.
 
@@ -784,3 +784,8 @@ Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt.
 ### P4 manual audit backup and bound restore rehearsal CI run #87
 - [Run 49392533483](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49392533483), source `9fde217f2e2daa2a788e90c10c2104db091e5302`; observed `in_progress`, conclusion pending. Three new synthetic binding/rehearsal cases await verified logs (590 expected total). Run #86 remains latest verified development EXE (587 tests), artifact 16807828773, CI SHA-256 BBDB10AC7BB9FFA0E192B86D66C5BA8B172077F7007A61839D33AF32A52B1103.
 - No actual host backup, live DB restore, role/service activation or production operation. Tracking-only commit does not trigger another CI run. No automatic agent continuation scheduled.
+
+## P4 continuation — emergency local write-disable
+- Inspected supplied 5-hour plan §6 and SOT §§21,24, PK08. Run #87 verified 590/590, 0 warnings/errors, locked Windows compile and inactive EXE smoke; evidence/p4-ci-run-87.md. Original hard deadline elapsed; recovery only.
+- Add elevated manager STOP-only dialog, explicit review of local current role approval, applied mapped administrator receipt, exclusive installer mutex, exact registered own-process SCM command/account and protected EXE hash, canonical roots and marker ACL, written effective-parent review reference. No stopped-state prerequisite, Teams/ngrok connection, SCM mutation, re-enable or password disclosure. Recheck authorization before opening and writing marker; durably write STOP then independently confirm actual persisted byte, not merely fail-closed state. Record linked audit/outbox observation; audit failure never rolls back STOP and UI distinguishes unconfirmed audit from unconfirmed marker. Five synthetic tests (595 expected) await CI; no package/schema changes.
+- Decisions/limitations: emergency path verifies registered disk installation, not running process attestation or service acknowledgement. Requires existing role/approval/ledger and mutex; expiry, lock contention, inaccessible audit or role state may prevent UI request, so independent host incident procedure remains necessary. Current protected-file/effective-parent evidence relies on written admin review, not signature/effective ACL proof. No service runtime notification, in-flight drain or live feature activation wired; actual PK08 restart/latency/native marker ACL and failure handling require lab. Audit receipt is historical marker observation only; no real host/AD changes. Existing inactive service stays closed. P4 exit not met, P5/P6 pending/blocked. No quota/billing changes.

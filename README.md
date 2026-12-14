@@ -6,8 +6,8 @@ Authoritative requirements: [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md), v2.1. Phas
 
 ## Current verified Windows build
 
-- [Run #77](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49383693850): 530 passing tests, zero warnings/errors, locked restore, inactive EXE and smoke passed. Scoped local approval policy and WPF installer source compiled.
-- [Run #77 EXE artifact](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49383693850/artifacts/16806035632) (CI retention applies); SHA-256 reported by CI: `E20F26C12877A1DBB640A40CD3DCF96C93CA3E1988120BA000DE42583985CC8B`. Inactive development artifact only.
+- [Run #78](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49384922975): 537 passing tests, zero warnings/errors, locked restore, inactive EXE and smoke passed. Approval-linked installation audit tests verified in development fixtures.
+- [Run #78 EXE artifact](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49384922975/artifacts/16805861852) (CI retention applies); SHA-256 reported by CI: `52DC682596901CDE94A9B52907EEED4FFBFE6F830FCDA12DD0C91CAEE7CE7D77`. Inactive development artifact only.
 
 ## Locked development build
 

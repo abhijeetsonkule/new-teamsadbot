@@ -74,3 +74,5 @@ Update: run #75 verified 518 tests including preliminary review policy. Dedicate
 Update: run #76 verified 524 tests. Protected scoped local approval record and WPF installer invocation candidate submitted; six policy cases pending. Actual local approvals, WPF/SCM execution, approval audit, target identity/permissions, manager and maintenance remain incomplete. No P4 exit.
 
 Update: run #77 verified 530 tests including six local approval policy cases. Approval-linked retained installer audit candidate submitted; seven tests pending. Early staging failures, uncertain commit/rollback, cross-process recovery, actual WPF/SCM, manager and maintenance remain unverified. No P4 exit.
+
+Update: run #78 verified 537 tests including seven installation audit cases. Protected pending local role record candidate submitted; eight tests pending. Durable bootstrap and activation, current role reader, actual manager/IPC, effective ACL and lab acceptance incomplete. No P4 exit.

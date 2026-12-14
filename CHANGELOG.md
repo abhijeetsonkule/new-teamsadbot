@@ -257,3 +257,6 @@
 
 ## 2026-12-15 — P4 approval-linked installation audit
 - Verify run #77 (530 tests). Add retained SQLite approval-correlated intent before logon/SCM, typed outcome inside rollback boundary and reconciliation attempt, atomic outbox and WPF receipt flags. Seven tests pending. Pre-ledger audit and cross-resource reconciliation remain incomplete; no actual install or activation.
+
+## 2026-12-15 — P4 protected pending local-manager role record
+- Verify run #78 (537 tests). Add purpose-separated encrypted explicit-SID role record and protected pending bootstrap storage, eight synthetic codec/DPAPI cases pending. No implicit administrator role, active authority, actual file creation or host mutation.

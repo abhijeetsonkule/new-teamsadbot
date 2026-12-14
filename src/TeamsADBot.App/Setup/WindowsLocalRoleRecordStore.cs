@@ -143,6 +143,55 @@ internal static class WindowsLocalRoleRecordStore
         if(!ledger.HasAppliedLocalRoleBootstrap(receipt)||!FinalVerified())
             throw new InvalidOperationException("LOCAL_ROLE_BOOTSTRAP_RECONCILE");
     }
+    // Service-only candidate. No cached role policy or fallback to the
+    // local Administrators group. Independently approved installation and
+    // current record authorization must be provided by trusted composition.
+    internal static LocalManagerRoleSnapshot? ReadCurrentInitial(ServiceRegistrationPlan plan,
+        Func<bool> currentServiceOwnershipApproved,Func<string,bool> effectiveParentApproved,
+        Func<LocalManagerRoleRecord,string,bool> currentApproval)
+    {
+        ArgumentNullException.ThrowIfNull(plan);ArgumentNullException.ThrowIfNull(currentServiceOwnershipApproved);
+        ArgumentNullException.ThrowIfNull(effectiveParentApproved);ArgumentNullException.ThrowIfNull(currentApproval);
+        try
+        {
+            string root=plan.Layout.DataRoot;
+            string pending=Path.Combine(root,PendingName),final=Path.Combine(root,FinalName);
+            var verifier=new WindowsConfigPathVerifier(root,plan.AccountSid);
+            var dirs=new InstallDirectoryAcl(plan.AccountSid);
+            var auditPolicy=new AuditStorageFilePolicy(plan.AccountSid);
+            bool Current()
+            {
+                using var impersonated=WindowsIdentity.GetCurrent(true);
+                using var identity=WindowsIdentity.GetCurrent();
+                var principal=new WindowsPrincipal(identity);
+                if(impersonated is not null||!identity.IsAuthenticated||identity.User?.Value!=plan.AccountSid||
+                    principal.IsInRole(WindowsBuiltInRole.Administrator))return false;
+                var serviceSid=(SecurityIdentifier)new NTAccount("NT SERVICE",ServiceRegistrationPlan.Name)
+                    .Translate(typeof(SecurityIdentifier));
+                if(!principal.IsInRole(serviceSid)||!currentServiceOwnershipApproved()||
+                    !plan.Layout.Directories.SequenceEqual(LocalPreflight.Layout().Directories)||
+                    !effectiveParentApproved(root)||!dirs.VerifyDirectory(root,InstallDirectoryAccess.ServiceRead)||
+                    !verifier.IsApproved(final,false)||!ExactFileAcl(final,plan.AccountSid)||
+                    !auditPolicy.VerifyExisting(plan.Layout))return false;
+                RequireAbsent(pending);
+                return true;
+            }
+            if(!Current())return null;
+            // Deny concurrent write/delete while reading and checking receipt.
+            using var file=new FileStream(final,FileMode.Open,FileAccess.Read,FileShare.Read);
+            if(file.Length is <1 or >LocalManagerRoleRecord.MaximumEnvelope)return null;
+            byte[] bytes=new byte[(int)file.Length];
+            try
+            {
+                file.ReadExactly(bytes);
+                if(!Current())return null;
+                var ledger=OperationLedger.ForRetainedStorage(plan.Layout.AuditDatabase,Current);
+                return ledger.ResolveInitialLocalRolePolicy(bytes,plan.AccountSid,Current,currentApproval);
+            }
+            finally{CryptographicOperations.ZeroMemory(bytes);}
+        }
+        catch(Exception ex) when(ex is not OutOfMemoryException){return null;}
+    }
     private static void RequireAbsent(string path)
     {
         try{_=File.GetAttributes(path);}

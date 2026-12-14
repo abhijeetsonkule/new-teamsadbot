@@ -62,7 +62,10 @@ VALUES($event,$id,$now,$local,'LOCAL_ROLE_BOOTSTRAP',$actor,'APPLIED',$details,$
 
     // Historical evidence only; deliberately not a role authorization API.
     [SupportedOSPlatform("windows")]
-    public bool HasAppliedLocalRoleBootstrap(PreparedLocalRoleBootstrap receipt)
+    public bool HasAppliedLocalRoleBootstrap(PreparedLocalRoleBootstrap receipt)=>CheckAppliedLocalRoleBootstrap(receipt,false);
+
+    [SupportedOSPlatform("windows")]
+    private bool CheckAppliedLocalRoleBootstrap(PreparedLocalRoleBootstrap receipt,bool requireUncontested)
     {
         ArgumentNullException.ThrowIfNull(receipt);
         string details=BootstrapDetails(receipt.Record,receipt.PendingSha256);
@@ -78,11 +81,14 @@ WHERE p.event_guid=$id AND p.correlation_id=$id AND p.actor_windows_sid=$actor
  AND p.event_type='LOCAL_ROLE_BOOTSTRAP' AND p.outcome='PREPARED' AND p.details_json=$details
  AND a.actor_windows_sid=$actor AND a.event_type='LOCAL_ROLE_BOOTSTRAP' AND a.outcome='APPLIED'
  AND a.details_json=$details AND a.event_id>p.event_id AND a.timestamp_utc>=p.timestamp_utc
- AND (SELECT count(*) FROM audit_events WHERE event_type='LOCAL_ROLE_BOOTSTRAP' AND outcome='APPLIED')=1;
+ AND (SELECT count(*) FROM audit_events WHERE event_type='LOCAL_ROLE_BOOTSTRAP' AND outcome='APPLIED')=1
+ AND ($uncontested=0 OR ((SELECT count(*) FROM audit_events WHERE event_type='LOCAL_ROLE_BOOTSTRAP')=2
+  AND NOT EXISTS(SELECT 1 FROM audit_events WHERE event_type='LOCAL_ROLE_CHANGE')));
 """;
         cmd.Parameters.AddWithValue("$id",receipt.ReceiptId);
         cmd.Parameters.AddWithValue("$actor",receipt.Record.ActorSid);
         cmd.Parameters.AddWithValue("$details",details);
+        cmd.Parameters.AddWithValue("$uncontested",requireUncontested?1:0);
         return Convert.ToInt64(cmd.ExecuteScalar(),CultureInfo.InvariantCulture)==1;
     }
 }

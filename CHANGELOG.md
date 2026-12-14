@@ -266,3 +266,6 @@
 
 ## 2026-12-15 — P4 role promotion and applied receipt candidate
 - Verify run #80 (551 tests). Add exact initial-role applied receipt, one-bootstrap constraint, no-overwrite native promotion candidate and seven synthetic ledger tests. CI pending; no current policy reader, manager activation or actual host operation.
+
+## 2026-12-15 — P4 protected current initial role and read-only IPC candidate
+- Verify run #81 (558 tests). Add exact uncontested initial-role reader, protected service-only file and ledger checks, connected one-shot overview candidate and eight synthetic cases. CI pending; no runtime registration, actual host operation or production access.

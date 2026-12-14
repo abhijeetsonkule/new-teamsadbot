@@ -5,6 +5,7 @@ using System.Security.AccessControl;
 using System.Security.Principal;
 using Microsoft.Win32.SafeHandles;
 using TeamsADBot.Core.Management;
+using TeamsADBot.Core.Configuration;
 
 namespace TeamsADBot.App.Setup;
 
@@ -41,6 +42,22 @@ internal static class WindowsLocalManagerPipe
                 var role=policy.RoleFor(sid);
                 return role is not null&&currentTransportApproved()&&currentRole(sid)==role?role:null;
             },observe,cancellationToken).ConfigureAwait(false);
+    }
+
+    // Connected read-only candidate, not host registration. Each transport
+    // or actor check reloads the protected current policy; any conflict or
+    // loss of approval invalidates the entire original connection snapshot.
+    internal static Task ServeApprovedInitialOverviewAsync(ServiceRegistrationPlan plan,
+        Func<bool> currentServiceOwnershipApproved,Func<string,bool> effectiveParentApproved,
+        Func<LocalManagerRoleRecord,string,bool> currentApproval,Func<LocalManagerOverview> observe,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        LocalManagerRoleSnapshot? Read()=>WindowsLocalRoleRecordStore.ReadCurrentInitial(plan,
+            currentServiceOwnershipApproved,effectiveParentApproved,currentApproval);
+        var initial=Read()??throw new UnauthorizedAccessException("LOCAL_MANAGER_POLICY_UNAVAILABLE");
+        return ServeOneAsync(initial.CreatePipePolicy(),()=>initial.SameAs(Read()),
+            sid=>initial.ResolveCurrent(sid,Read),observe,cancellationToken);
     }
 
     private static NamedPipeServerStream Create(LocalManagerPipePolicy policy)

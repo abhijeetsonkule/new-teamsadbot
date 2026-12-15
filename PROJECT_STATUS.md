@@ -898,3 +898,6 @@ Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt.
 
 ### Tunnel pilot child-lifecycle review
 - CI #101 (https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49621496023) started for 95d7da3ee932a70bd44df475a4786b2cbe5b6f51; observed in progress. Subsequent review found that cached successful probe evidence must never carry between owned child launches. Invalidate per-child cache before each launch, keep total 20-call budget unchanged; explicit RequestDelegate middleware shape. Corrected candidate supersedes #101, one follow-up build required. #100 remains last verified; no native/provider test performed.
+
+### Corrected tunnel pilot CI #102
+- [Run 49621681552](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49621681552), source `1de68b052829c7cfaa82f6d3f5132640bbf00a83`; observed in_progress, conclusion pending. Expected 638 tests, not verified. Latest verified CI #100 (633/633), artifact 16910372441. No native tunnel, AD or host execution. Tracking-only commit does not trigger CI.

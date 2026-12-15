@@ -15,7 +15,8 @@ public sealed record TeamsRuntimePolicy(Guid TenantId,long Revision,IReadOnlyLis
     bool StatusEnabled,bool ResetInitiationEnabled,Uri? ApprovedResetOrigin=null);
 
 public sealed class TeamsCommandRouter(OperationLedger ledger,IDirectoryReader reader,
-    IDirectoryMutationSession session,Func<TeamsRuntimePolicy> current,TimeProvider clock)
+    IDirectoryMutationSession session,Func<TeamsRuntimePolicy> current,TimeProvider clock,
+    Func<string,OperationBinding,Func<(OperatorIdentity Actor,TargetPolicy Policy,bool Approved)>,IUnlockMutationSession>? unlockSessionFactory=null)
 {
     private static TeamsReply Denied()=>new(TeamsReplyKind.Denied);
     private static TeamsReply Busy()=>new(TeamsReplyKind.Busy);
@@ -57,13 +58,11 @@ public sealed class TeamsCommandRouter(OperationLedger ledger,IDirectoryReader r
             if(command.Kind==CommandKind.Reset&&(!p.ResetInitiationEnabled||!TeamsReplyRenderer.IsApprovedOrigin(p.ApprovedResetOrigin)))return Denied();
             var target=await reader.FindExactAsync(command.Target!,ct).ConfigureAwait(false);
             if(target is null||!TargetGuard.Allows(target,p.ResolveOperator(engineer),p.TargetPolicy,DirectoryKind(command.Kind),clock.GetUtcNow()))return Denied();
-            if(command.Kind==CommandKind.Reset)
-            {
-                var latest=current();var verified=EngineerAuthorization.Resolve(context,latest.TenantId,latest.Engineers,latest.Revision);
-                if(latest.Revision!=p.Revision||!latest.ResetInitiationEnabled||latest.ApprovedResetOrigin!=p.ApprovedResetOrigin||
-                    !EngineerAuthorization.Allows(verified,CommandKind.Reset)||verified is null||
-                    !TargetGuard.Allows(target,latest.ResolveOperator(verified),latest.TargetPolicy,DirectoryAction.Reset,clock.GetUtcNow()))return Denied();
-            }
+            // Authorization may have changed while the directory lookup was in flight.
+            var latest=current();var verified=EngineerAuthorization.Resolve(context,latest.TenantId,latest.Engineers,latest.Revision);
+            if(latest.Revision!=p.Revision||verified is null||!EngineerAuthorization.Allows(verified,command.Kind)||
+                !TargetGuard.Allows(target,latest.ResolveOperator(verified),latest.TargetPolicy,DirectoryKind(command.Kind),clock.GetUtcNow())||
+                (command.Kind==CommandKind.Reset&&(!latest.ResetInitiationEnabled||latest.ApprovedResetOrigin!=p.ApprovedResetOrigin)))return Denied();
             // No mutation during initiation. Flags stay default until browser workflow.
             var binding=new OperationBinding(context.TenantId,context.ActorOid,context.ConversationId,target.ObjectId,target.Sid,target.DcFqdn,
                 p.Revision,command.Kind==CommandKind.Unlock?MutationKind.Unlock:MutationKind.ResetPassword);
@@ -100,8 +99,36 @@ public sealed class TeamsCommandRouter(OperationLedger ledger,IDirectoryReader r
                 return ledger.CancelConfirmation(action.OperationId,b,now)?new(TeamsReplyKind.Outcome,action.OperationId,Outcome:"CANCELLED"):Busy();
             if(action.Kind!=CardActionKind.ConfirmUnlock)return Denied();
             var actor=p.ResolveOperator(e);
-            var target=session.ReadById(b.TargetId);
-            if(target is null||owned.Initial is null||!TargetGuard.Allows(target,actor,p.TargetPolicy,DirectoryAction.Unlock,now))return Denied();
+            (OperatorIdentity Actor,TargetPolicy Policy,bool Approved) CurrentUnlock()
+            {
+                try
+                {
+                    var latest=current();
+                    var fresh=EngineerAuthorization.Resolve(context,latest.TenantId,latest.Engineers,latest.Revision);
+                    if(ct.IsCancellationRequested||latest.Revision!=b.ConfigRevision||
+                        fresh is null||!EngineerAuthorization.Allows(fresh,CommandKind.Unlock)||!latest.TargetPolicy.UnlockEnabled)
+                        return (actor,p.TargetPolicy,false);
+                    var identity=latest.ResolveOperator(fresh);
+                    return (identity,latest.TargetPolicy,identity.Authorized&&identity==actor);
+                }
+                catch{return (actor,p.TargetPolicy,false);}
+            }
+            bool CurrentTarget(DirectoryAccount account)
+            {
+                var approval=CurrentUnlock();
+                return approval.Approved&&TargetGuard.Allows(account,approval.Actor,approval.Policy,DirectoryAction.Unlock,clock.GetUtcNow());
+            }
+            if(!CurrentUnlock().Approved)return Denied();
+            // Only an owned, unexpired unlock confirmation can open a scoped
+            // session. Legacy fixture session remains caller-owned; production
+            // will supply a per-operation factory, not a shared native session.
+            using var scoped=unlockSessionFactory?.Invoke(action.OperationId,b,CurrentUnlock);
+            if(unlockSessionFactory is not null&&scoped is null)return Denied();
+            IDirectoryMutationSession selected=scoped is null?session:scoped;
+            var target=selected.ReadById(b.TargetId);
+            if(target is null||owned.Initial is null||!CurrentTarget(target)||
+                target.ObjectId!=b.TargetId||target.Sid!=b.TargetSid||
+                !string.Equals(target.DcFqdn,b.DcFqdn,StringComparison.OrdinalIgnoreCase))return Denied();
             var observed=AuditStatusSnapshot.From(target,now);
             // A changed lockout-to-unlocked is handled by the existing no-op branch.
             // Any other status change invalidates the original confirmation.
@@ -112,7 +139,7 @@ public sealed class TeamsCommandRouter(OperationLedger ledger,IDirectoryReader r
                 ledger.CancelConfirmation(action.OperationId,b,now);
                 return new(TeamsReplyKind.Outcome,action.OperationId,Outcome:"RECONFIRM_REQUIRED");
             }
-            var result=new MutationCoordinator(ledger,session,clock).Execute(action.OperationId,b,actor,p.TargetPolicy,false,cancellationToken:ct);
+            var result=new MutationCoordinator(ledger,selected,clock).Execute(action.OperationId,b,actor,p.TargetPolicy,false,cancellationToken:ct,currentTargetAuthorization:CurrentTarget);
             var final=ledger.ReadOwnedConfirmation(action.OperationId,context.TenantId,context.ActorOid,context.ConversationId,p.Revision);
             return new(TeamsReplyKind.Outcome,action.OperationId,Outcome:final?.State??result.ToString(),HandoverStatus:final?.HandoverStatus);
         }

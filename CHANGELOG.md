@@ -346,3 +346,6 @@
 
 ## 2026-12-16 IST — separate read-only public endpoint candidate
 - Verified #105, 649/649, inactive smoke. Bind independent tunnel approval to published read-only runtime and exact tenant/revision; compose owned supervisor, deny reads until durable denied-route probe and current approval, clear proof on child disposal. Six new scope cases await CI. No live activation or native acceptance.
+
+## 2026-12-16 IST — confirmation-bound unlock prerequisite
+- Verified #106, 655/655, inactive smoke. Add scoped disposable unlock factory to router, fresh authorization on target lookup/confirm/dispatch, and native post-claim recheck; four fixture cases await CI. No installed write registration or activation.

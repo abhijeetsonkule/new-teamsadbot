@@ -13,6 +13,9 @@ public interface IDirectoryMutationSession
     DispatchResult ResetPassword(DirectoryAccount current, ReadOnlySpan<char> password);
 }
 
+// A native unlock factory must give each confirmation its own disposable session.
+public interface IUnlockMutationSession : IDirectoryMutationSession, IDisposable { }
+
 public enum CoreExecutionResult { Blocked, DuplicateOrExpired, NoOp, Verified, Unverified, Failed, Unknown }
 
 // Fixture-stage coordinator: default reset only, no auto-unlock/force-change options.
@@ -23,7 +26,8 @@ public sealed class MutationCoordinator(OperationLedger ledger, IDirectoryMutati
 {
     public CoreExecutionResult Execute(string operationId, OperationBinding binding,
         OperatorIdentity actor, TargetPolicy policy, bool fixtureHandoverReady,
-        int? effectiveMinimum = null, int passwordLength = 16, CancellationToken cancellationToken = default)
+        int? effectiveMinimum = null, int passwordLength = 16, CancellationToken cancellationToken = default,
+        Func<DirectoryAccount,bool>? currentTargetAuthorization = null)
     {
         if (!actor.Authorized || cancellationToken.IsCancellationRequested)
             return CoreExecutionResult.Blocked;
@@ -31,10 +35,15 @@ public sealed class MutationCoordinator(OperationLedger ledger, IDirectoryMutati
             return CoreExecutionResult.DuplicateOrExpired;
 
         var action = binding.Action == MutationKind.Unlock ? DirectoryAction.Unlock : DirectoryAction.Reset;
+        bool Current(DirectoryAccount a)
+        {
+            try{return currentTargetAuthorization?.Invoke(a)??true;}
+            catch{return false;}
+        }
         bool Eligible(DirectoryAccount? a) => a is not null &&
             a.ObjectId == binding.TargetId && a.Sid.Equals(binding.TargetSid, StringComparison.OrdinalIgnoreCase) &&
             a.DcFqdn.Equals(binding.DcFqdn, StringComparison.OrdinalIgnoreCase) &&
-            TargetGuard.Allows(a, actor, policy, action, clock.GetUtcNow());
+            TargetGuard.Allows(a, actor, policy, action, clock.GetUtcNow()) && Current(a);
         AuditStatusSnapshot? preSnapshot = null;
         CoreExecutionResult Block(bool noOp = false)
         {
@@ -74,7 +83,7 @@ public sealed class MutationCoordinator(OperationLedger ledger, IDirectoryMutati
             {
                 if (action == DirectoryAction.Reset)
                     password = PasswordGenerator.Generate(passwordLength, effectiveMinimum!.Value, fresh.SamAccountName);
-                if (cancellationToken.IsCancellationRequested)
+                if (cancellationToken.IsCancellationRequested || !Current(fresh))
                     result = CoreExecutionResult.Blocked;
                 else
                 {

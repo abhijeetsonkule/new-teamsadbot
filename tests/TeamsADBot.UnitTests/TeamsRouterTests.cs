@@ -22,9 +22,10 @@ public sealed class TeamsRouterTests:IDisposable
     {
         public DirectoryAccount Account=User;
         public int Reads,Writes;
+        public Action? OnFind,OnRead;
         public Task<DirectoryAccount?> FindExactAsync(string name,CancellationToken ct)
-        {Reads++;return Task.FromResult<DirectoryAccount?>(name==Account.SamAccountName?Account:null);}
-        public DirectoryAccount? ReadById(Guid id)=>id==Account.ObjectId?Account:null;
+        {Reads++;OnFind?.Invoke();return Task.FromResult<DirectoryAccount?>(name==Account.SamAccountName?Account:null);}
+        public DirectoryAccount? ReadById(Guid id){OnRead?.Invoke();return id==Account.ObjectId?Account:null;}
         public DispatchResult Unlock(DirectoryAccount a)
         {Writes++;Account=a with{LockoutTime=0,ComputedControl=0};return DispatchResult.Accepted;}
         public DispatchResult ResetPassword(DirectoryAccount a,ReadOnlySpan<char> password)
@@ -127,6 +128,58 @@ public sealed class TeamsRouterTests:IDisposable
         Assert.Equal(TeamsReplyKind.Denied,f.Router.HandleSubmit(Context("other") with{ConversationId="other"},action).Kind);
         Assert.Equal(TeamsReplyKind.Denied,f.Router.HandleSubmit(Context("wrong") with{ActorOid=Guid.NewGuid()},action).Kind);
         Assert.Equal(0,f.Directory.Writes);
+    }
+    private sealed class Scoped(Fixture directory):IUnlockMutationSession
+    {
+        public int Disposals;
+        public DirectoryAccount? ReadById(Guid id)=>directory.ReadById(id);
+        public DispatchResult Unlock(DirectoryAccount a)=>directory.Unlock(a);
+        public DispatchResult ResetPassword(DirectoryAccount a,ReadOnlySpan<char> password)=>throw new InvalidOperationException();
+        public void Dispose()=>Disposals++;
+    }
+    [Fact]
+    public async Task ScopedUnlockSessionOnlyForOwnedConfirmationAndDisposedOnce()
+    {
+        var f=Setup();var scoped=new Scoped(f.Directory);int opens=0;
+        var router=new TeamsCommandRouter(f.Ledger,f.Directory,f.Directory,()=>Policy,new FixedClock(),(id,b,current)=>{
+            opens++;Assert.True(current().Approved);Assert.Equal(MutationKind.Unlock,b.Action);
+            Assert.Equal(Target,b.TargetId);Assert.Equal(Actor,b.ActorOid);Assert.Equal("fixture-chat",b.ConversationId);
+            Assert.NotEmpty(id);return scoped;});
+        var init=await router.HandleAsync(Context("init"),"unlock fixture-user");
+        Assert.Equal(0,opens);
+        var action=new TeamsCardAction(CardActionKind.ConfirmUnlock,init.Reference!);
+        Assert.Equal(TeamsReplyKind.Denied,router.HandleSubmit(Context("other") with{ActorOid=Guid.NewGuid()},action).Kind);
+        Assert.Equal(0,opens);
+        Assert.Equal("SUCCESS_VERIFIED",router.HandleSubmit(Context("yes"),action).Outcome);
+        Assert.Equal("SUCCESS_VERIFIED",router.HandleSubmit(Context("replay"),action).Outcome);
+        Assert.Equal(1,opens);Assert.Equal(1,scoped.Disposals);Assert.Equal(1,f.Directory.Writes);
+    }
+    [Fact]
+    public async Task RevocationDuringUnlockLookupDeniesConfirmation()
+    {
+        var p=Policy;var f=Setup(()=>p);f.Directory.OnFind=()=>p=p with{Engineers=[]};
+        Assert.Equal(TeamsReplyKind.Denied,(await f.Router.HandleAsync(Context("init"),"unlock fixture-user")).Kind);
+        Assert.Equal(0,f.Directory.Writes);
+    }
+    [Fact]
+    public async Task RevocationDuringScopedReadBlocksDispatchAndDisposes()
+    {
+        var p=Policy;var f=Setup(()=>p);var scoped=new Scoped(f.Directory);int reads=0;
+        var router=new TeamsCommandRouter(f.Ledger,f.Directory,f.Directory,()=>p,new FixedClock(),(_,_,_)=>scoped);
+        var init=await router.HandleAsync(Context("init"),"unlock fixture-user");
+        f.Directory.OnRead=()=>{if(++reads==3)p=p with{Engineers=[]};};
+        var result=router.HandleSubmit(Context("yes"),new(CardActionKind.ConfirmUnlock,init.Reference!));
+        Assert.Equal("BLOCKED",result.Outcome);Assert.Equal(0,f.Directory.Writes);Assert.Equal(1,scoped.Disposals);
+    }
+    [Fact]
+    public async Task DisabledUnlockNeverOpensSession()
+    {
+        var p=Policy;var f=Setup(()=>p);int opens=0;
+        var router=new TeamsCommandRouter(f.Ledger,f.Directory,f.Directory,()=>p,new FixedClock(),(_,_,_)=>{opens++;return new Scoped(f.Directory);});
+        var init=await router.HandleAsync(Context("init"),"unlock fixture-user");
+        p=p with{TargetPolicy=p.TargetPolicy with{UnlockEnabled=false}};
+        Assert.Equal(TeamsReplyKind.Denied,router.HandleSubmit(Context("yes"),new(CardActionKind.ConfirmUnlock,init.Reference!)).Kind);
+        Assert.Equal(0,opens);Assert.Equal(0,f.Directory.Writes);
     }
     public void Dispose(){if(System.IO.Directory.Exists(folder))System.IO.Directory.Delete(folder,true);}
 }

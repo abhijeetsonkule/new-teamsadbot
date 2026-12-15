@@ -11,7 +11,7 @@ namespace TeamsADBot.App.Directory;
 // Isolated, internal candidate. No registration in the inactive host. Future
 // wiring must supply authenticated current authorization and protected approval
 // state; the fixture coordinator must not be used as a browser handover.
-internal sealed class NativeMutationSession : IDirectoryMutationSession, IBrowserResetSession
+internal sealed class NativeMutationSession : IUnlockMutationSession, IBrowserResetSession
 {
     private readonly ApprovedReadScope scope;
     private readonly NativeDirectoryReader reader;
@@ -66,7 +66,7 @@ internal sealed class NativeMutationSession : IDirectoryMutationSession, IBrowse
         if(fresh is null || AccountStatus.From(fresh,clock.GetUtcNow()).Locked!=true)
             return DispatchResult.Rejected;
         var request=new ModifyRequest(fresh.DistinguishedName,DirectoryAttributeOperation.Replace,"lockoutTime","0");
-        return SendOnce(request);
+        return SendOnce(request,fresh,MutationKind.Unlock);
     }
 
     // Intentionally unavailable until P3 implements same-actor browser handover
@@ -113,7 +113,7 @@ internal sealed class NativeMutationSession : IDirectoryMutationSession, IBrowse
             }
             var finalEvidence=currentEvidence();
             if(finalEvidence!=evidence||!finalEvidence.Matches(operationId,binding))return DispatchResult.Rejected;
-            return SendOnce(request);
+            return SendOnce(request,fresh,MutationKind.ResetPassword);
         }
         finally{CryptographicOperations.ZeroMemory(encoded);}
     }
@@ -134,12 +134,19 @@ internal sealed class NativeMutationSession : IDirectoryMutationSession, IBrowse
         finally {CryptographicOperations.ZeroMemory(MemoryMarshal.AsBytes(quoted.AsSpan()));}
     }
 
-    private DispatchResult SendOnce(ModifyRequest request)
+    private DispatchResult SendOnce(ModifyRequest request,DirectoryAccount target,MutationKind kind)
     {
-        if(emergency.IsStopped()||!authorize().Approved || Interlocked.Exchange(ref dispatched,1)!=0 ||
+        bool Current()
+        {
+            var evidence=authorize();
+            return !emergency.IsStopped()&&evidence.Approved&&TargetGuard.Allows(target,evidence.Actor,evidence.Policy,
+                kind==MutationKind.Unlock?DirectoryAction.Unlock:DirectoryAction.Reset,clock.GetUtcNow());
+        }
+        if(!Current() || Interlocked.Exchange(ref dispatched,1)!=0 ||
             !ledger.ClaimNativeDispatch(operationId,binding,clock.GetUtcNow())) return DispatchResult.Rejected;
-        // Last local stop check after the durable dispatch claim. No LDAP call if observed stopped.
-        if(emergency.IsStopped())return DispatchResult.Rejected;
+        // Recheck current actor, policy, stop and durable intent after the claim.
+        // Any failure is a definite no-send; the claim is never reused.
+        if(!Current()||!ledger.HasExecutingIntent(operationId,binding,clock.GetUtcNow())||!Current())return DispatchResult.Rejected;
         try
         {
             var response=(ModifyResponse)ldap.SendRequest(request);

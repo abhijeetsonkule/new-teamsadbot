@@ -63,3 +63,6 @@ Next implementation dependency: verify #105 build/test/smoke result. If green, a
 
 ## Subsequent recovery checkpoint — CI #105 verified
 B4: revision publication/offline revocation compiled and passed 649 tests in #105; native and actual role acceptance pending. B3/B1: separately approved read-only endpoint composition now authored, not yet compiled; exact runtime-bound approval and public proof gate required. B5–B8 remain open. Original P4 exit remains BLOCKED; no acceptance status promoted.
+
+## Subsequent recovery checkpoint — CI #106 verified
+B1/B3: separately approved read-only public endpoint candidate compiled (655 tests); actual native/provider/Teams acceptance still blocked. Next unlock prerequisite is a confirmation-bound disposable session and current actor/target checks, source authored awaiting CI. Independent write approval and safe activation, native dispatch integration, browser reset and B5–B8 remain blocked. P4 original exit not met.

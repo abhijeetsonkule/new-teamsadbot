@@ -6,8 +6,8 @@ Authoritative requirements: [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md), v2.1. Phas
 
 ## Current verified Windows build
 
-- [Run #97](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49593797712): 631 passing tests, zero warnings/errors, locked restore, inactive EXE and smoke passed. Consolidated repair/uninstall compiled. Native Windows acceptance remains pending. Subsequent mandatory SCM/IPC permission integration candidate is not yet verified: #98 workflow failure corrected; #99 reached compilation but reported CA1416 errors in new Windows-specific test class. Annotation corrected; follow-up CI pending. #97 remains latest verified artifact.
-- [Run #97 EXE artifact](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49593797712/artifacts/16905942571) (CI retention applies); SHA-256 independently verified from downloaded EXE and matched CI: `93BBC8CE7938788D07EA004283DDD1F4F79C8B9A8E8373025A4E5CBD1CF32229`. Inactive development artifact only. Actual downloaded ZIP contains exactly one TeamsADBot.exe (81,074,349 bytes); verified PE AMD64/PE32+. Actual TRX has 631 Passed entries across 71 classes.
+- [Run #100](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49603934710): 633 passing tests, zero warnings/errors, locked restore, inactive EXE and smoke passed. Consolidated repair/uninstall compiled. Native Windows acceptance remains pending. SCM/IPC permission integration compiled and passed #100. Approved closed-only tunnel connectivity pilot candidate awaits CI. #97 remains latest verified artifact.
+- [Run #100 EXE artifact](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49603934710/artifacts/16910372441) (CI retention applies); SHA-256 reported by CI (not independently downloaded in this checkpoint): `FE76CF4664652D0F81E680634379208AE2310DE13C17A4AA47B1AC62916D9D75`. Inactive development artifact only. Historical #97 artifact and TRX were independently verified; #100 is the latest CI-verified development build.
 
 ## Locked development build
 
@@ -26,6 +26,7 @@ Do not initialize new locks unless intentionally reviewing a dependency change. 
 - [P5 acceptance checklist](docs/P5_ACCEPTANCE_CHECKLIST.md), [verified TRX results](docs/P5_TEST_RESULTS.md), [all 79 acceptance IDs](docs/P5_ACCEPTANCE_STATUS.md)
 - [P6 final development artifact handoff](docs/P6_DEVELOPMENT_HANDOFF.md)
 - [Recovery runbook](docs/RECOVERY_RUNBOOK.md)
+- [Closed-endpoint connectivity pilot](docs/TUNNEL_CONNECTIVITY_PILOT.md)
 
 ## Safety and remaining work
 

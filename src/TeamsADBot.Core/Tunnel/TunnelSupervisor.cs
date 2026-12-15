@@ -28,6 +28,7 @@ public sealed class TunnelSupervisor
     private readonly Func<TunnelLaunchEvidence> approval;
     private readonly Func<TimeSpan,CancellationToken,Task> delay;
     private readonly Func<int> jitter;
+    private readonly TimeSpan initialGrace;
     private int running;
     private int ownershipUnknown;
     private TunnelLifecycleSnapshot snapshot=new(TunnelLifecycleState.Stopped,0);
@@ -36,8 +37,10 @@ public sealed class TunnelSupervisor
     private static readonly TimeSpan HealthInterval=TimeSpan.FromSeconds(5);
 
     public TunnelSupervisor(IOwnedTunnelFactory factory,Func<TunnelLaunchEvidence> approval,
-        Func<TimeSpan,CancellationToken,Task>? delay=null,Func<int>? jitter=null)
+        Func<TimeSpan,CancellationToken,Task>? delay=null,Func<int>? jitter=null,TimeSpan? initialGrace=null)
     {
+        this.initialGrace=initialGrace??TimeSpan.Zero;
+        if(this.initialGrace<TimeSpan.Zero||this.initialGrace>TimeSpan.FromSeconds(30))throw new ArgumentOutOfRangeException(nameof(initialGrace));
         this.factory=factory;this.approval=approval;
         this.delay=delay??((d,ct)=>Task.Delay(d,ct));
         this.jitter=jitter??(()=>System.Security.Cryptography.RandomNumberGenerator.GetInt32(0,1001));
@@ -81,6 +84,7 @@ public sealed class TunnelSupervisor
                 {
                     try
                     {
+                        if(initialGrace>TimeSpan.Zero)await delay(initialGrace,ct).ConfigureAwait(false);
                         while(true)
                         {
                             ct.ThrowIfCancellationRequested();

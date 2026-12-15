@@ -328,3 +328,6 @@
 
 ## 2026-12-15 — mandatory integration recovery: Windows test annotation
 - #99 compiled until test project CA1416 errors. Use existing Windows-only test annotation; no runtime, dependency, analyzer or permission changes. Follow-up CI pending.
+
+## 2026-12-15 — mandatory runtime recovery: closed-endpoint tunnel pilot
+- Verify CI #100, 633 tests. Register owned ngrok supervisor behind a short-lived single-use protected closed-only diagnostic approval and service-context RootDSE check. Add bounded exact-origin denied-response probe and retained audit. Five fixture cases await CI; external provisioning/native and live activation remain blocked.

@@ -73,6 +73,9 @@ internal static class FoundationHost
             p.RequireAssertion(_ => false);
         }));
         var app = builder.Build();
+        using var endpointProbe=new ClosedEndpointProbe();
+        // Closed-route connectivity pilot only; no new public route or auth bypass.
+        if(installedService)app.Use((context,next)=>endpointProbe.ObserveRequest(context,next));
         app.UseAuthentication();
         app.UseAuthorization();
         app.MapPost("/api/messages", async (HttpRequest request, HttpResponse response,
@@ -100,11 +103,12 @@ internal static class FoundationHost
             using var exportStop=CancellationTokenSource.CreateLinkedTokenSource(app.Lifetime.ApplicationStopping);
             var exportTask=Task.Run(()=>WindowsDailyAuditExport.RunAsync(layout,exportStop.Token));
             var managerTask=Task.Run(()=>WindowsManagerRuntime.RunAsync(layout,exportStop.Token));
+            var tunnelTask=Task.Run(()=>WindowsTunnelRuntime.RunAsync(layout,endpointProbe,exportStop.Token));
             try{await app.WaitForShutdownAsync();}
             finally
             {
                 exportStop.Cancel();
-                await Task.WhenAll(exportTask,managerTask);
+                await Task.WhenAll(exportTask,managerTask,tunnelTask);
             }
             return 0;
         }

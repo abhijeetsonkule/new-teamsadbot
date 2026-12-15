@@ -100,10 +100,11 @@ internal static class WindowsLocalRoleApproval
     }
 
     internal static Task ServeOverviewAsync(ServiceRegistrationPlan plan,Func<bool> currentServiceOwnershipApproved,
-        Func<string,bool> effectiveParentApproved,Func<LocalManagerOverview> observe,CancellationToken cancellationToken)
+        Func<string,bool> effectiveParentApproved,Func<LocalManagerOverview> observe,CancellationToken cancellationToken,
+        LocalUnlockManagerCommands? unlock=null)
     {
         return WindowsLocalManagerPipe.ServeApprovedInitialOverviewAsync(plan,currentServiceOwnershipApproved,
             effectiveParentApproved,(record,digest)=>Read(plan)?.Matches(record,DateTimeOffset.UtcNow)==true&&
-                digest.Length==64&&digest.All(x=>x is >= '0' and <= '9' or >= 'A' and <= 'F'),observe,cancellationToken);
+                digest.Length==64&&digest.All(x=>x is >= '0' and <= '9' or >= 'A' and <= 'F'),observe,cancellationToken,unlock);
     }
 }

@@ -22,6 +22,7 @@ public sealed class UnlockServiceActivation
     private UnlockServiceChallenge? challenge;
     private UnlockPilotPolicy? policy;
     private string? appliedReceipt;
+    private long? emergencyFence;
     public UnlockServiceActivation(OperationLedger ledger,UnlockActivationMarker marker,
         TimeProvider clock,Func<UnlockPilotPolicy,bool> currentScope)
     {
@@ -37,6 +38,7 @@ public sealed class UnlockServiceActivation
         var now=clock.GetUtcNow();
         return now>=p.IssuedUtc&&now<p.ExpiresUtc&&currentScope(p);
     }
+    private bool FenceCurrent()=>emergencyFence is not null&&ledger.UnlockEmergencyFence()==emergencyFence;
     public UnlockServiceChallenge? TryIssue(UnlockPilotPolicy approved,Func<bool> currentLocalAdministrator)
     {
         lock(sync)
@@ -47,6 +49,8 @@ public sealed class UnlockServiceActivation
                 if(!currentLocalAdministrator())return null;
                 if(!marker.ConfirmStopped()){state=UnlockServiceState.RecoveryRequired;return null;}
                 if(!Scope(approved)||!currentLocalAdministrator())return null;
+                emergencyFence=ledger.UnlockEmergencyFence();
+                if(emergencyFence is null||!marker.ConfirmStopped()||!currentLocalAdministrator())return null;
                 var deadline=clock.GetUtcNow().AddMinutes(2);
                 if(deadline>approved.ExpiresUtc)deadline=approved.ExpiresUtc;
                 challenge=new(Guid.NewGuid(),approved.BindActivation(serviceInstance),deadline);
@@ -68,9 +72,9 @@ public sealed class UnlockServiceActivation
                 if(!currentLocalAdministrator())return false;
                 if(!Guid.TryParseExact(receipt,"N",out var receiptId)||receiptId==Guid.Empty||
                     response!=challenge||policy is null||clock.GetUtcNow()>=response.ExpiresUtc||
-                    !Scope(policy)||!marker.ConfirmReleased()||
+                    !Scope(policy)||!FenceCurrent()||!marker.ConfirmReleased()||
                     !ledger.IsCurrentUnlockActivation(response.Binding,clock.GetUtcNow(),receipt)||
-                    !currentLocalAdministrator()||!Scope(policy)||!marker.ConfirmReleased())
+                    !currentLocalAdministrator()||!Scope(policy)||!FenceCurrent()||!marker.ConfirmReleased())
                 {state=UnlockServiceState.Revoked;return false;}
                 appliedReceipt=receipt;state=UnlockServiceState.Active;return true;
             }
@@ -88,14 +92,14 @@ public sealed class UnlockServiceActivation
             {
                 if(state==UnlockServiceState.AwaitingAdministrator)
                 {
-                    if(challenge is null||policy is null||clock.GetUtcNow()>=challenge.ExpiresUtc||!Scope(policy))
+                    if(challenge is null||policy is null||clock.GetUtcNow()>=challenge.ExpiresUtc||!Scope(policy)||!FenceCurrent())
                         state=UnlockServiceState.Revoked;
                     return null;
                 }
                 if(state!=UnlockServiceState.Active||policy is null||challenge is null||appliedReceipt is null)return null;
-                if(!Scope(policy)||!marker.ConfirmReleased()||
+                if(!Scope(policy)||!FenceCurrent()||!marker.ConfirmReleased()||
                     !ledger.IsCurrentUnlockActivation(challenge.Binding,clock.GetUtcNow(),appliedReceipt)||
-                    !Scope(policy)||!marker.ConfirmReleased())
+                    !Scope(policy)||!FenceCurrent()||!marker.ConfirmReleased())
                 {state=UnlockServiceState.Revoked;return null;}
                 var binding=challenge.Binding;
                 var runtime=policy.Compose(new(binding.ApprovalSha256,binding.RuntimePackageSha256,binding.TunnelApprovalSha256,
@@ -105,6 +109,33 @@ public sealed class UnlockServiceActivation
             }
             catch(Exception ex) when(ex is not OutOfMemoryException){state=UnlockServiceState.Revoked;return null;}
         }
+    }
+    // Only this state machine may maintain the existing tunnel through a
+    // marker transition. No public requests during the pending handshake.
+    // An unexpected release without exact durable preparation revokes it.
+    public bool TransportAllowed()
+    {
+        lock(sync)
+        {
+            try
+            {
+                if(state==UnlockServiceState.Disabled)return marker.ConfirmStopped();
+                if(state==UnlockServiceState.Active)return Current() is not null;
+                if(state!=UnlockServiceState.AwaitingAdministrator||policy is null||challenge is null)return false;
+                if(clock.GetUtcNow()<challenge.ExpiresUtc&&Scope(policy)&&FenceCurrent()&&
+                    (marker.ConfirmStopped()||ledger.HasCurrentUnlockPreparation(challenge.Binding,clock.GetUtcNow())))return true;
+                state=UnlockServiceState.Revoked;return false;
+            }
+            catch(Exception ex) when(ex is not OutOfMemoryException){state=UnlockServiceState.Revoked;return false;}
+        }
+    }
+    public bool ReadOnlyAllowed()
+    {
+        lock(sync)return state==UnlockServiceState.Disabled&&marker.ConfirmStopped();
+    }
+    public void ChildLost()
+    {
+        lock(sync)if(state!=UnlockServiceState.Disabled)state=UnlockServiceState.Revoked;
     }
     // Service-side deny only; the administrator-owned STOP marker is never
     // modified by this service object. No in-process reset/rearm API.

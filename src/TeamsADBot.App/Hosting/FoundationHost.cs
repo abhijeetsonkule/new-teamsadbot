@@ -122,7 +122,7 @@ internal static class FoundationHost
             // starts the local derivative exporter. The smoke host never does.
             using var exportStop=CancellationTokenSource.CreateLinkedTokenSource(app.Lifetime.ApplicationStopping);
             var exportTask=Task.Run(()=>WindowsDailyAuditExport.RunAsync(layout,exportStop.Token));
-            var managerTask=Task.Run(()=>WindowsManagerRuntime.RunAsync(layout,exportStop.Token));
+            var managerTask=Task.Run(()=>WindowsManagerRuntime.RunAsync(layout,exportStop.Token,readOnly?.UnlockCommands));
             // A closed-endpoint approval is NEVER reused for a read-only bot.
             var tunnelTask=readOnly is not null?Task.Run(async ()=>{
                 await readOnly.InitializeAsync(exportStop.Token).ConfigureAwait(false);
@@ -130,12 +130,13 @@ internal static class FoundationHost
             }):
                 WindowsReadOnlyRevision.Footprint(layout)?Task.CompletedTask:
                 Task.Run(()=>WindowsTunnelRuntime.RunAsync(layout,endpointProbe,exportStop.Token));
+            var activationTask=readOnly is null?Task.CompletedTask:Task.Run(()=>readOnly.PollActivationAsync(exportStop.Token));
             using var stopRegistration=exportStop.Token.Register(()=>readOnly?.Stop());
             try{await app.WaitForShutdownAsync();}
             finally
             {
                 readOnly?.Stop();exportStop.Cancel();
-                await Task.WhenAll(exportTask,managerTask,tunnelTask);
+                await Task.WhenAll(exportTask,managerTask,tunnelTask,activationTask);
             }
             return 0;
         }

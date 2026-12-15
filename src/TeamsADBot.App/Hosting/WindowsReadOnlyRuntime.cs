@@ -29,6 +29,8 @@ internal sealed class WindowsReadOnlyRuntime
     private readonly ApprovedReadScope scope;
     private readonly OperationLedger ledger;
     private volatile bool ready;
+    private readonly WindowsUnlockServiceActivation unlock;
+    internal LocalUnlockManagerCommands UnlockCommands {get;}
     private Func<bool>? publicGate;
     private Func<UnlockPilotScope?>? verifiedTunnelScope;
     internal Guid BotAppId=>policy.BotAppId;
@@ -37,6 +39,8 @@ internal sealed class WindowsReadOnlyRuntime
     // read-only public policy still requires confirmed STOP=1.
     internal bool RuntimeScopeCurrent()=>ready&&Ownership();
     internal bool ReadyForTunnel()=>RuntimeScopeCurrent()&&StoppedMarker();
+    internal bool TransportAllowed()=>RuntimeScopeCurrent()&&unlock.TransportAllowed();
+    internal void TunnelChildLost()=>unlock.ChildLost();
     private bool StoppedMarker()=>new EmergencyWriteLatch(plan.Layout.DataRoot,
         new WindowsConfigPathVerifier(plan.Layout.DataRoot,plan.AccountSid)).ConfirmPersistedStop()&&Protected(plan.Layout.EmergencyMarker);
     internal void BindPublicGate(Func<bool> gate)
@@ -79,6 +83,8 @@ internal sealed class WindowsReadOnlyRuntime
         this.plan=plan;this.local=local;this.policy=policy;this.baselineEnvelopeHash=baselineEnvelopeHash;this.packageHash=packageHash;
         this.secret=secret;secretExpiry=expiry;this.scope=scope;
         ledger=OperationLedger.ForRetainedStorage(plan.Layout.AuditDatabase,Storage);
+        unlock=new(plan,ledger,()=>RuntimeScopeCurrent()&&Volatile.Read(ref verifiedTunnelScope)?.Invoke() is not null);
+        UnlockCommands=unlock.CreateCommands(ReadUnlockApproval);
     }
     private bool Protected(string path)
     {
@@ -135,10 +141,33 @@ internal sealed class WindowsReadOnlyRuntime
         }
         catch(Exception ex) when(ex is not OutOfMemoryException){return false;}
     }
-    internal bool Current()
+    internal TeamsRuntimePolicy? CurrentPolicy()
     {
-        try{return ReadyForTunnel()&&Volatile.Read(ref publicGate)?.Invoke()==true;}
-        catch(Exception ex) when(ex is not OutOfMemoryException){return false;}
+        try
+        {
+            if(!RuntimeScopeCurrent()||Volatile.Read(ref publicGate)?.Invoke()!=true)return null;
+            var active=unlock.Current();
+            if(active is not null)return active;
+            // No read-only fallback once a challenge has been issued, even
+            // after revocation. Fresh process and STOP recovery are required.
+            return unlock.ReadOnlyAllowed()?new(policy.TenantId,policy.Revision,policy.Engineers,policy.TargetPolicy,policy.Resolve,true,false):null;
+        }
+        catch(Exception ex) when(ex is not OutOfMemoryException){return null;}
+    }
+    internal bool Current()=>CurrentPolicy() is not null;
+    internal async Task PollActivationAsync(CancellationToken stop)
+    {
+        try
+        {
+            while(!stop.IsCancellationRequested)
+            {
+                if(unlock.State is UnlockServiceState.AwaitingAdministrator or UnlockServiceState.Active)
+                    _=unlock.TransportAllowed();
+                await Task.Delay(TimeSpan.FromSeconds(1),stop).ConfigureAwait(false);
+            }
+        }
+        catch(OperationCanceledException) when(stop.IsCancellationRequested){}
+        finally{unlock.Stop();}
     }
     internal static WindowsReadOnlyRuntime? TryOpen(InstallLayoutPlan layout)
     {
@@ -193,7 +222,7 @@ internal sealed class WindowsReadOnlyRuntime
         }
         catch(Exception ex) when(ex is not OutOfMemoryException){ready=false;}
     }
-    internal void Stop()=>ready=false;
+    internal void Stop(){ready=false;unlock.Stop();}
     // Pinned SDK 1.6.150 connection configuration shape from its official
     // EmptyAgent sample. No environment/appsettings override or disk secret.
     internal Dictionary<string,string?> SdkSettings()=>new()
@@ -208,15 +237,22 @@ internal sealed class WindowsReadOnlyRuntime
         ["ConnectionsMap:0:ServiceUrl"]="^"+System.Text.RegularExpressions.Regex.Escape(policy.ServiceUrl)+"$",
         ["ConnectionsMap:0:Connection"]="ServiceConnection"
     };
-    internal TeamsCommandRouter Router()=>new(ledger,new GuardedReader(this),new NoMutation(),()=>{
-        if(!Current())throw new UnauthorizedAccessException("READ_ONLY_PILOT_REVOKED");
-        return new(policy.TenantId,policy.Revision,policy.Engineers,policy.TargetPolicy,policy.Resolve,true,false);
-    },TimeProvider.System);
+    internal TeamsCommandRouter Router()=>new(ledger,new GuardedReader(this),new NoMutation(),
+        ()=>CurrentPolicy()??throw new UnauthorizedAccessException("INSTALLED_POLICY_REVOKED"),TimeProvider.System,
+        (id,binding,authorize)=>{
+            var active=CurrentPolicy();
+            if(active is null||!active.TargetPolicy.UnlockEnabled||binding.Action!=MutationKind.Unlock||
+                binding.ConfigRevision!=active.Revision||!authorize().Approved)
+                throw new UnauthorizedAccessException("NATIVE_UNLOCK_DENIED");
+            return new NativeMutationSession(scope,ledger,binding,id,authorize,TimeProvider.System,
+                false,new EmergencyWriteLatch(plan.Layout.DataRoot,new WindowsConfigPathVerifier(plan.Layout.DataRoot,plan.AccountSid)));
+        });
     internal async Task<bool> AllowRequestAsync(HttpRequest request,CancellationToken ct)
     {
         try
         {
-            if(!Current()||request.HttpContext.User.Identity?.IsAuthenticated!=true)return false;
+            var initial=CurrentPolicy();
+            if(initial is null||request.HttpContext.User.Identity?.IsAuthenticated!=true)return false;
             var claims=request.HttpContext.User.FindAll("serviceurl").Select(x=>x.Value).ToArray();
             if(claims.Length!=1||claims[0]!=policy.ServiceUrl)return false;
             // No disk buffering; Kestrel already caps body at 256 KiB.
@@ -225,12 +261,17 @@ internal sealed class WindowsReadOnlyRuntime
             request.Body.Position=0;
             var e=doc.RootElement;
             if(!Unique(e)||e.ValueKind!=JsonValueKind.Object||Get(e,"type")!="message"||Get(e,"channelId")!="msteams"||
-                Get(e,"serviceUrl")!=policy.ServiceUrl||e.TryGetProperty("value",out _)||
+                Get(e,"serviceUrl")!=policy.ServiceUrl||
                 e.TryGetProperty("attachments",out var attachments)&&
                     (attachments.ValueKind!=JsonValueKind.Array||attachments.GetArrayLength()!=0)||
                 !e.TryGetProperty("from",out var from)||!e.TryGetProperty("conversation",out var conv)||
                 !e.TryGetProperty("recipient",out var recipient)||Get(recipient,"id")!=policy.BotRecipientId||
                 !Guid.TryParse(Get(from,"aadObjectId"),out var actor)||Get(conv,"conversationType")!="personal")return false;
+            if(e.TryGetProperty("value",out var value)&&value.ValueKind!=JsonValueKind.Null)
+            {
+                if(!initial.TargetPolicy.UnlockEnabled||!string.IsNullOrWhiteSpace(Get(e,"text"))||
+                    TeamsCommandParser.ParseSubmit(value) is null)return false;
+            }
             string? tenant=Get(conv,"tenantId");
             if(e.TryGetProperty("channelData",out var data)&&data.TryGetProperty("tenant",out var t))
             {
@@ -238,8 +279,9 @@ internal sealed class WindowsReadOnlyRuntime
                 if(channelTenant is null||tenant is not null&&!string.Equals(tenant,channelTenant,StringComparison.OrdinalIgnoreCase))return false;
                 tenant=channelTenant;
             }
-            return Guid.TryParse(tenant,out var tenantId)&&policy.Allows(new(true,"msteams","personal",tenantId,actor,
-                Get(conv,"id")??"",Get(e,"id")??""))&&Current();
+            return Guid.TryParse(tenant,out var tenantId)&&EngineerAuthorization.Resolve(new(true,"msteams","personal",tenantId,actor,
+                Get(conv,"id")??"",Get(e,"id")??""),initial.TenantId,initial.Engineers,initial.Revision) is not null&&
+                CurrentPolicy()?.Revision==initial.Revision;
         }
         catch(Exception ex) when(ex is not OutOfMemoryException){return false;}
     }

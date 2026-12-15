@@ -370,3 +370,6 @@
 
 ## 2026-12-16 IST — installed tunnel STOP handle and verified runtime scope
 - Verified #115 (721/721). Correct long-held STOP read handle in installed tunnel supervisor; keep fresh STOP=1 checks for existing mode. Separate marker-independent protected scope and exact durable read-only tunnel proof; protected runtime-derived unlock approval reader. Eight synthetic cases await CI. Activation IPC/dispatch not registered.
+
+## 2026-12-16 IST — guarded installed unlock composition
+- Verified #116 (729/729). Wire installed administrator issue/ack handler, bounded transport transition, exact current receipt/marker/scope, emergency receipt fence, poll and child-loss revoke, authenticated unlock-only command and scoped native factory. Six synthetic tests await CI. No live activation or reset; elevated UI/admin-side proof and native acceptance remain blocked.

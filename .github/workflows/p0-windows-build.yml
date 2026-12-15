@@ -30,7 +30,7 @@ jobs:
           global-json-file: global.json
           architecture: x64
           cache: false
-      - name: 'Restore, compile, test and publish (Mandatory runtime recovery - installed tunnel STOP handle correction and exact runtime scope, locked dependencies)'
+      - name: 'Restore, compile, test and publish (Mandatory runtime recovery - installed unlock IPC and guarded native routing composition, locked dependencies)'
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'

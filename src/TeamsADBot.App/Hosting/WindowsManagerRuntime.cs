@@ -12,7 +12,7 @@ namespace TeamsADBot.App.Hosting;
 [SupportedOSPlatform("windows")]
 internal static class WindowsManagerRuntime
 {
-    internal static async Task RunAsync(InstallLayoutPlan layout,CancellationToken stop)
+    internal static async Task RunAsync(InstallLayoutPlan layout,CancellationToken stop,LocalUnlockManagerCommands? unlock=null)
     {
         while(!stop.IsCancellationRequested)
         {
@@ -38,7 +38,7 @@ internal static class WindowsManagerRuntime
                             try
                             {
                                 await WindowsLocalRoleApproval.ServeOverviewAsync(plan,Ownership,Parent,()=>
-                                    new LocalManagerOverview(LocalPreflight.ReadServiceState(),DateTimeOffset.UtcNow),stop)
+                                    new LocalManagerOverview(LocalPreflight.ReadServiceState(),DateTimeOffset.UtcNow),stop,unlock)
                                     .ConfigureAwait(false);
                             }
                             catch(OperationCanceledException) when(!stop.IsCancellationRequested)

@@ -107,4 +107,44 @@ AND (SELECT count(*) FROM audit_export_outbox WHERE exported_utc IS NULL)<10000;
         }
         catch(Exception ex) when(ex is not OutOfMemoryException){return false;}
     }
+
+    // A challenge records the current emergency receipt sequence. A STOP
+    // observed before PREPARED must also invalidate the pending handshake.
+    public long? UnlockEmergencyFence()
+    {
+        if(retainedStorageApproved is null)return null;
+        try
+        {
+            using var db=Open();using var tx=db.BeginTransaction();
+            long sequence=Count(db,tx,"SELECT coalesce(max(event_id),0) FROM audit_events WHERE event_type='EMERGENCY_DISABLE';");
+            RequireOperationalRetainedStorage();return sequence;
+        }
+        catch(Exception ex) when(ex is not OutOfMemoryException){return null;}
+    }
+
+    // Transport continuity only during the bounded handshake. Never a
+    // dispatch or public authorization receipt. Exact PREPARED (or valid
+    // PREPARED/APPLIED pair) and intact outbox; no terminal/newer intent.
+    public bool HasCurrentUnlockPreparation(UnlockActivationBinding b,DateTimeOffset now)
+    {
+        if(!ValidUnlockBinding(b)||now<b.IssuedUtc||now>=b.ExpiresUtc||retainedStorageApproved is null)return false;
+        try
+        {
+            using var db=Open();using var tx=db.BeginTransaction();
+            bool matched=Count(db,tx,"""
+SELECT count(*) FROM audit_events p JOIN audit_export_outbox po ON po.event_guid=p.event_guid
+WHERE p.correlation_id=$key AND p.event_type='MANAGER_CHANGE' AND p.outcome='PREPARED' AND p.details_json=$details
+AND NOT EXISTS(SELECT 1 FROM audit_events n WHERE n.event_id>p.event_id AND
+ (n.event_type='EMERGENCY_DISABLE' OR (n.event_type='MANAGER_CHANGE' AND json_extract(n.details_json,'$.action') IN ('UNLOCK_ACTIVATION','READ_ONLY_CONFIG')))
+ AND NOT (n.event_type='MANAGER_CHANGE' AND n.correlation_id=p.correlation_id AND n.outcome='APPLIED'
+ AND n.details_json=p.details_json AND n.actor_windows_sid=p.actor_windows_sid
+ AND EXISTS(SELECT 1 FROM audit_export_outbox ao WHERE ao.event_guid=n.event_guid)))
+AND NOT EXISTS(SELECT 1 FROM audit_export_outbox WHERE exported_utc IS NULL AND last_error_code IS NOT NULL)
+AND (SELECT count(*) FROM audit_export_outbox WHERE exported_utc IS NULL)<10000;
+""",("$key",b.ApprovalId.ToString("N")),("$details",UnlockDetails(b)))==1;
+            RequireOperationalRetainedStorage();return matched;
+        }
+        catch(Exception ex) when(ex is not OutOfMemoryException){return false;}
+    }
+
 }

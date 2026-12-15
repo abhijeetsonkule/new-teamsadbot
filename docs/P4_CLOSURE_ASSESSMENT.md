@@ -87,3 +87,6 @@ Bounded administrator IPC server compiled (712 tests). Elevated local client and
 
 ## Subsequent recovery checkpoint — CI #115 verified
 Elevated client candidate compiled (721 tests). Actual installed tunnel STOP handle correction and exact current scope extraction authored, awaiting CI. The prior lifetime STOP read prevented exclusive emergency writer access. Transition-aware supervisor, guarded installed router/activation IPC, browser reset and native acceptance remain blocked. Original P4 exit and 79 acceptance IDs unchanged.
+
+## Subsequent recovery checkpoint — CI #116 verified
+STOP handle and exact scope correction compiled (729 tests). Guarded installed unlock composition (manager pipe, tunnel transition, native unlock router, sticky revoke) authored, awaiting CI. Elevated admin UI/independent admin-side proof, browser reset, remaining installer UX and actual native lab acceptance still blocked. Original P4 exit and 79 acceptance IDs unchanged.

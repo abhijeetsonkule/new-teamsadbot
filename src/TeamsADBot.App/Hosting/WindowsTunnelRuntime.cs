@@ -122,9 +122,9 @@ internal static class WindowsTunnelRuntime
                 // create a child unless current role/install evidence is valid.
                 using var proof=WindowsInstalledServiceProof.Open(plan,BaseCurrent);
                 bool ScopeCurrent()=>BaseCurrent()&&proof.Verify((uint)Environment.ProcessId);
-                // Existing closed/read-only worker still requires STOP. No
-                // activation transition is allowed by this runtime checkpoint.
-                bool Current()=>ScopeCurrent()&&Stopped();
+                // Closed-only stays STOP-bound. The installed read-only
+                // runtime owns the sole bounded, audited activation transition.
+                bool Current()=>ScopeCurrent()&&(readOnly is null?Stopped():readOnly.TransportAllowed());
                 if(!Current()||!WindowsAgentTrust.Verify(agent,approval.Acquisition))return;
                 // Validate exact pinned binary and generated secret-free YAML
                 // before consuming the single-use test approval.
@@ -138,7 +138,7 @@ internal static class WindowsTunnelRuntime
                 {
                     bool EndpointScope()=>Volatile.Read(ref endpointProven)==1&&ScopeCurrent()&&
                         ledger.IsCurrentReadOnlyTunnelProof(approval.ApprovalId,sid)&&Volatile.Read(ref endpointProven)==1;
-                    readOnly.BindPublicGate(()=>EndpointScope()&&Stopped());
+                    readOnly.BindPublicGate(EndpointScope);
                     var binding=readOnly.TunnelBinding;
                     var unlockScope=new UnlockPilotScope(Environment.MachineName,sid,role.InstallationReference,
                         plan.ExecutableSha256.ToUpperInvariant(),binding.PackageSha256,approval.ApprovalId,
@@ -170,7 +170,7 @@ internal static class WindowsTunnelRuntime
                                 ()=>ledger.RecordTunnelPilot(approval.ApprovalId,sid,"SUCCESS_VERIFIED",DateTimeOffset.UtcNow,Current,readOnly is not null),ct).ConfigureAwait(false);
                             Volatile.Write(ref endpointProven,passed&&Current()?1:0);
                             return passed;
-                        },()=>{Volatile.Write(ref endpointProven,0);probe.InvalidateChildProof();});
+                        },()=>{Volatile.Write(ref endpointProven,0);probe.InvalidateChildProof();readOnly?.TunnelChildLost();});
                     var supervisor=new TunnelSupervisor(factory,Evidence,initialGrace:TimeSpan.FromSeconds(15));
                     var result=await supervisor.RunAsync(stop).ConfigureAwait(false);
                     outcome=result switch
@@ -186,7 +186,7 @@ internal static class WindowsTunnelRuntime
                 {
                     // Shutdown/revocation does not prevent recording an outcome
                     // if the retained service-owned audit storage is still safe.
-                    Volatile.Write(ref endpointProven,0);
+                    Volatile.Write(ref endpointProven,0);readOnly?.TunnelChildLost();
                     try{ledger.RecordTunnelPilot(approval.ApprovalId,sid,outcome,DateTimeOffset.UtcNow,Storage,readOnly is not null);}catch{}
                 }
             }

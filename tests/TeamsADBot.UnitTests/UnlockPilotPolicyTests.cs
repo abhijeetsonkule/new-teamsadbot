@@ -229,4 +229,58 @@ public sealed class UnlockPilotPolicyTests
         Assert.Equal(UnlockServiceState.Revoked,s.State);Assert.Null(s.Current());
     }
 
+    [Fact]
+    public void InstalledTransitionDeniesPublicUntilExactAcknowledgement()
+    {
+        using var f=new ActivationFixture();var s=f.Service();
+        Assert.True(s.TransportAllowed());Assert.True(s.ReadOnlyAllowed());
+        var c=f.Issue(s);Assert.True(s.TransportAllowed());Assert.False(s.ReadOnlyAllowed());Assert.Null(s.Current());
+        string receipt=f.Apply(c);Assert.True(s.TransportAllowed());Assert.False(s.ReadOnlyAllowed());Assert.Null(s.Current());
+        Assert.True(s.Acknowledge(c,receipt,()=>true));Assert.True(s.TransportAllowed());
+        Assert.False(s.ReadOnlyAllowed());Assert.True(s.Current()!.TargetPolicy.UnlockEnabled);
+        Assert.False(s.Current()!.TargetPolicy.ResetEnabled);
+    }
+    [Fact]
+    public void UnpreparedMarkerReleaseClosesTransportAndCannotRecover()
+    {
+        using var f=new ActivationFixture();var s=f.Service();_=f.Issue(s);
+        File.WriteAllBytes(f.MarkerPath,[0]);Assert.False(s.TransportAllowed());
+        File.WriteAllBytes(f.MarkerPath,[1]);Assert.False(s.TransportAllowed());Assert.False(s.ReadOnlyAllowed());
+        Assert.Equal(UnlockServiceState.Revoked,s.State);
+    }
+    [Fact]
+    public void PreparedReleaseAllowsTransportOnlyNotPublicPolicy()
+    {
+        using var f=new ActivationFixture();var s=f.Service();var c=f.Issue(s);
+        f.Ledger().RecordUnlockActivation(c.Binding,"PREPARED",()=>Operator,()=>true,()=>true,Now);
+        File.WriteAllBytes(f.MarkerPath,[0]);
+        Assert.True(s.TransportAllowed());Assert.Null(s.Current());Assert.False(s.ReadOnlyAllowed());
+        f.Time=c.ExpiresUtc;Assert.False(s.TransportAllowed());Assert.Null(s.Current());
+    }
+    [Fact]
+    public void EmergencyReceiptAfterChallengeBeforePrepareInvalidatesHandshake()
+    {
+        using var f=new ActivationFixture();var s=f.Service();_=f.Issue(s);
+        f.Ledger().RecordEmergencyDisable(()=>Operator,()=>true,()=>true,Now);
+        Assert.False(s.TransportAllowed());Assert.Null(s.Current());Assert.False(s.ReadOnlyAllowed());
+    }
+    [Fact]
+    public void TunnelChildLossDuringActivationPermanentlyDeniesNewChildAndWrites()
+    {
+        using var f=new ActivationFixture();var s=f.Service();
+        s.ChildLost();Assert.True(s.TransportAllowed());
+        var c=f.Issue(s);string receipt=f.Apply(c);Assert.True(s.Acknowledge(c,receipt,()=>true));
+        s.ChildLost();Assert.False(s.TransportAllowed());Assert.False(s.ReadOnlyAllowed());Assert.Null(s.Current());
+        File.WriteAllBytes(f.MarkerPath,[1]);Assert.False(s.TransportAllowed());
+    }
+    [Fact]
+    public void DurableTerminalReceiptDuringPendingDeniesTransport()
+    {
+        using var f=new ActivationFixture();var s=f.Service();var c=f.Issue(s);
+        f.Ledger().RecordUnlockActivation(c.Binding,"PREPARED",()=>Operator,()=>true,()=>true,Now);
+        File.WriteAllBytes(f.MarkerPath,[0]);
+        f.Ledger().RecordUnlockActivation(c.Binding,"OUTCOME_UNKNOWN",()=>Operator,()=>true,()=>true,Now);
+        Assert.False(s.TransportAllowed());Assert.Null(s.Current());
+    }
+
 }

@@ -32,6 +32,9 @@ internal sealed class WindowsUnlockServiceActivation
     internal UnlockServiceChallenge? TryIssue(UnlockPilotPolicy policy,Func<bool> localAdmin)=>gate.TryIssue(policy,localAdmin);
     internal bool Acknowledge(UnlockServiceChallenge challenge,string receipt,Func<bool> localAdmin)=>gate.Acknowledge(challenge,receipt,localAdmin);
     internal TeamsRuntimePolicy? Current()=>gate.Current();
+    internal bool TransportAllowed()=>gate.TransportAllowed();
+    internal bool ReadOnlyAllowed()=>gate.ReadOnlyAllowed();
+    internal void ChildLost()=>gate.ChildLost();
     internal void Stop()=>gate.Revoke();
     private sealed class ExactPaths(WindowsConfigPathVerifier paths,ServiceRegistrationPlan plan):IProtectedPathVerifier
     {

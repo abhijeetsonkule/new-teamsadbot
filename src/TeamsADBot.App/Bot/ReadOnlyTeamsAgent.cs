@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.Agents.Builder;
 using Microsoft.Agents.Builder.App;
 using Microsoft.Agents.Builder.State;
@@ -19,13 +20,27 @@ internal sealed class ReadOnlyTeamsAgent:AgentApplication
     private async Task Handle(ITurnContext context,ITurnState state,CancellationToken ct)
     {
         var trusted=TeamsRoutingAgent.TryContext(context.Activity);
-        var command=TeamsCommandParser.Parse(context.Activity.Text,context.Activity.Attachments?.Count>0);
-        var reply=trusted is not null&&runtime.Current()&&context.Activity.Value is null&&
-            command?.Kind is (CommandKind.Help or CommandKind.Status)?
-            await runtime.Router().HandleAsync(trusted,context.Activity.Text,false,ct).ConfigureAwait(false):
-            new TeamsReply(TeamsReplyKind.Denied);
-        // A revoked policy never releases the previously read status.
-        if(!runtime.Current())return;
+        var initial=runtime.CurrentPolicy();
+        var reply=new TeamsReply(TeamsReplyKind.Denied);
+        if(trusted is not null&&initial is not null)
+        {
+            if(context.Activity.Value is not null)
+            {
+                var submit=TeamsCommandParser.ParseSubmit(JsonSerializer.SerializeToElement(context.Activity.Value));
+                if(initial.TargetPolicy.UnlockEnabled&&submit is not null&&
+                    string.IsNullOrWhiteSpace(context.Activity.Text)&&context.Activity.Attachments?.Count is not >0)
+                    reply=runtime.Router().HandleSubmit(trusted,submit,ct);
+            }
+            else
+            {
+                var command=TeamsCommandParser.Parse(context.Activity.Text,context.Activity.Attachments?.Count>0);
+                if(command?.Kind is (CommandKind.Help or CommandKind.Status)||
+                    (command?.Kind==CommandKind.Unlock&&initial.TargetPolicy.UnlockEnabled))
+                    reply=await runtime.Router().HandleAsync(trusted,context.Activity.Text,false,ct).ConfigureAwait(false);
+            }
+        }
+        // Never release a reply obtained under a different/revoked revision.
+        if(initial is null||runtime.CurrentPolicy()?.Revision!=initial.Revision)return;
         var rendered=TeamsReplyRenderer.Render(reply);
         if(rendered.Card is System.Text.Json.JsonElement card)
             await context.SendActivityAsync(new Activity{Type=ActivityTypes.Message,Text=rendered.Text,

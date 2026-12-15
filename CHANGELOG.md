@@ -322,3 +322,6 @@
 
 ## 2026-12-15 — mandatory integration recovery: SCM/IPC permission conflict
 - Connect exact service SID query permissions and approved mapped-user SCM status-only access to manager maintenance; keep protected file/token verification in service, bind client to OS SCM PID and exact pipe ACL. Two policy tests await CI; native acceptance remains blocked. No live activation.
+
+## 2026-12-15 — mandatory integration recovery: CI workflow correction
+- Run #98 failed before any job. Quote workflow step name containing a colon; exact YAML fragment validated with local parser. No application source or dependency changes; new build pending.

@@ -6,7 +6,7 @@ Authoritative requirements: [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md), v2.1. Phas
 
 ## Current verified Windows build
 
-- [Run #97](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49593797712): 631 passing tests, zero warnings/errors, locked restore, inactive EXE and smoke passed. Consolidated repair/uninstall compiled. Native Windows acceptance remains pending. Subsequent mandatory SCM/IPC permission integration candidate awaits CI; #97 remains latest verified artifact.
+- [Run #97](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49593797712): 631 passing tests, zero warnings/errors, locked restore, inactive EXE and smoke passed. Consolidated repair/uninstall compiled. Native Windows acceptance remains pending. Subsequent mandatory SCM/IPC permission integration candidate is not yet verified: run #98 failed before jobs due to invalid workflow YAML; corrected workflow awaits CI. #97 remains latest verified artifact.
 - [Run #97 EXE artifact](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49593797712/artifacts/16905942571) (CI retention applies); SHA-256 independently verified from downloaded EXE and matched CI: `93BBC8CE7938788D07EA004283DDD1F4F79C8B9A8E8373025A4E5CBD1CF32229`. Inactive development artifact only. Actual downloaded ZIP contains exactly one TeamsADBot.exe (81,074,349 bytes); verified PE AMD64/PE32+. Actual TRX has 631 Passed entries across 71 classes.
 
 ## Locked development build

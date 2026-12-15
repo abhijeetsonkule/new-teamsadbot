@@ -367,3 +367,6 @@
 
 ## 2026-12-16 IST — elevated unlock client orchestration candidate
 - #114 verified 712/712. Add fixed-frame elevated local client, pinned process/role/ACL checks, exact challenge/receipt orchestration and STOP recovery on uncertain acknowledgement. Nine synthetic cases await CI; no live registration.
+
+## 2026-12-16 IST — installed tunnel STOP handle and verified runtime scope
+- Verified #115 (721/721). Correct long-held STOP read handle in installed tunnel supervisor; keep fresh STOP=1 checks for existing mode. Separate marker-independent protected scope and exact durable read-only tunnel proof; protected runtime-derived unlock approval reader. Eight synthetic cases await CI. Activation IPC/dispatch not registered.

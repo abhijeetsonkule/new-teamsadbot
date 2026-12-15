@@ -84,3 +84,6 @@ Service-owned acknowledgement compiled (703 tests). Bounded authenticated local 
 
 ## Subsequent recovery checkpoint — CI #114 verified
 Bounded administrator IPC server compiled (712 tests). Elevated local client and activation/acknowledgement recovery candidate authored; CI pending. Installed registration, independent runtime/tunnel readiness, native unlock, browser reset and actual acceptance remain blocked. Original P4 exit and 79 acceptance IDs unchanged.
+
+## Subsequent recovery checkpoint — CI #115 verified
+Elevated client candidate compiled (721 tests). Actual installed tunnel STOP handle correction and exact current scope extraction authored, awaiting CI. The prior lifetime STOP read prevented exclusive emergency writer access. Transition-aware supervisor, guarded installed router/activation IPC, browser reset and native acceptance remain blocked. Original P4 exit and 79 acceptance IDs unchanged.

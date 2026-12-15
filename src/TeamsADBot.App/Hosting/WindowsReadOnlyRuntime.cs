@@ -30,13 +30,48 @@ internal sealed class WindowsReadOnlyRuntime
     private readonly OperationLedger ledger;
     private volatile bool ready;
     private Func<bool>? publicGate;
+    private Func<UnlockPilotScope?>? verifiedTunnelScope;
     internal Guid BotAppId=>policy.BotAppId;
     internal ReadOnlyTunnelBinding TunnelBinding=>new(packageHash,policy.ApprovalId,policy.Revision,policy.TenantId,policy.BotAppId,policy.ExpiresUtc);
-    internal bool ReadyForTunnel()=>ready&&Ownership();
+    // Transport ownership and STOP are separate observations. Existing
+    // read-only public policy still requires confirmed STOP=1.
+    internal bool RuntimeScopeCurrent()=>ready&&Ownership();
+    internal bool ReadyForTunnel()=>RuntimeScopeCurrent()&&StoppedMarker();
+    private bool StoppedMarker()=>new EmergencyWriteLatch(plan.Layout.DataRoot,
+        new WindowsConfigPathVerifier(plan.Layout.DataRoot,plan.AccountSid)).ConfirmPersistedStop()&&Protected(plan.Layout.EmergencyMarker);
     internal void BindPublicGate(Func<bool> gate)
     {
         if(Interlocked.CompareExchange(ref publicGate,gate,null) is not null)
             throw new InvalidOperationException("READ_ONLY_PUBLIC_GATE_ALREADY_BOUND");
+    }
+    internal void BindVerifiedTunnelScope(Func<UnlockPilotScope?> proof)
+    {
+        if(Interlocked.CompareExchange(ref verifiedTunnelScope,proof,null) is not null)
+            throw new InvalidOperationException("READ_ONLY_TUNNEL_SCOPE_ALREADY_BOUND");
+    }
+    // Inactive activation preparation: derive policy from the exact current
+    // protected package, never caller-supplied config, or a mere tunnel URL.
+    // No challenge/marker release or mutation registration from this reader.
+    internal UnlockPilotPolicy? ReadUnlockApproval()
+    {
+        byte[]? plain=null;
+        try
+        {
+            var tunnel=Volatile.Read(ref verifiedTunnelScope)?.Invoke();
+            if(tunnel is null||!RuntimeScopeCurrent()||tunnel.RuntimePackageSha256!=packageHash)return null;
+            string path=Path.Combine(plan.Layout.DataRoot,ApprovalName);
+            if(!Protected(path))return null;
+            byte[] bytes=Read(path,ReadOnlyRuntimeRevision.MaxBytes);
+            if(ReadOnlyRuntimeRevision.Digest(bytes)!=packageHash)return null;
+            var package=ReadOnlyRuntimeRevision.Parse(bytes);
+            if(package.Revoked||package.Revision!=policy.Revision)return null;
+            plain=ProtectedConfigurationEnvelope.Decrypt(package.ConfigEnvelope!);
+            var result=WindowsUnlockApprovalReader.TryRead(plan,plain,policy,tunnel,
+                ()=>RuntimeScopeCurrent()&&Protected(path)&&Volatile.Read(ref verifiedTunnelScope)?.Invoke()==tunnel);
+            return result;
+        }
+        catch(Exception ex) when(ex is not OutOfMemoryException){return null;}
+        finally{if(plain is not null)CryptographicOperations.ZeroMemory(plain);}
     }
     private WindowsReadOnlyRuntime(ServiceRegistrationPlan plan,LocalRoleApproval local,ReadOnlyPilotPolicy policy,
         string baselineEnvelopeHash,string packageHash,string secret,DateTimeOffset expiry,ApprovedReadScope scope)
@@ -84,8 +119,7 @@ internal sealed class WindowsReadOnlyRuntime
             {
                 return ReadOnlyRuntimeRevision.Digest(encoded)==baselineEnvelopeHash&&
                     ReadOnlyRuntimeRevision.Digest(Read(approval,ReadOnlyRuntimeRevision.MaxBytes))==packageHash&&
-                    ledger.IsCurrentReadOnlyRevision(packageHash)&&
-                    Read(layout.EmergencyMarker,1).SequenceEqual(new byte[]{1});
+                    ledger.IsCurrentReadOnlyRevision(packageHash);
             }
             finally{CryptographicOperations.ZeroMemory(encoded);}
         }
@@ -142,7 +176,7 @@ internal sealed class WindowsReadOnlyRuntime
             // Construct now so OU/domain validation is performed before binding.
             _=new NativeDirectoryReader(scope);
             var runtime=new WindowsReadOnlyRuntime(plan,local,policy,baselineHash,packageHash,secret,expiry,scope);
-            return runtime.BaseCurrent()?runtime:null;
+            return runtime.BaseCurrent()&&runtime.StoppedMarker()?runtime:null;
         }
         catch(Exception ex) when(ex is not OutOfMemoryException){return null;}
         finally{if(encoded is not null)CryptographicOperations.ZeroMemory(encoded);if(plain is not null)CryptographicOperations.ZeroMemory(plain);if(baseline is not null)CryptographicOperations.ZeroMemory(baseline);}
@@ -153,9 +187,9 @@ internal sealed class WindowsReadOnlyRuntime
         {
             for(int i=0;i<10&&!stop.IsCancellationRequested&&!Ownership();i++)
                 await Task.Delay(TimeSpan.FromSeconds(1),stop).ConfigureAwait(false);
-            if(stop.IsCancellationRequested||!Ownership())return;
+            if(stop.IsCancellationRequested||!Ownership()||!StoppedMarker())return;
             using(var ldap=KerberosConnectionFactory.OpenReadOnlySession(scope.Endpoint)){}
-            ready=!stop.IsCancellationRequested&&Ownership();
+            ready=!stop.IsCancellationRequested&&Ownership()&&StoppedMarker();
         }
         catch(Exception ex) when(ex is not OutOfMemoryException){ready=false;}
     }

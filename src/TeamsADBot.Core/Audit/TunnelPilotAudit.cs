@@ -43,4 +43,35 @@ AND a.outcome IN ('BLOCKED','FAILED','NO_OP','OUTCOME_UNKNOWN'));
         if(!current())throw new UnauthorizedAccessException("TUNNEL_PILOT_AUDIT_REVOKED");
         return id;
     }
+
+    // Require the exact read-only tunnel's durable PREPARED receipt and a
+    // latest successful probe with both outbox rows. A terminal receipt,
+    // closed-only test, storage failure or missing evidence never qualifies.
+    // Native live child/process/approval checks are independently mandatory.
+    public bool IsCurrentReadOnlyTunnelProof(Guid approvalId,string serviceSid)
+    {
+        if(retainedStorageApproved is null||approvalId==Guid.Empty||SearchSid(serviceSid)!=serviceSid)return false;
+        try
+        {
+            using var db=Open();using var tx=db.BeginTransaction();
+            bool matched=Count(db,tx,"""
+SELECT count(*) FROM audit_events p
+JOIN audit_events a ON a.correlation_id=p.correlation_id
+JOIN audit_export_outbox po ON po.event_guid=p.event_guid
+JOIN audit_export_outbox ao ON ao.event_guid=a.event_guid
+WHERE p.event_guid=$key AND p.correlation_id=$key AND p.event_type='TUNNEL_HEALTH'
+ AND p.outcome='PREPARED' AND p.actor_windows_sid=$sid AND p.details_json='{"mode":"READ_ONLY_TEAMS_ENDPOINT"}'
+ AND a.event_type=p.event_type AND a.outcome='SUCCESS_VERIFIED' AND a.actor_windows_sid=$sid AND a.details_json=p.details_json
+ AND a.event_id>p.event_id
+ AND NOT EXISTS(SELECT 1 FROM audit_events n WHERE n.event_type='TUNNEL_HEALTH' AND n.correlation_id=$key AND n.event_id>a.event_id)
+ AND NOT EXISTS(SELECT 1 FROM audit_events n WHERE n.event_type='TUNNEL_HEALTH' AND n.correlation_id=$key
+     AND n.outcome IN ('BLOCKED','FAILED','NO_OP','OUTCOME_UNKNOWN'))
+ AND NOT EXISTS(SELECT 1 FROM audit_export_outbox WHERE exported_utc IS NULL AND last_error_code IS NOT NULL)
+ AND (SELECT count(*) FROM audit_export_outbox WHERE exported_utc IS NULL)<10000;
+""",("$key",approvalId.ToString("N")),("$sid",serviceSid))==1;
+            RequireOperationalRetainedStorage();return matched;
+        }
+        catch(Exception ex) when(ex is not OutOfMemoryException){return false;}
+    }
+
 }

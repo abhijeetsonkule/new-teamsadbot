@@ -10,6 +10,7 @@ using TeamsADBot.App.Tunnel;
 using TeamsADBot.Core.Audit;
 using TeamsADBot.Core.Configuration;
 using TeamsADBot.Core.Tunnel;
+using TeamsADBot.Core.Teams;
 
 namespace TeamsADBot.App.Hosting;
 
@@ -57,11 +58,13 @@ internal static class WindowsTunnelRuntime
             bool Protected(string file)=>paths.IsApproved(file,false)&&WindowsLocalRoleRecordStore.ExactFileAcl(file,sid);
             if(!Storage()||!Protected(approvalFile)||!Protected(layout.Config)||!Protected(yaml)||
                 !Protected(layout.EmergencyMarker))return;
-            // Pinned config and STOP marker: a separate explicit approval can
-            // be removed/replaced at any time; the installed draft stays disabled.
+            // Pin config, but never hold the STOP marker open for the tunnel
+            // lifetime: the authorized emergency writer needs exclusive access.
+            // Each check is a short-lived read and fails closed on contention.
+            var latch=new EmergencyWriteLatch(layout.DataRoot,paths);
+            bool Stopped()=>Protected(layout.EmergencyMarker)&&latch.ConfirmPersistedStop();
             using var config=new FileStream(layout.Config,FileMode.Open,FileAccess.Read,FileShare.Read);
-            using var marker=new FileStream(layout.EmergencyMarker,FileMode.Open,FileAccess.Read,FileShare.Read);
-            if(config.Length is <1 or >512*1024||marker.Length!=1||marker.ReadByte()!=1)return;
+            if(config.Length is <1 or >512*1024||!Stopped())return;
             byte[] encrypted=new byte[(int)config.Length];config.ReadExactly(encrypted);
             byte[]? plain=null;
             try
@@ -107,18 +110,21 @@ internal static class WindowsTunnelRuntime
                     try
                     {
                         return !stop.IsCancellationRequested&&Storage()&&approval.Current(DateTimeOffset.UtcNow)&&
-                            (readOnly is null?!WindowsReadOnlyRevision.Footprint(layout):readOnly.ReadyForTunnel())&&
+                            (readOnly is null?!WindowsReadOnlyRevision.Footprint(layout):readOnly.RuntimeScopeCurrent())&&
                             role.SameAs(WindowsLocalRoleApproval.Read(plan))&&Protected(layout.Config)&&Protected(layout.EmergencyMarker)&&
                             Protected(yaml)&&input.IsApproved(agent,false)&&leasePaths.IsApproved(layout.TunnelLease,false)&&
                             CryptographicOperations.FixedTimeEquals(approvalDigest,SHA256.HashData(ReadApproval()));
                     }
                     catch(Exception ex) when(ex is not OutOfMemoryException){return false;}
                 }
-                if(!BaseCurrent())return;
+                if(!BaseCurrent()||!Stopped())return;
                 // Hold original SCM process and installed binary proof; do not
                 // create a child unless current role/install evidence is valid.
                 using var proof=WindowsInstalledServiceProof.Open(plan,BaseCurrent);
-                bool Current()=>BaseCurrent()&&proof.Verify((uint)Environment.ProcessId);
+                bool ScopeCurrent()=>BaseCurrent()&&proof.Verify((uint)Environment.ProcessId);
+                // Existing closed/read-only worker still requires STOP. No
+                // activation transition is allowed by this runtime checkpoint.
+                bool Current()=>ScopeCurrent()&&Stopped();
                 if(!Current()||!WindowsAgentTrust.Verify(agent,approval.Acquisition))return;
                 // Validate exact pinned binary and generated secret-free YAML
                 // before consuming the single-use test approval.
@@ -128,7 +134,19 @@ internal static class WindowsTunnelRuntime
                 // Never allow read requests just because the child was started.
                 // The separate proof stays false until a denied public probe and
                 // its durable receipt succeed; revocation and cleanup deny reads.
-                if(readOnly is not null)readOnly.BindPublicGate(()=>Volatile.Read(ref endpointProven)==1&&Current());
+                if(readOnly is not null)
+                {
+                    bool EndpointScope()=>Volatile.Read(ref endpointProven)==1&&ScopeCurrent()&&
+                        ledger.IsCurrentReadOnlyTunnelProof(approval.ApprovalId,sid)&&Volatile.Read(ref endpointProven)==1;
+                    readOnly.BindPublicGate(()=>EndpointScope()&&Stopped());
+                    var binding=readOnly.TunnelBinding;
+                    var unlockScope=new UnlockPilotScope(Environment.MachineName,sid,role.InstallationReference,
+                        plan.ExecutableSha256.ToUpperInvariant(),binding.PackageSha256,approval.ApprovalId,
+                        Convert.ToHexString(approvalDigest),approval.ExpiresUtc);
+                    // Separate read-only observation for future activation;
+                    // this does not authorize releasing STOP or dispatch.
+                    readOnly.BindVerifiedTunnelScope(()=>EndpointScope()?unlockScope:null);
+                }
                 ledger.RecordTunnelPilot(approval.ApprovalId,sid,"PREPARED",DateTimeOffset.UtcNow,Current,readOnly is not null);
                 string outcome="OUTCOME_UNKNOWN";
                 try

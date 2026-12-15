@@ -75,7 +75,7 @@ internal static class FoundationHost
         var app = builder.Build();
         using var endpointProbe=new ClosedEndpointProbe();
         // Closed-route connectivity pilot only; no new public route or auth bypass.
-        if(installedService)app.Use((context,next)=>endpointProbe.ObserveRequest(context,next));
+        if(installedService)app.Use((HttpContext context,RequestDelegate next)=>endpointProbe.ObserveRequest(context,()=>next(context)));
         app.UseAuthentication();
         app.UseAuthorization();
         app.MapPost("/api/messages", async (HttpRequest request, HttpResponse response,

@@ -140,7 +140,7 @@ internal static class WindowsTunnelRuntime
                     TunnelLaunchEvidence Evidence()=>new(Current(),true,true,true,true,true,true,true);
                     var factory=new WindowsNgrokFactory(approval.Acquisition.Release,approval.Origin,agent,yaml,layout.TunnelLease,
                         input,leasePaths,Evidence,()=>token,(target,ct)=>probe.CheckAsync(target,Current,
-                            ()=>ledger.RecordTunnelPilot(approval.ApprovalId,sid,"SUCCESS_VERIFIED",DateTimeOffset.UtcNow,Current),ct));
+                            ()=>ledger.RecordTunnelPilot(approval.ApprovalId,sid,"SUCCESS_VERIFIED",DateTimeOffset.UtcNow,Current),ct),probe.InvalidateChildProof);
                     var supervisor=new TunnelSupervisor(factory,Evidence,initialGrace:TimeSpan.FromSeconds(15));
                     var result=await supervisor.RunAsync(stop).ConfigureAwait(false);
                     outcome=result switch

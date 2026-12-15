@@ -20,6 +20,9 @@ internal sealed class ClosedEndpointProbe:IDisposable
     private long lastSuccess;
     private int count;
     private bool verified;
+    // Called only between owned children by the single supervisor. The
+    // total probe budget does not reset on restart.
+    internal void InvalidateChildProof(){verified=false;lastSuccess=0;Interlocked.Exchange(ref active,null);}
     internal Task ObserveRequest(HttpContext context,Func<Task> next)
     {
         var challenge=Volatile.Read(ref active);

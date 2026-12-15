@@ -15,11 +15,12 @@ namespace TeamsADBot.App.Tunnel;
 internal sealed class WindowsNgrokFactory(AgentRelease release,Uri origin,string executable,string config,
     string leasePath,IProtectedPathVerifier inputPaths,IProtectedPathVerifier statePaths,
     Func<TunnelLaunchEvidence> current,Func<string> tokenProvider,
-    Func<Uri,CancellationToken,Task<bool>> approvedEndpointProbe):IOwnedTunnelFactory
+    Func<Uri,CancellationToken,Task<bool>> approvedEndpointProbe,Action? invalidateChildProof=null):IOwnedTunnelFactory
 {
     public Task<IOwnedTunnel?> StartAsync(CancellationToken ct)
     {
         if(ct.IsCancellationRequested||!current().Ready)return Task.FromResult<IOwnedTunnel?>(null);
+        invalidateChildProof?.Invoke();
         var lease=TunnelOwnershipLease.Acquire(leasePath,statePaths);
         bool attempted=false;
         WindowsOwnedJob? child=null;

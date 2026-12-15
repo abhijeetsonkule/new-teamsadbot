@@ -143,7 +143,7 @@ public sealed class TeamsRouterTests:IDisposable
         var f=Setup();var scoped=new Scoped(f.Directory);int opens=0;
         var router=new TeamsCommandRouter(f.Ledger,f.Directory,f.Directory,()=>Policy,new FixedClock(),(id,b,current)=>{
             opens++;Assert.True(current().Approved);Assert.Equal(MutationKind.Unlock,b.Action);
-            Assert.Equal(Target,b.TargetId);Assert.Equal(Actor,b.ActorOid);Assert.Equal("fixture-chat",b.ConversationId);
+            Assert.Equal(Target,b.TargetId);Assert.Equal(Actor,b.ActorId);Assert.Equal("fixture-chat",b.ConversationKey);
             Assert.NotEmpty(id);return scoped;});
         var init=await router.HandleAsync(Context("init"),"unlock fixture-user");
         Assert.Equal(0,opens);

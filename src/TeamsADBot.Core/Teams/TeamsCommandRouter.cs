@@ -59,10 +59,10 @@ public sealed class TeamsCommandRouter(OperationLedger ledger,IDirectoryReader r
             var target=await reader.FindExactAsync(command.Target!,ct).ConfigureAwait(false);
             if(target is null||!TargetGuard.Allows(target,p.ResolveOperator(engineer),p.TargetPolicy,DirectoryKind(command.Kind),clock.GetUtcNow()))return Denied();
             // Authorization may have changed while the directory lookup was in flight.
-            var latest=current();var verified=EngineerAuthorization.Resolve(context,latest.TenantId,latest.Engineers,latest.Revision);
-            if(latest.Revision!=p.Revision||verified is null||!EngineerAuthorization.Allows(verified,command.Kind)||
-                !TargetGuard.Allows(target,latest.ResolveOperator(verified),latest.TargetPolicy,DirectoryKind(command.Kind),clock.GetUtcNow())||
-                (command.Kind==CommandKind.Reset&&(!latest.ResetInitiationEnabled||latest.ApprovedResetOrigin!=p.ApprovedResetOrigin)))return Denied();
+            var latestMutation=current();var verifiedMutation=EngineerAuthorization.Resolve(context,latestMutation.TenantId,latestMutation.Engineers,latestMutation.Revision);
+            if(latestMutation.Revision!=p.Revision||verifiedMutation is null||!EngineerAuthorization.Allows(verifiedMutation,command.Kind)||
+                !TargetGuard.Allows(target,latestMutation.ResolveOperator(verifiedMutation),latestMutation.TargetPolicy,DirectoryKind(command.Kind),clock.GetUtcNow())||
+                (command.Kind==CommandKind.Reset&&(!latestMutation.ResetInitiationEnabled||latestMutation.ApprovedResetOrigin!=p.ApprovedResetOrigin)))return Denied();
             // No mutation during initiation. Flags stay default until browser workflow.
             var binding=new OperationBinding(context.TenantId,context.ActorOid,context.ConversationId,target.ObjectId,target.Sid,target.DcFqdn,
                 p.Revision,command.Kind==CommandKind.Unlock?MutationKind.Unlock:MutationKind.ResetPassword);

@@ -36,10 +36,19 @@ internal sealed class ManagerControlsWindow:Window
                 if(MessageBox.Show(this,"Save inactive candidate proposal only? Installed configuration will not change.","Confirm proposal",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
                 status.Text=await Task.Run(()=>WindowsManagerRoleBootstrap.StageEngineers(plan,approval,approvalPath,candidates.ToArray()));});
         }
-        else foreach(string a in new[]{"START","STOP","RESTART"})
+        else
+        {
+            Add("Provision approved manager query access (stopped/disabled)",async()=>{
+                if(!loaded||plan is null||approval is null||approvalPath is null)return;
+                string mapping=string.Join(Environment.NewLine,approval.Record.Snapshot.Grants.Keys.OrderBy(x=>x,StringComparer.Ordinal));
+                if(MessageBox.Show(this,"Grant only SCM QUERY_STATUS to these exact current mapped SIDs, and QUERY_CONFIG/QUERY_STATUS to the dedicated NT SERVICE SID. No process, config-file or control permissions. Requires stopped/disabled service and independently approved effective access.\n\n"+mapping,"Confirm least-privilege SCM query ACL",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+                status.Text=await Task.Run(()=>WindowsManagerRoleBootstrap.ProvisionManagerQuery(plan,approval,approvalPath));
+            });
+            foreach(string a in new[]{"START","STOP","RESTART"})
             Add(a,async()=>{if(!loaded||plan is null||approval is null||approvalPath is null)return;
                 if(MessageBox.Show(this,"Execute "+a+" for the verified write-disabled service? No live AD features will be enabled.","Confirm SCM control",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
                 status.Text="Verified SCM action receipt: "+await Task.Run(()=>WindowsManagerRoleBootstrap.ControlService(plan,approval,approvalPath,a));});
+        }
         panel.Children.Add(status);Content=new ScrollViewer{Content=panel,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
         Closing+=(_,e)=>{if(busy)e.Cancel=true;};
     }

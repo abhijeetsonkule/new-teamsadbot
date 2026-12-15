@@ -50,7 +50,8 @@ internal static class WindowsManagerOverviewReader
             }
             // The per-user copy is only the independently provisioned expected
             // scope. Service-side current role/receipt and exact pipe ACL still
-            // govern access. Existing process/image/token proof remains mandatory.
+            // govern access. Client proves live SCM PID and exact pipe owner/DACL;
+            // full protected image and token proof stays inside the service.
             return await WindowsLocalManagerClient.ReadVerifiedOnceAsync(approval.Record.Snapshot.CreatePipePolicy(),
                 plan,Current,sid=>sid==actor&&Current()?approval.Record.Snapshot.RoleFor(actor):null,stop).ConfigureAwait(false);
         }

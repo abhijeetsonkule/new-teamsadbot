@@ -9,6 +9,7 @@ using Microsoft.Win32;
 using Microsoft.Win32.SafeHandles;
 using TeamsADBot.Core.Configuration;
 using TeamsADBot.Core.Audit;
+using TeamsADBot.Core.Management;
 
 namespace TeamsADBot.App.Setup;
 
@@ -82,12 +83,12 @@ internal static class WindowsServiceRegistration
             if(created.IsInvalid)throw new InvalidOperationException("SCM_CREATE_FAILED_OR_EXISTS");
             try
             {
-                ApplyRestrictedServiceDacl(created);
                 uint sidType=1; // SERVICE_SID_TYPE_UNRESTRICTED; actual token still unverified.
                 if(!ChangeServiceConfig2W(created,5,ref sidType)||
                     !QueryServiceConfig2W(created,5,out uint actualSidType,4,out uint needed)||
                     actualSidType!=1||needed>4)
                     throw new InvalidOperationException("SCM_SERVICE_SID_MISMATCH");
+                ApplyRestrictedServiceDacl(created);
                 VerifyConfiguration(created,plan);
                 ApplyEnvironment(plan.Layout);
                 if(!Current())throw new InvalidOperationException("SCM_PREREQUISITES_BLOCKED");
@@ -393,24 +394,60 @@ internal static class WindowsServiceRegistration
         }
         finally{Marshal.FreeHGlobal(buffer);}
     }
-    private static void ApplyRestrictedServiceDacl(ServiceHandle service)
+    private static string ManagerServiceSid()=>((SecurityIdentifier)new NTAccount("NT SERVICE",ServiceRegistrationPlan.Name)
+        .Translate(typeof(SecurityIdentifier))).Value;
+    private static RawSecurityDescriptor ReadServiceDacl(ServiceHandle service)
     {
-        // Only SYSTEM and elevated Administrators control the service.
-        var sd=new RawSecurityDescriptor("D:P(A;;0xF01FF;;;SY)(A;;0xF01FF;;;BA)");
-        byte[] bytes=new byte[sd.BinaryLength];sd.GetBinaryForm(bytes,0);
-        if(!SetServiceObjectSecurity(service,4,bytes))throw new InvalidOperationException("SCM_DACL_SET_FAILED");
         QueryServiceObjectSecurity(service,4,null,0,out uint size);
         if(size<20||size>65536)throw new InvalidOperationException("SCM_DACL_READBACK_FAILED");
         byte[] actual=new byte[size];
-        if(!QueryServiceObjectSecurity(service,4,actual,size,out _))
+        if(!QueryServiceObjectSecurity(service,4,actual,size,out _))throw new InvalidOperationException("SCM_DACL_READBACK_FAILED");
+        return new RawSecurityDescriptor(actual,0);
+    }
+    private static void WriteManagerDacl(ServiceHandle service,string serviceSid,string[] grants)
+    {
+        var sd=ManagerScmAccessPolicy.Build(serviceSid,grants);
+        byte[] bytes=new byte[sd.BinaryLength];sd.GetBinaryForm(bytes,0);
+        if(!SetServiceObjectSecurity(service,4,bytes)||!ManagerScmAccessPolicy.Matches(ReadServiceDacl(service),serviceSid,grants))
             throw new InvalidOperationException("SCM_DACL_READBACK_FAILED");
-        var got=new RawSecurityDescriptor(actual,0);
-        if(got.DiscretionaryAcl is not RawAcl acl||acl.Count!=2)throw new InvalidOperationException("SCM_DACL_MISMATCH");
-        var allowed=new HashSet<string>(StringComparer.Ordinal){"S-1-5-18","S-1-5-32-544"};
-        foreach(GenericAce raw in acl)
-            if(raw is not CommonAce ace||ace.IsCallback||ace.AceQualifier!=AceQualifier.AccessAllowed||
-                ace.AceFlags!=AceFlags.None||ace.AccessMask!=0xF01FF||!allowed.Remove(ace.SecurityIdentifier.Value))
-                throw new InvalidOperationException("SCM_DACL_MISMATCH");
+    }
+    private static void ApplyRestrictedServiceDacl(ServiceHandle service)=>
+        WriteManagerDacl(service,ManagerServiceSid(),[]);
+
+    // Explicit elevated maintenance only: accept only the old exact
+    // administrator-only ACL, the new service-query baseline, or the exact
+    // requested mapping. Unknown ACLs are not overwritten. No broad grants.
+    internal static string ProvisionManagerQuery(ServiceRegistrationPlan plan,LocalManagerRoleSnapshot snapshot,
+        Func<bool> authorized,Func<string,string,bool,string> receipt)
+    {
+        if(!authorized()||snapshot.ServiceSid!=plan.AccountSid)throw new UnauthorizedAccessException("SCM_MANAGER_DENIED");
+        using var scm=OpenSCManagerW(null,null,1);
+        if(scm.IsInvalid)throw new InvalidOperationException("SCM_MANAGER_OPEN");
+        using var service=OpenServiceW(scm,ServiceRegistrationPlan.Name,0x00060005); // READ_CONTROL | WRITE_DAC | QUERY_CONFIG | QUERY_STATUS
+        if(service.IsInvalid)throw new InvalidOperationException("SCM_MANAGER_OPEN");
+        string serviceSid=ManagerServiceSid();
+        string[] grants=snapshot.Grants.Keys.OrderBy(x=>x,StringComparer.Ordinal).ToArray();
+        bool Current()
+        {
+            if(!authorized())return false;
+            VerifyConfiguration(service,plan);
+            var state=ObserveTrial(service);
+            return state.State==DisabledServiceTrialState.Stopped&&state.Pid==0&&
+                QueryServiceConfig2W(service,5,out uint type,4,out uint needed)&&type==1&&needed<=4&&authorized();
+        }
+        if(!Current())throw new UnauthorizedAccessException("SCM_MANAGER_DENIED");
+        var prior=ReadServiceDacl(service);
+        if(ManagerScmAccessPolicy.Matches(prior,serviceSid,grants))return "Exact query-only ACL already verified; no change.";
+        if(!ManagerScmAccessPolicy.Matches(prior,null,[])&&!ManagerScmAccessPolicy.Matches(prior,serviceSid,[]))
+            throw new UnauthorizedAccessException("SCM_MANAGER_UNKNOWN_ACL");
+        string oldHash=ManagerScmAccessPolicy.Digest(prior),newHash=ManagerScmAccessPolicy.Digest(ManagerScmAccessPolicy.Build(serviceSid,grants));
+        receipt(oldHash,newHash,false);
+        if(!Current()||ManagerScmAccessPolicy.Digest(ReadServiceDacl(service))!=oldHash)
+            throw new UnauthorizedAccessException("SCM_MANAGER_ACL_CHANGED");
+        WriteManagerDacl(service,serviceSid,grants);
+        if(!Current()||!ManagerScmAccessPolicy.Matches(ReadServiceDacl(service),serviceSid,grants))
+            throw new InvalidOperationException("SCM_MANAGER_ACL_UNCERTAIN");
+        return "Verified query-only ACL; receipt "+receipt(oldHash,newHash,true);
     }
     // SERVICE_START on the newly created handle is required by Windows for
     // SC_ACTION_RESTART configuration; applied only after any startup trial stops.

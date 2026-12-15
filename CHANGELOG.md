@@ -319,3 +319,6 @@
 
 ## 2026-12-15 — P5/P6 final development handoff
 - Independently verify #97 downloaded evidence and EXE archive digests, extracted AMD64 single EXE hash, 631 actual Passed TRX entries/71 classes. Correct P5 17-item count; preserve all 79 SOT case IDs, record release blockers and final artifact. Frozen source unchanged; no duplicate CI or new feature work. Development handoff complete, production release blocked.
+
+## 2026-12-15 — mandatory integration recovery: SCM/IPC permission conflict
+- Connect exact service SID query permissions and approved mapped-user SCM status-only access to manager maintenance; keep protected file/token verification in service, bind client to OS SCM PID and exact pipe ACL. Two policy tests await CI; native acceptance remains blocked. No live activation.

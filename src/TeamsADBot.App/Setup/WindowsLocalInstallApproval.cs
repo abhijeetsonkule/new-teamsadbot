@@ -149,6 +149,18 @@ internal sealed class WindowsLocalInstallApproval:IDisposable
             throw new UnauthorizedAccessException("LOCAL_ROLE_INSTALL_APPROVAL_MISMATCH");
         return WindowsInstallationLifecycle.Execute(plan,draft,expected,()=>Current(plan,draft),p=>Parent(plan,draft,p),action);
     }
+    internal string ProvisionManagerQuery(ServiceRegistrationPlan plan,ReadOnlyMemory<byte> draft,LocalRoleApproval expected)
+    {
+        if(!Current(plan,draft)||!expected.MatchesInstallation(record.ApprovalId,record.References["effectiveParents"]))
+            throw new UnauthorizedAccessException("LOCAL_ROLE_INSTALL_APPROVAL_MISMATCH");
+        return WindowsAuditMaintenance.WithAuthorizedMaintenance(plan,expected,()=>Current(plan,draft),p=>Parent(plan,draft,p),
+            (ledger,authorized,sid)=>{
+                Guid key=Guid.NewGuid();
+                return WindowsServiceRegistration.ProvisionManagerQuery(plan,expected.Record.Snapshot,authorized,
+                    (oldHash,newHash,applied)=>ledger.RecordManagerChange(key,"IPC_ACL",applied?"APPLIED":"PREPARED",oldHash,newHash,
+                        ()=>authorized()?sid:null,authorized,DateTimeOffset.UtcNow));
+            });
+    }
     internal DisabledInstallResult Execute(ServiceRegistrationPlan plan,ReadOnlyMemory<byte> draft,SecureString password,string? agentApprovalPath=null)
     {
         using var agent=agentApprovalPath is null?null:WindowsFreshAgentSession.Open(plan,draft,record.ApprovalId,agentApprovalPath,()=>Current(plan,draft));

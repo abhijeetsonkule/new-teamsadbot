@@ -58,6 +58,33 @@ internal sealed class WindowsInstalledServiceProof:IDisposable
         }
         finally{image?.Dispose();process?.Dispose();service?.Dispose();scm?.Dispose();}
     }
+    // Ordinary users need no access to the service account token or protected
+    // program/config files. Pin the SCM object (query-status only), and bind
+    // its live PID to the connected pipe's OS PID and exact owner/DACL.
+    // Full process/image/token proof remains on the service side.
+    internal static async Task<T> WithManagerStatusProofAsync<T>(ServiceRegistrationPlan plan,
+        Func<bool> approved,Func<Func<uint,bool>,Task<T>> action)
+    {
+        if(!approved()||!plan.Layout.Directories.SequenceEqual(LocalPreflight.Layout().Directories))throw Denied();
+        using var scm=OpenSCManagerW(null,null,1);
+        if(scm.IsInvalid)throw Denied();
+        using var service=OpenServiceW(scm,ServiceRegistrationPlan.Name,4);
+        if(service.IsInvalid)throw Denied();
+        var first=ReadState(service);
+        if(first.State!=4||first.Type!=ServiceRegistrationPlan.OwnProcess||first.Pid==0)throw Denied();
+        bool Current(uint connectedPid)
+        {
+            try
+            {
+                if(!approved()||connectedPid!=first.Pid)return false;
+                var s=ReadState(service);
+                return s.State==4&&s.Type==ServiceRegistrationPlan.OwnProcess&&s.Pid==connectedPid&&approved();
+            }
+            catch(Exception ex) when(ex is not OutOfMemoryException){return false;}
+        }
+        return await action(Current).ConfigureAwait(false);
+    }
+
     // Read-only stopped/disabled ownership proof, held for one synchronous
     // administrator maintenance transaction. This does not disable or stop
     // the service, attest running code, or prove effective external approvals.

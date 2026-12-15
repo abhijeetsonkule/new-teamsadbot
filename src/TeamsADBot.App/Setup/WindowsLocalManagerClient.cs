@@ -9,8 +9,8 @@ using TeamsADBot.Core.Configuration;
 
 namespace TeamsADBot.App.Setup;
 
-// Not registered in the GUI. Independent current installed-SCM process proof
-// is mandatory; a pipe owner SID or a response alone is not sufficient.
+// Current independent SCM running PID and exact pipe owner/DACL are mandatory.
+// The service retains full protected image and service-token self-verification.
 [SupportedOSPlatform("windows")]
 internal static class WindowsLocalManagerClient
 {
@@ -21,8 +21,8 @@ internal static class WindowsLocalManagerClient
         ArgumentNullException.ThrowIfNull(approved);ArgumentNullException.ThrowIfNull(plan);
         cancellationToken.ThrowIfCancellationRequested();
         if(approved.ServiceSid!=plan.AccountSid)throw new UnauthorizedAccessException("LOCAL_MANAGER_SERVICE_UNAPPROVED");
-        using var proof=WindowsInstalledServiceProof.Open(plan,currentInstallationApproved);
-        return await ReadOnceAsync(approved,proof.Verify,currentRole,cancellationToken).ConfigureAwait(false);
+        return await WindowsInstalledServiceProof.WithManagerStatusProofAsync(plan,currentInstallationApproved,
+            verify=>ReadOnceAsync(approved,verify,currentRole,cancellationToken)).ConfigureAwait(false);
     }
 
     private static async Task<LocalManagerClientOverview> ReadOnceAsync(LocalManagerPipePolicy approved,

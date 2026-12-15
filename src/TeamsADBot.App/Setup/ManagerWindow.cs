@@ -40,7 +40,7 @@ internal sealed class ManagerWindow:Window
                     var value=await Task.Run(()=>WindowsManagerOverviewReader.ReadAsync(dialog.FileName,closeStop.Token));
                     if(!closed)runtime.Text=$"Verified service response: {value.Service}; role {value.Role}. UTC {value.ObservedUtc:O}; IST {value.ObservedUtc.ToOffset(TimeSpan.FromMinutes(330)):O}. AD and tunnel activation blocked.";
                 }
-                catch{if(!closed)runtime.Text="Service overview unavailable: current policy, service, pipe or independent process/image proof not verified. Ask the host administrator to check access; no fallback.";
+                catch{if(!closed)runtime.Text="Service overview unavailable: current policy, service, pipe or independent SCM PID/pipe identity proof not verified. Ask the host administrator to check access; no fallback.";
                 }
                 finally{if(!closed)overview.IsEnabled=true;}
             };
@@ -92,7 +92,7 @@ internal sealed class ManagerWindow:Window
             var report=await Task.Run(LocalPreflight.Collect);
             if(closed)return;
             summary.Text=$"Diagnostic v{LocalPreflightReport.DiagnosticVersion} | UTC {report.ObservedUtc:yyyy-MM-dd HH:mm:ss} | IST {report.ObservedIst:yyyy-MM-dd HH:mm:ss}\n"+
-                report.IdentityScope+"\nActivation: BLOCKED. Read-only runtime IPC requires current approvals and verified service access. Service controls, operator management and live tunnel integration pending.";
+                report.IdentityScope+"\nActivation: BLOCKED. Read-only runtime IPC requires current approvals and verified service access. Elevated service controls require current approval; active operator management and live tunnel integration pending.";
             Header("Local observations");foreach(var check in report.Checks)Show(check);
             Header("Readiness gates G01–G12 — approval not established");foreach(var gate in report.Gates)Show(gate);
         }

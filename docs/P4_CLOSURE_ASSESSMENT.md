@@ -66,3 +66,6 @@ B4: revision publication/offline revocation compiled and passed 649 tests in #10
 
 ## Subsequent recovery checkpoint — CI #106 verified
 B1/B3: separately approved read-only public endpoint candidate compiled (655 tests); actual native/provider/Teams acceptance still blocked. Next unlock prerequisite is a confirmation-bound disposable session and current actor/target checks, source authored awaiting CI. Independent write approval and safe activation, native dispatch integration, browser reset and B5–B8 remain blocked. P4 original exit not met.
+
+## Subsequent recovery checkpoint — CI #108 verified
+Confirmation-bound unlock prerequisite compiled (659 tests) after #107 naming collision. Independent unlock-only approval parser/composition now authored, awaiting CI. Protected activation/revocation transaction, native factory registration and genuine isolated delegation acceptance still blocked. No change to 79 acceptance IDs or original P4 exit; production release remains blocked.

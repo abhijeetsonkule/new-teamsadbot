@@ -30,7 +30,7 @@ jobs:
           global-json-file: global.json
           architecture: x64
           cache: false
-      - name: 'Restore, compile, test and publish (Mandatory runtime recovery - confirmation-bound unlock session corrected, locked dependencies)'
+      - name: 'Restore, compile, test and publish (Mandatory runtime recovery - independent unlock-only pilot approval, locked dependencies)'
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'

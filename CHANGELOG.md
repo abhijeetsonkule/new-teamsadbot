@@ -349,3 +349,6 @@
 
 ## 2026-12-16 IST — confirmation-bound unlock prerequisite
 - Verified #106, 655/655, inactive smoke. Add scoped disposable unlock factory to router, fresh authorization on target lookup/confirm/dispatch, and native post-claim recheck; four fixture cases await CI. No installed write registration or activation.
+
+## 2026-12-16 IST — independent unlock-only pilot approval candidate
+- #107 failed compile; corrected #108 verified 659/659 and inactive smoke. Add strict exact-scope unlock-only approval parser and activation composition gate; require independent G05/G12, designated operators/targets and current receipt/STOP evidence. 14 new synthetic cases await CI; no native activation.

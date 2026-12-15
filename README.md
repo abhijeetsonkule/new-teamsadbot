@@ -6,8 +6,8 @@ Authoritative requirements: [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md), v2.1. Phas
 
 ## Current verified Windows build
 
-- [Run #106](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49644341194): 655 passing tests, zero compiler warnings/errors, locked restore and inactive smoke. Separate read-only public endpoint candidate compiled; confirmation-bound unlock prerequisite awaits CI.
-- [Run #106 EXE artifact](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49644341194/artifacts/16927479798) (CI retention applies); SHA-256 reported by CI: `338653ACBE07265D0945F78274F5F4A965C152348ECB0C179739E2ECD7BF9C25`. Not independently downloaded in this checkpoint; inactive development artifact only.
+- [Run #108](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49645179705): 659 passing tests, zero compiler warnings/errors, locked restore and inactive smoke. Confirmation-bound unlock prerequisite compiled; independent unlock-only approval candidate awaits CI.
+- [Run #108 EXE artifact](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49645179705/artifacts/16929157127) (CI retention applies); SHA-256 reported by CI: `DA52B641F8540598C5705C83F5B66558A0ACF3B1C8AE23CAF63141AD7B88ECA7`. Not independently downloaded in this checkpoint; inactive development artifact only.
 
 ## Locked development build
 
@@ -34,3 +34,5 @@ Do not initialize new locks unless intentionally reviewing a dependency change. 
 Keep live status/unlock/reset disabled pending applicable gates. Do not commit corporate environment evidence or credentials. Do not weaken Kerberos, role, protected-account, audit or handover controls. No ngrok binary redistributed. Installer transaction, actual Windows service, protected SQLite storage, manager IPC and audit/backup/restore, real Teams/ngrok/AD acceptance and final release are outstanding.
 
 See [CHANGELOG.md](CHANGELOG.md), [DECISION_LOG.md](DECISION_LOG.md) and [PROJECT_STATUS.md](PROJECT_STATUS.md).
+
+Independent designated-account unlock pilot approval candidate: [scope and activation requirements](docs/UNLOCK_PILOT.md). Not registered in the installed host.

@@ -1,0 +1,5 @@
+# CI #108 — confirmation-bound unlock session
+
+- #107 source ad06e3a36a776d83568d0dbc62108970b298d270, run 49645111666, failed 2026-12-15T20:55:53Z with CS0136 duplicate local latest; no EXE published. #108 corrected source 5338022aeaa5757a3ade0390a252789c5f776cbc, run https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49645179705, job 152902530680, completed success 2026-12-15T20:58:37Z.
+- Windows 2025, pinned SDK available; locked restore, 0 compiler warnings/errors at 20:56:29Z, 659 passed 0 failed/skipped at 20:58:06Z, inactive loopback smoke at 20:58:25Z.
+- CI-reported EXE SHA-256 `DA52B641F8540598C5705C83F5B66558A0ACF3B1C8AE23CAF63141AD7B88ECA7`; artifact https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49645179705/artifacts/16929157127 ; archive digest `f5be8a0beabe8c81fda2874fc94703660035d06a7da324ce841f67742ae95388`; build evidence artifact 16930226454; expiry 2026-12-22. Not independently downloaded or hashed in this checkpoint. No actual live Teams/AD/SCM acceptance.

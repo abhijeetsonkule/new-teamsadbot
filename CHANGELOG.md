@@ -331,3 +331,6 @@
 
 ## 2026-12-15 — mandatory runtime recovery: closed-endpoint tunnel pilot
 - Verify CI #100, 633 tests. Register owned ngrok supervisor behind a short-lived single-use protected closed-only diagnostic approval and service-context RootDSE check. Add bounded exact-origin denied-response probe and retained audit. Five fixture cases await CI; external provisioning/native and live activation remain blocked.
+
+## 2026-12-16 — mandatory runtime recovery: pinned CI SDK availability
+- Verify #101 (638 tests), record #102 runner missing exact SDK failure. Add conditional commit-pinned official SDK setup and exact selected version validation without changing locks or application source. Corrected per-child pilot still requires CI; no native or live activation.

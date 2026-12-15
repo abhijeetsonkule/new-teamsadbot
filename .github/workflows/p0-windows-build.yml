@@ -15,11 +15,29 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2, review before use
         with:
           persist-credentials: false
-      - name: 'Restore, compile, test and publish (Mandatory runtime recovery - closed endpoint pilot per-child proof, locked dependencies)'
+      - name: Check exact pinned SDK availability
+        id: sdk
+        shell: pwsh
+        run: |
+          $pinned = (Get-Content -Raw global.json | ConvertFrom-Json).sdk.version
+          $installed = @(dotnet --list-sdks | ForEach-Object { ($_ -split ' ')[0] })
+          if ($LASTEXITCODE -ne 0) { $installed = @() }
+          "missing=$($pinned -notin $installed)".ToLowerInvariant() >> $env:GITHUB_OUTPUT
+      - name: Install exact SDK if absent from runner
+        if: steps.sdk.outputs.missing == 'true'
+        uses: actions/setup-dotnet@9a946fdbd5fb07b82b2f5a4466058b876ab72bb2 # v5.3.0, verified upstream commit
+        with:
+          global-json-file: global.json
+          architecture: x64
+          cache: false
+      - name: 'Restore, compile, test and publish (Mandatory runtime recovery - pinned SDK availability and per-child proof, locked dependencies)'
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           New-Item -ItemType Directory -Force artifacts | Out-Null
+          $expected = (Get-Content -Raw global.json | ConvertFrom-Json).sdk.version
+          $actual = (dotnet --version | Out-String).Trim()
+          if ($LASTEXITCODE -ne 0 -or $actual -ne $expected) { throw 'Exact pinned SDK unavailable' }
           dotnet --info | Out-File artifacts/sdk-info.txt
           if ($LASTEXITCODE -ne 0) { throw 'SDK unavailable' }
           Start-Transcript -Path artifacts/build-transcript.txt

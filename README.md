@@ -6,8 +6,8 @@ Authoritative requirements: [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md), v2.1. Phas
 
 ## Current verified Windows build
 
-- [Run #100](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49603934710): 633 passing tests, zero warnings/errors, locked restore, inactive EXE and smoke passed. Consolidated repair/uninstall compiled. Native Windows acceptance remains pending. SCM/IPC permission integration compiled and passed #100. Approved closed-only tunnel connectivity pilot candidate awaits CI. #97 remains latest verified artifact.
-- [Run #100 EXE artifact](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49603934710/artifacts/16910372441) (CI retention applies); SHA-256 reported by CI (not independently downloaded in this checkpoint): `FE76CF4664652D0F81E680634379208AE2310DE13C17A4AA47B1AC62916D9D75`. Inactive development artifact only. Historical #97 artifact and TRX were independently verified; #100 is the latest CI-verified development build.
+- [Run #101](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49621496023): 638 passing tests, zero warnings/errors, locked restore and inactive smoke. Initial closed-only tunnel connectivity pilot compiled. #102 (per-child proof correction) blocked before compilation by missing .NET SDK 10.0.404; exact SDK setup correction awaits CI. Native Windows acceptance pending.
+- [Run #101 EXE artifact](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49621496023/artifacts/16918084879) (CI retention applies); SHA-256 reported by CI: `58031AE385EF121A57292B6500B5415780E8EF0C4B744EAC850BA2C887B7F8ED`. Historical/superseded development build, not recommended for tunnel pilot because the later per-child proof fix is absent. Use [#100 inactive artifact](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49603934710/artifacts/16910372441) for previously verified pre-pilot baseline; #97 historical handoff was independently downloaded/hashed. #101 hash not independently recalculated here.
 
 ## Locked development build
 
@@ -18,7 +18,7 @@ powershell -NoProfile -File .\packaging\build-p0.ps1
 powershell -NoProfile -File .\packaging\smoke-p0.ps1
 ```
 
-Do not initialize new locks unless intentionally reviewing a dependency change. Do not run smoke on a host already using port 3978. The private GitHub Windows workflow supports manual dispatch and push of its own workflow file on main; it has no deployment job or corporate credentials. Check runner availability and quota. Exact build/test evidence and artifacts are linked in PROJECT_STATUS. Do not treat a successful CI run as clean Windows 11 installation, actual Teams authentication, AD permission or production approval.
+Do not initialize new locks unless intentionally reviewing a dependency change. Do not run smoke on a host already using port 3978. The Windows workflow checks for the exact global.json SDK, uses a commit-pinned official setup-dotnet action if absent, and verifies the selected version before restore/build. The private GitHub Windows workflow supports manual dispatch and push of its own workflow file on main; it has no deployment job or corporate credentials. Check runner availability and quota. Exact build/test evidence and artifacts are linked in PROJECT_STATUS. Do not treat a successful CI run as clean Windows 11 installation, actual Teams authentication, AD permission or production approval.
 
 ## Closure and acceptance
 

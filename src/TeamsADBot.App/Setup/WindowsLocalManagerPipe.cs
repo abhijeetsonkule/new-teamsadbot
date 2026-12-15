@@ -16,7 +16,8 @@ namespace TeamsADBot.App.Setup;
 internal static class WindowsLocalManagerPipe
 {
     internal static async Task ServeOneAsync(LocalManagerPipePolicy policy,Func<bool> currentTransportApproved,
-        Func<string,LocalManagerRole?> currentRole,Func<LocalManagerOverview> observe,CancellationToken cancellationToken)
+        Func<string,LocalManagerRole?> currentRole,Func<LocalManagerOverview> observe,CancellationToken cancellationToken,
+        LocalUnlockManagerCommands? unlock=null)
     {
         ArgumentNullException.ThrowIfNull(policy);
         ArgumentNullException.ThrowIfNull(currentTransportApproved);
@@ -41,7 +42,7 @@ internal static class WindowsLocalManagerPipe
             {
                 var role=policy.RoleFor(sid);
                 return role is not null&&currentTransportApproved()&&currentRole(sid)==role?role:null;
-            },observe,cancellationToken).ConfigureAwait(false);
+            },observe,cancellationToken,unlock).ConfigureAwait(false);
     }
 
     // Connected read-only candidate, not host registration. Each transport
@@ -50,14 +51,14 @@ internal static class WindowsLocalManagerPipe
     internal static Task ServeApprovedInitialOverviewAsync(ServiceRegistrationPlan plan,
         Func<bool> currentServiceOwnershipApproved,Func<string,bool> effectiveParentApproved,
         Func<LocalManagerRoleRecord,string,bool> currentApproval,Func<LocalManagerOverview> observe,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,LocalUnlockManagerCommands? unlock=null)
     {
         cancellationToken.ThrowIfCancellationRequested();
         LocalManagerRoleSnapshot? Read()=>WindowsLocalRoleRecordStore.ReadCurrentInitial(plan,
             currentServiceOwnershipApproved,effectiveParentApproved,currentApproval);
         var initial=Read()??throw new UnauthorizedAccessException("LOCAL_MANAGER_POLICY_UNAVAILABLE");
         return ServeOneAsync(initial.CreatePipePolicy(),()=>initial.SameAs(Read()),
-            sid=>initial.ResolveCurrent(sid,Read),observe,cancellationToken);
+            sid=>initial.ResolveCurrent(sid,Read),observe,cancellationToken,unlock);
     }
 
     private static NamedPipeServerStream Create(LocalManagerPipePolicy policy)

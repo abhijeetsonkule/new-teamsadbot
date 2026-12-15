@@ -78,3 +78,6 @@ Protected unlock approval reader/durable receipts compiled (682 tests). Native a
 
 ## Subsequent recovery checkpoint — CI #111 verified
 Native activation transaction/rollback candidate compiled (691 tests). Service-owned acknowledgement and sticky denial candidate authored, pending CI. Authenticated local IPC and marker-independent tunnel readiness, native unlock registration and actual local crash recovery/SCM/AD acceptance remain blocked. No change to original P4 exit or 79 acceptance IDs.
+
+## Subsequent recovery checkpoint — CI #113 verified
+Service-owned acknowledgement compiled (703 tests). Bounded authenticated local administrator IPC server candidate and wire codec authored, awaiting CI. Native elevated client and installed registration, independent runtime/tunnel readiness, native unlock and browser reset remain blocked. Original P4 exit and 79 acceptance IDs unchanged.

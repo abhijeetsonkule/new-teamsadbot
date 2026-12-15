@@ -361,3 +361,6 @@
 
 ## 2026-12-16 IST — service-owned unlock acknowledgement
 - Verified #111 (691/691), inactive smoke. Add explicit service-generated challenge/instance and exact applied receipt acknowledgement, sticky denial, startup recovery-required and inactive Windows adapter. Ten synthetic cases await CI; no IPC/installed registration or live activation.
+
+## 2026-12-16 IST — bounded local administrator unlock IPC candidate
+- Verified #113 (703/703), inactive smoke; #112 superseded. Add opt-in fixed issue/ack frames, elevated mapped admin/same SID, current role rechecks and revocation on observed response failure; preserve overview-only default. Nine synthetic cases await CI; native client/host registration absent.

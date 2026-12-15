@@ -34,7 +34,7 @@ public static class LocalManagerProtocol
 
     public static async Task ServeOverviewOnceAsync(Stream stream,Func<LocalManagerPeer?> currentPeer,
         Func<string,LocalManagerRole?> currentRole,Func<LocalManagerOverview> observe,
-        CancellationToken cancellationToken=default)
+        CancellationToken cancellationToken=default,LocalUnlockManagerCommands? unlock=null)
     {
         ArgumentNullException.ThrowIfNull(stream);
         ArgumentNullException.ThrowIfNull(currentPeer);
@@ -46,9 +46,23 @@ public static class LocalManagerProtocol
         var request=new byte[RequestSize];
         await stream.ReadExactlyAsync(request.AsMemory(),ct).ConfigureAwait(false);
         // Magic + overview method (1) + three reserved zero bytes.
-        if(!request.AsSpan(0,4).SequenceEqual("TAB1"u8)||request[4]!=1||
-            request[5]!=0||request[6]!=0||request[7]!=0)
+        if(!request.AsSpan(0,4).SequenceEqual("TAB1"u8)||request[5]!=0||request[6]!=0||request[7]!=0)
             throw new InvalidDataException("LOCAL_MANAGER_METHOD_DENIED");
+        if(request[4]!=1)
+        {
+            if(unlock is null||request[4] is not (2 or 3))throw new InvalidDataException("LOCAL_MANAGER_METHOD_DENIED");
+            LocalManagerPeer? Admin()
+            {
+                try
+                {
+                    var a=Authorize(currentPeer,currentRole);
+                    return a.Role==LocalManagerRole.Administrator&&a.Peer.Elevated?a.Peer:null;
+                }
+                catch{return null;}
+            }
+            await unlock.ServeAsync(stream,request[4],Admin,ct).ConfigureAwait(false);
+            return;
+        }
         ct.ThrowIfCancellationRequested();
         var approved=Authorize(currentPeer,currentRole);
         var overview=observe();

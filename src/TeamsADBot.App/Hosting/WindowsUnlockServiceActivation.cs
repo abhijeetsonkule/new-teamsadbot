@@ -3,6 +3,7 @@ using TeamsADBot.App.Setup;
 using TeamsADBot.Core.Audit;
 using TeamsADBot.Core.Configuration;
 using TeamsADBot.Core.Teams;
+using TeamsADBot.Core.Management;
 
 namespace TeamsADBot.App.Hosting;
 
@@ -22,6 +23,11 @@ internal sealed class WindowsUnlockServiceActivation
         gate=new(ledger,marker,TimeProvider.System,p=>serviceAndTunnelCurrent()&&
             WindowsUnlockApprovalReader.IsCurrent(plan,p,serviceAndTunnelCurrent));
     }
+    // Construct once per process, not per pipe connection. The policy reader
+    // must return only the independently verified current protected policy.
+    internal LocalUnlockManagerCommands CreateCommands(Func<UnlockPilotPolicy?> readApprovedPolicy)=>new(
+        admin=>{var p=admin()?readApprovedPolicy():null;return p is null?null:gate.TryIssue(p,admin);},
+        (challenge,receipt,admin)=>gate.Acknowledge(challenge,receipt,admin),gate.Revoke);
     internal UnlockServiceState State=>gate.State;
     internal UnlockServiceChallenge? TryIssue(UnlockPilotPolicy policy,Func<bool> localAdmin)=>gate.TryIssue(policy,localAdmin);
     internal bool Acknowledge(UnlockServiceChallenge challenge,string receipt,Func<bool> localAdmin)=>gate.Acknowledge(challenge,receipt,localAdmin);

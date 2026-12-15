@@ -6,8 +6,8 @@ Authoritative requirements: [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md), v2.1. Phas
 
 ## Current verified Windows build
 
-- [Run #111](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49650787490): 691 passing tests, zero compiler warnings/errors, locked restore and inactive smoke. Native activation transaction compiled; service-owned acknowledgement candidate awaits CI.
-- [Run #111 EXE artifact](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49650787490/artifacts/16932460876) (CI retention applies); SHA-256 reported by CI: `FB9876E2CF8662A6A36776A3EC6774837DF5684327A44CEA1078C5AB5E36A796`. Not independently downloaded in this checkpoint; inactive development artifact only.
+- [Run #113](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49655346843): 703 passing tests, zero compiler warnings/errors, locked restore and inactive smoke. Service-owned acknowledgement compiled; bounded local admin IPC candidate awaits CI.
+- [Run #113 EXE artifact](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49655346843/artifacts/16933577997) (CI retention applies); SHA-256 reported by CI: `C2E29DE3CD5C84E5EC599CEE10F07A8DBD3351B3862B127C499D928C74FC14DE`. Not independently downloaded in this checkpoint; inactive development artifact only.
 
 ## Locked development build
 

@@ -358,3 +358,6 @@
 
 ## 2026-12-16 IST — native unlock activation transaction candidate
 - Verified #110 (682/682), inactive smoke. Add protected marker transition, durable activation sequencing, best-effort STOP rollback with explicit uncertainty, and inactive native administrator adapter. Nine synthetic cases await CI. No installed registration or actual activation.
+
+## 2026-12-16 IST — service-owned unlock acknowledgement
+- Verified #111 (691/691), inactive smoke. Add explicit service-generated challenge/instance and exact applied receipt acknowledgement, sticky denial, startup recovery-required and inactive Windows adapter. Ten synthetic cases await CI; no IPC/installed registration or live activation.

@@ -82,9 +82,10 @@ AND NOT EXISTS(SELECT 1 FROM audit_events n WHERE n.correlation_id=$key AND n.ev
     // uncertain activation or newer activation. No storage exception can be
     // interpreted as authorization. The native host must also independently
     // verify current approval and the unlatched STOP before every dispatch.
-    public bool IsCurrentUnlockActivation(UnlockActivationBinding b,DateTimeOffset now)
+    public bool IsCurrentUnlockActivation(UnlockActivationBinding b,DateTimeOffset now,string? appliedReceiptId=null)
     {
-        if(!ValidUnlockBinding(b)||now<b.IssuedUtc||now>=b.ExpiresUtc||retainedStorageApproved is null)return false;
+        if(!ValidUnlockBinding(b)||now<b.IssuedUtc||now>=b.ExpiresUtc||retainedStorageApproved is null||
+            (appliedReceiptId is not null&&(!Guid.TryParseExact(appliedReceiptId,"N",out var receipt)||receipt==Guid.Empty)))return false;
         try
         {
             using var db=Open();using var tx=db.BeginTransaction();
@@ -95,12 +96,13 @@ JOIN audit_export_outbox po ON po.event_guid=p.event_guid
 JOIN audit_export_outbox ao ON ao.event_guid=a.event_guid
 WHERE p.correlation_id=$key AND p.event_type='MANAGER_CHANGE' AND p.outcome='PREPARED' AND p.details_json=$details
 AND a.event_type=p.event_type AND a.outcome='APPLIED' AND a.details_json=p.details_json AND a.actor_windows_sid=p.actor_windows_sid AND a.event_id>p.event_id
+AND ($receipt='' OR a.event_guid=$receipt)
 AND (SELECT count(*) FROM audit_events x WHERE x.correlation_id=$key AND x.event_type='MANAGER_CHANGE')=2
 AND NOT EXISTS(SELECT 1 FROM audit_events n WHERE n.event_id>p.event_id AND n.event_id<>a.event_id AND
  (n.event_type='EMERGENCY_DISABLE' OR (n.event_type='MANAGER_CHANGE' AND json_extract(n.details_json,'$.action') IN ('UNLOCK_ACTIVATION','READ_ONLY_CONFIG'))))
 AND NOT EXISTS(SELECT 1 FROM audit_export_outbox WHERE exported_utc IS NULL AND last_error_code IS NOT NULL)
 AND (SELECT count(*) FROM audit_export_outbox WHERE exported_utc IS NULL)<10000;
-""",("$key",b.ApprovalId.ToString("N")),("$details",UnlockDetails(b)))==1;
+""",("$key",b.ApprovalId.ToString("N")),("$details",UnlockDetails(b)),("$receipt",appliedReceiptId??""))==1;
             RequireOperationalRetainedStorage();return matched;
         }
         catch(Exception ex) when(ex is not OutOfMemoryException){return false;}

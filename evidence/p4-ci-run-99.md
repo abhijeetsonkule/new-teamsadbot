@@ -1,0 +1,4 @@
+# CI run #99 — test-project compile failure
+- Run https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49602119296 ; job 152747988598 ; source d931fda5e72ed7408b3a12eaaeb222ee5aba174b. Completed failure. YAML repair succeeded in starting Windows job.
+- Build FAILED 2026-12-15T17:26:44.6723816Z, 0 warnings, 26 errors. All CA1416 at ManagerScmAccessPolicyTests.cs (Windows-only APIs, including CommonAce, RawSecurityDescriptor and ManagerScmAccessPolicy). Exit 1; no test execution/publish/smoke. Evidence artifact 16908723788; no EXE artifact.
+- Root cause missing Windows-only test annotation. Follow existing LocalManagerPipePolicyTests / WindowsConfigAclTests convention. Retain strict analyzers. No application source changed. Follow-up CI required; #97 remains latest verified artifact.

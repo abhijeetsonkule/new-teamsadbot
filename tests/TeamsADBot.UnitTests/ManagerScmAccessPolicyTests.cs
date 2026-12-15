@@ -1,9 +1,11 @@
+using System.Runtime.Versioning;
 using System.Security.AccessControl;
 using TeamsADBot.Core.Management;
 using Xunit;
 
 namespace TeamsADBot.UnitTests;
 
+[SupportedOSPlatform("windows")]
 public sealed class ManagerScmAccessPolicyTests
 {
     const string Service="S-1-5-80-1-2-3-4-5",Viewer="S-1-5-21-1-2-3-1001";

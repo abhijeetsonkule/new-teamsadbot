@@ -325,3 +325,6 @@
 
 ## 2026-12-15 — mandatory integration recovery: CI workflow correction
 - Run #98 failed before any job. Quote workflow step name containing a colon; exact YAML fragment validated with local parser. No application source or dependency changes; new build pending.
+
+## 2026-12-15 — mandatory integration recovery: Windows test annotation
+- #99 compiled until test project CA1416 errors. Use existing Windows-only test annotation; no runtime, dependency, analyzer or permission changes. Follow-up CI pending.

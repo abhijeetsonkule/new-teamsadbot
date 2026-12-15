@@ -352,3 +352,6 @@
 
 ## 2026-12-16 IST — independent unlock-only pilot approval candidate
 - #107 failed compile; corrected #108 verified 659/659 and inactive smoke. Add strict exact-scope unlock-only approval parser and activation composition gate; require independent G05/G12, designated operators/targets and current receipt/STOP evidence. 14 new synthetic cases await CI; no native activation.
+
+## 2026-12-16 IST — protected unlock approval and durable activation receipts
+- Verified #109 (673/673), inactive smoke. Add protected native reader candidate and exact approval/revision/process-instance activation receipt binding; retained SQLite PREPARED/APPLIED and terminal receipts, no reuse/rollback, invalidate after stop/new revision/audit failure. Nine synthetic cases await CI. No installed activation or marker release.

@@ -2,6 +2,7 @@ using System.Collections.Frozen;
 using System.Globalization;
 using System.Text.Json;
 using TeamsADBot.Core.Configuration;
+using TeamsADBot.Core.Audit;
 using TeamsADBot.Core.Directory;
 
 namespace TeamsADBot.Core.Teams;
@@ -95,6 +96,11 @@ public sealed class UnlockPilotPolicy
             readOnly.TargetPolicy.PilotAllowlist is { } prior&&!targets.IsSubsetOf(prior))throw Invalid();
         return new(id,revision,issued,expires,ReadOnlyRuntimeRevision.Digest(bytes.Span),scope,readOnly,operators,targets);
     }
+
+    // The service instance must be generated once per service process, never
+    // restored from disk or accepted from a local/public request.
+    public UnlockActivationBinding BindActivation(Guid serviceInstance)=>new(ApprovalId,Revision,ApprovalSha256,
+        scope.RuntimePackageSha256,scope.TunnelApprovalSha256,serviceInstance,IssuedUtc,ExpiresUtc);
 
     // A successful parser or CI run cannot supply activation evidence. The
     // native reader must re-establish the exact current digest/receipt/STOP

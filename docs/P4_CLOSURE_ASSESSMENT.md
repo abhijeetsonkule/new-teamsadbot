@@ -69,3 +69,6 @@ B1/B3: separately approved read-only public endpoint candidate compiled (655 tes
 
 ## Subsequent recovery checkpoint — CI #108 verified
 Confirmation-bound unlock prerequisite compiled (659 tests) after #107 naming collision. Independent unlock-only approval parser/composition now authored, awaiting CI. Protected activation/revocation transaction, native factory registration and genuine isolated delegation acceptance still blocked. No change to 79 acceptance IDs or original P4 exit; production release remains blocked.
+
+## Subsequent recovery checkpoint — CI #109 verified
+Independent unlock-only approval policy compiled (673 tests). Protected Windows approval reader and durable activation receipts candidate authored, pending CI. Actual native activation/revocation orchestration, STOP release/rollback, process binding, authenticated installed unlock and browser reset remain blocked. No native acceptance or change to original P4 exit.

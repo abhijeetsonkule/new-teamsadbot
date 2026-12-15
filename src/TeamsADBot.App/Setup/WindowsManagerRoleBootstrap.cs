@@ -56,6 +56,9 @@ internal static class WindowsManagerRoleBootstrap
     internal static string StageEngineers(ServiceRegistrationPlan plan,LocalRoleApproval expected,string installationApprovalPath,IReadOnlyList<EngineerCandidate> candidates)=>
         WithApprovedDraft(plan,expected,installationApprovalPath,(approval,draft)=>approval.StageEngineers(plan,draft,expected,candidates));
 
+    internal static string Lifecycle(ServiceRegistrationPlan plan,LocalRoleApproval expected,string installationApprovalPath,string action)=>
+        WithApprovedDraft(plan,expected,installationApprovalPath,(approval,draft)=>approval.Lifecycle(plan,draft,expected,action),allowRunning:true);
+
     private static T WithApprovedDraft<T>(ServiceRegistrationPlan plan,LocalRoleApproval expected,string installationApprovalPath,
         Func<WindowsLocalInstallApproval,ReadOnlyMemory<byte>,T> action,bool allowRunning=false)
     {

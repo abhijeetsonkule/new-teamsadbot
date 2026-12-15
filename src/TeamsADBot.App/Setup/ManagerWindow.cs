@@ -72,6 +72,10 @@ internal sealed class ManagerWindow:Window
             controls.Click+=(_,_)=>new ManagerControlsWindow(this,false).ShowDialog();top.Children.Add(controls);
             var operators=new Button{Content="Engineer candidate management",Margin=new Thickness(0,6,0,0),HorizontalAlignment=HorizontalAlignment.Left};
             operators.Click+=(_,_)=>new ManagerControlsWindow(this,true).ShowDialog();top.Children.Add(operators);
+            var repair=new Button{Content="Repair approved executable",Margin=new Thickness(0,6,0,0),HorizontalAlignment=HorizontalAlignment.Left};
+            repair.Click+=(_,_)=>new LifecycleWindow("REPAIR",this).ShowDialog();top.Children.Add(repair);
+            var remove=new Button{Content="Uninstall (retain audit/config)",Margin=new Thickness(0,6,0,0),HorizontalAlignment=HorizontalAlignment.Left};
+            remove.Click+=(_,_)=>new LifecycleWindow("UNINSTALL",this).ShowDialog();top.Children.Add(remove);
         }
         top.Children.Add(summary);
         DockPanel.SetDock(top,Dock.Top);panel.Children.Add(top);

@@ -23,6 +23,15 @@ internal static class Program
             }
             if (args is ["--manager"] or ["--preflight"])
                 return new Application().Run(new ManagerWindow());
+            if (args is ["--repair"] or ["--uninstall"])
+            {
+                if(!WindowsManagerRoleBootstrap.IsElevated())
+                {
+                    MessageBox.Show("Run the independently approved external EXE copy as administrator. No changes made.","TeamsADBot");
+                    return 2;
+                }
+                return new Application().Run(new LifecycleWindow(args[0]=="--repair"?"REPAIR":"UNINSTALL"));
+            }
             if (args.Length != 0)
                 return 2; // Pending maintenance modes are not simulated as successful.
             // A footprint is not proof of installation or ownership. Show

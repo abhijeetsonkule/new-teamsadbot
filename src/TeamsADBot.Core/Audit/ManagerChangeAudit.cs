@@ -8,7 +8,7 @@ public sealed partial class OperationLedger
     public string RecordManagerChange(Guid correlation,string action,string outcome,string? oldDigest,string? newDigest,
         Func<string?> admin,Func<bool> current,DateTimeOffset now)
     {
-        if(correlation==Guid.Empty||action is not ("START" or "STOP" or "RESTART" or "ENGINEER_DRAFT")||
+        if(correlation==Guid.Empty||action is not ("START" or "STOP" or "RESTART" or "ENGINEER_DRAFT" or "REPAIR" or "UNINSTALL")||
             outcome is not ("PREPARED" or "APPLIED" or "OUTCOME_UNKNOWN"))
             throw new ArgumentException("MANAGER_CHANGE_INVALID");
         bool Hash(string? h)=>h is not null&&h.Length==64&&h.All(c=>c is >= '0' and <= '9' or >= 'A' and <= 'F');

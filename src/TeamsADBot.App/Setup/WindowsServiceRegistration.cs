@@ -123,6 +123,37 @@ internal static class WindowsServiceRegistration
             }
         }
     }
+    // Offline lifecycle proof deliberately does not require a working image:
+    // a corrupt/missing binary is the reason for repair. Scope is instead
+    // exact protected roots, current approvals, applied role, SCM registration
+    // and zero PID. Deletion is only allowed through this already-open handle.
+    internal static T WithStoppedLifecycle<T>(ServiceRegistrationPlan plan,WindowsInstallerMutex mutex,
+        Func<bool> approved,Func<Func<bool>,Action,T> action)
+    {
+        if(!TrialAuthority(mutex,approved))throw new UnauthorizedAccessException("SCM_LIFECYCLE_DENIED");
+        using var scm=OpenSCManagerW(null,null,1);
+        if(scm.IsInvalid)throw new InvalidOperationException("SCM_LIFECYCLE_OPEN");
+        using var service=OpenServiceW(scm,ServiceRegistrationPlan.Name,0x00010005);
+        if(service.IsInvalid)throw new InvalidOperationException("SCM_LIFECYCLE_OPEN");
+        bool Current()
+        {
+            try
+            {
+                if(!TrialAuthority(mutex,approved))return false;
+                VerifyConfiguration(service,plan);
+                var state=ObserveTrial(service);
+                return state.State==DisabledServiceTrialState.Stopped&&state.Pid==0&&TrialAuthority(mutex,approved);
+            }
+            catch(Exception ex) when(ex is not OutOfMemoryException){return false;}
+        }
+        if(!Current())throw new UnauthorizedAccessException("SCM_LIFECYCLE_NOT_STOPPED");
+        void Remove()
+        {
+            if(!Current()||!DeleteService(service))throw new InvalidOperationException("SCM_REMOVE_UNCERTAIN");
+        }
+        return action(Current,Remove);
+    }
+
     // Existing installation control, never create/delete or change account.
     // STOP marker and disabled configuration are held by the caller.
     internal static void ControlExisting(ServiceRegistrationPlan plan,WindowsInstallerMutex mutex,

@@ -143,6 +143,12 @@ internal sealed class WindowsLocalInstallApproval:IDisposable
         return WindowsAuditMaintenance.WithAuthorizedMaintenance(plan,expected,()=>Current(plan,draft),p=>Parent(plan,draft,p),
             (ledger,authorized,sid)=>WindowsEngineerDraft.Stage(plan,draft,candidates,ledger,authorized,sid));
     }
+    internal string Lifecycle(ServiceRegistrationPlan plan,ReadOnlyMemory<byte> draft,LocalRoleApproval expected,string action)
+    {
+        if(!Current(plan,draft)||!expected.MatchesInstallation(record.ApprovalId,record.References["effectiveParents"]))
+            throw new UnauthorizedAccessException("LOCAL_ROLE_INSTALL_APPROVAL_MISMATCH");
+        return WindowsInstallationLifecycle.Execute(plan,draft,expected,()=>Current(plan,draft),p=>Parent(plan,draft,p),action);
+    }
     internal DisabledInstallResult Execute(ServiceRegistrationPlan plan,ReadOnlyMemory<byte> draft,SecureString password,string? agentApprovalPath=null)
     {
         using var agent=agentApprovalPath is null?null:WindowsFreshAgentSession.Open(plan,draft,record.ApprovalId,agentApprovalPath,()=>Current(plan,draft));

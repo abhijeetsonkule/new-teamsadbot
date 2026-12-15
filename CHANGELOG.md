@@ -310,3 +310,6 @@
 
 ## 2026-12-15 — P4 consolidated batch 2
 - Verify run #95 (631 tests). Add approved elevated service lifecycle controls and inactive encrypted engineer roster proposal workflow. Native acceptance and live operator activation pending.
+
+## 2026-12-15 — P4 consolidated batch 3
+- Verify run #96 (631 tests). Add approved offline exact-artifact repair and retained-data uninstall, command-line/manager entry points, lifecycle audit and recovery runbook. Native acceptance, full restore and upgrade remain pending.

@@ -219,4 +219,14 @@ public sealed class UnlockPilotPolicyTests
         Assert.Equal(UnlockServiceState.RecoveryRequired,f.Service().State);
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public void MissingReceiptCannotFallBackToGeneralPairCheck(string? receipt)
+    {
+        using var f=new ActivationFixture();var s=f.Service();var c=f.Issue(s);_=f.Apply(c);
+        Assert.False(s.Acknowledge(c,receipt!,()=>true));
+        Assert.Equal(UnlockServiceState.Revoked,s.State);Assert.Null(s.Current());
+    }
+
 }

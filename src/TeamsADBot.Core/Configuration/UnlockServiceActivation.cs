@@ -66,7 +66,8 @@ public sealed class UnlockServiceActivation
             try
             {
                 if(!currentLocalAdministrator())return false;
-                if(response!=challenge||policy is null||clock.GetUtcNow()>=response.ExpiresUtc||
+                if(!Guid.TryParseExact(receipt,"N",out var receiptId)||receiptId==Guid.Empty||
+                    response!=challenge||policy is null||clock.GetUtcNow()>=response.ExpiresUtc||
                     !Scope(policy)||!marker.ConfirmReleased()||
                     !ledger.IsCurrentUnlockActivation(response.Binding,clock.GetUtcNow(),receipt)||
                     !currentLocalAdministrator()||!Scope(policy)||!marker.ConfirmReleased())

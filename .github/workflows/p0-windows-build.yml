@@ -30,7 +30,7 @@ jobs:
           global-json-file: global.json
           architecture: x64
           cache: false
-      - name: 'Restore, compile, test and publish (Mandatory runtime recovery - service-owned unlock acknowledgement and sticky denial, locked dependencies)'
+      - name: 'Restore, compile, test and publish (Mandatory runtime recovery - service-owned unlock acknowledgement exact receipt required, locked dependencies)'
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'

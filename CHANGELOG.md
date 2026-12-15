@@ -340,3 +340,6 @@
 
 ## 2026-12-16 — approved read-only configuration revision
 - Verify #104 (644 tests). Add encrypted status-only candidate preparation, exact independently approved revision publication, durable current-package receipt, offline roster replacement/revocation, and baseline-compatible SCM startup. Five fixtures await CI; live data path and native acceptance remain blocked.
+
+## 2026-12-16 IST — recovery checkpoint revalidation (tracking only)
+- Revalidated authoritative remote and in-progress #105 job; preserved verified #104 baseline. Reconciled historical P4 blockers with #100, #103, #104 and unverified #105 source changes. No application source, dependency, workflow or release change. Original P4 exit and external gates remain blocked.

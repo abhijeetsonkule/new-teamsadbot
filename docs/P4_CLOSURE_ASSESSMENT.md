@@ -46,3 +46,17 @@ PK01–PK10, NET01–NET04, OPS01–OPS05, AU06–AU09 and other applicable SOT 
 
 ## Closure decision
 Batch 1 compiled (#95), batch 2 compiled (#96), batch 3 compiled (#97), batch 4 assessment completed here. Original P4 exit NOT MET. Original 300-minute limit and later proposed recovery budget do not justify an indefinite implementation loop or false PASS. Preserve remaining mandatory requirements as explicit blocked work; no promise of background execution.
+
+## Recovery reconciliation — 2026-12-16 IST
+The above table is the historical #97 assessment, not a current assertion that the recovery code is absent. The original P4 exit is still BLOCKED. Current evidence and dependency order:
+
+| Blocker | Recovery evidence / remaining requirement |
+|---|---|
+| B1 | #104 compiled installed read-only Teams/AD candidate. FoundationHost selects the read-only branch only from a separately approved runtime package; no native mutation session or browser reset route. Real channel/AD acceptance and installed unlock/reset composition still blocked. |
+| B2 | #100 compiled SCM/IPC access policy candidate, 633 tests. Native ordinary-user/service identity proof, effective ACLs, revocation and manager operations require approved Windows host tests. |
+| B3 | #103 compiled closed-endpoint tunnel pilot and per-child probe correction (638 tests); no public read-only path. FoundationHost makes closed-only pilot and read-only runtime mutually exclusive. An independent approved read-only endpoint composition and native/provider acceptance are required; never repurpose a closed-only approval. |
+| B4 | #105 is compiling/testing the encrypted revision publication and offline revocation candidate (649 expected, not yet verified). No hot role update, external approval issuance or native publication evidence. Confirm current candidate before any next implementation. |
+| B5 | Restore, lifecycle, retention/backlog and audit recovery gaps remain open; no new evidence in this checkpoint. |
+| B6–B8 | Approved joined Windows 11 host, actual delegation and Kerberos, genuine Teams/OIDC/ngrok and exact artifact approval remain external blockers. All applicable SOT gates and acceptance IDs stay open. |
+
+Next implementation dependency: verify #105 build/test/smoke result. If green, address B3/B1 by designing the approved read-only public data path with exact origin, independent approval binding, current role/config/SCM evidence and owned-agent cleanup. No activation or implicit acceptance. If red, fix the specific build/test failure first. Preserve independent action-specific gates for unlock and reset and do not substitute a connectivity probe for real Teams authorization.

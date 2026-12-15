@@ -6,7 +6,7 @@ Authoritative requirements: [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md), v2.1. Phas
 
 ## Current verified Windows build
 
-- [Run #104](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49638559318): 644 passing tests, zero warnings/errors, locked restore and inactive smoke. Installed read-only Teams/AD composition compiled. Approved encrypted revision publication/revocation candidate awaits CI; no live data path.
+- [Run #104](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49638559318): 644 passing tests, zero warnings/errors, locked restore and inactive smoke. Installed read-only Teams/AD composition compiled. Approved encrypted revision publication/revocation candidate is in [CI #105](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49642062868) (result pending; 649 tests expected); no live data path. #104 is still the latest verified build.
 - [Run #104 EXE artifact](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49638559318/artifacts/16927435246) (CI retention applies); SHA-256 reported by CI: `CFE8A105FE385EB66921B9413FBA440434F48B59AE9F22A6B7A9BCC443ADDB31`. Actual binary not independently downloaded in this checkpoint. Inactive development artifact only.
 
 ## Locked development build

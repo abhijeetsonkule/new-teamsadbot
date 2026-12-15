@@ -134,7 +134,7 @@ internal sealed class WindowsLocalInstallApproval:IDisposable
         if(!Current(plan,draft)||!expected.MatchesInstallation(record.ApprovalId,record.References["effectiveParents"]))
             throw new UnauthorizedAccessException("LOCAL_ROLE_INSTALL_APPROVAL_MISMATCH");
         return WindowsAuditMaintenance.WithAuthorizedMaintenance(plan,expected,()=>Current(plan,draft),p=>Parent(plan,draft,p),
-            (_,authorized,_)=>authorized()?EngineerDraftRevision.Read(draft):throw new UnauthorizedAccessException());
+            (ledger,authorized,_)=>authorized()?WindowsReadOnlyRevision.ReadRoster(plan,draft,ledger):throw new UnauthorizedAccessException());
     }
     internal string StageEngineers(ServiceRegistrationPlan plan,ReadOnlyMemory<byte> draft,LocalRoleApproval expected,IReadOnlyList<EngineerCandidate> candidates)
     {
@@ -159,6 +159,21 @@ internal sealed class WindowsLocalInstallApproval:IDisposable
                 return WindowsServiceRegistration.ProvisionManagerQuery(plan,expected.Record.Snapshot,authorized,
                     (oldHash,newHash,applied)=>ledger.RecordManagerChange(key,"IPC_ACL",applied?"APPLIED":"PREPARED",oldHash,newHash,
                         ()=>authorized()?sid:null,authorized,DateTimeOffset.UtcNow));
+            });
+    }
+    internal string ReadOnlyRevision(ServiceRegistrationPlan plan,ReadOnlyMemory<byte> draft,LocalRoleApproval expected,
+        string action,IReadOnlyList<EngineerCandidate>? candidates=null,string? candidatePath=null,string? approvalPath=null)
+    {
+        if(!Current(plan,draft)||!expected.MatchesInstallation(record.ApprovalId,record.References["effectiveParents"]))
+            throw new UnauthorizedAccessException("LOCAL_ROLE_INSTALL_APPROVAL_MISMATCH");
+        return WindowsAuditMaintenance.WithAuthorizedMaintenance(plan,expected,()=>Current(plan,draft),p=>Parent(plan,draft,p),
+            (ledger,authorized,sid)=>action switch
+            {
+                "PREPARE"=>WindowsReadOnlyRevision.Prepare(plan,draft,candidates??throw new ArgumentException(),ledger,authorized,sid),
+                "APPLY"=>WindowsReadOnlyRevision.Apply(plan,draft,expected,candidatePath??throw new ArgumentException(),
+                    approvalPath??throw new ArgumentException(),ledger,authorized,sid),
+                "REVOKE"=>WindowsReadOnlyRevision.Revoke(plan,draft,ledger,authorized,sid),
+                _=>throw new ArgumentException("READ_ONLY_REVISION_ACTION")
             });
     }
     internal DisabledInstallResult Execute(ServiceRegistrationPlan plan,ReadOnlyMemory<byte> draft,SecureString password,string? agentApprovalPath=null)

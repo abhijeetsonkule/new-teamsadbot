@@ -337,3 +337,6 @@
 
 ## 2026-12-16 — installed read-only Teams/AD runtime candidate
 - Verify #103 (638 tests). Add separately approved read-only schema/roster and installed SDK/guarded native status composition; no mutation session and no tunnel in read-only mode. Six fixture cases await CI. Approved atomic provisioning, lifecycle compatibility, real Teams/AD/tunnel acceptance remain blocked.
+
+## 2026-12-16 — approved read-only configuration revision
+- Verify #104 (644 tests). Add encrypted status-only candidate preparation, exact independently approved revision publication, durable current-package receipt, offline roster replacement/revocation, and baseline-compatible SCM startup. Five fixtures await CI; live data path and native acceptance remain blocked.

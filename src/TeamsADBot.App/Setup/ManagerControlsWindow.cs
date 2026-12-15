@@ -20,7 +20,7 @@ internal sealed class ManagerControlsWindow:Window
     {
         Owner=owner;Title=engineers?"Engineer candidate proposals":"Write-disabled service controls";
         Width=760;Height=720;WindowStartupLocation=WindowStartupLocation.CenterOwner;
-        panel.Children.Add(new TextBlock{Text=engineers?"Read installed inactive candidates; add/edit/remove and save an encrypted proposal. No active allowlist or installed configuration change. Requires stopped/disabled service.":"Approved SCM start/stop/restart. STOP disables automatic startup; START/RESTART restore verified write-disabled automatic startup. No AD or tunnel activation.",TextWrapping=TextWrapping.Wrap});
+        panel.Children.Add(new TextBlock{Text=engineers?"Read baseline candidates or current published status roster. Edit locally; prepare encrypted status-only candidate, obtain separate approval, publish or revoke. Requires stopped/disabled service. No writes.":"Approved SCM start/stop/restart. STOP disables automatic startup; START/RESTART restore verified write-disabled automatic startup. A separately published current status-only revision may be used on START; no mutation activation.",TextWrapping=TextWrapping.Wrap});
         Field("Approved account",account);Field("Service SID",sid);Field("Approved EXE SHA-256",hash);
         Add("Review current protected approvals",async()=>await Review(engineers));
         if(engineers)
@@ -35,6 +35,25 @@ internal sealed class ManagerControlsWindow:Window
             Add("Save encrypted proposal",async()=>{if(!loaded||plan is null||approval is null||approvalPath is null)return;
                 if(MessageBox.Show(this,"Save inactive candidate proposal only? Installed configuration will not change.","Confirm proposal",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
                 status.Text=await Task.Run(()=>WindowsManagerRoleBootstrap.StageEngineers(plan,approval,approvalPath,candidates.ToArray()));});
+            Add("Prepare encrypted read-only revision",async()=>{
+                if(!loaded||plan is null||approval is null||approvalPath is null)return;
+                if(MessageBox.Show(this,"Prepare only. Every listed engineer must have status only, a mapped SID and a reviewed member-reference GUID. No activation.","Confirm candidate",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+                status.Text=await Task.Run(()=>WindowsManagerRoleBootstrap.ReadOnlyRevision(plan,approval,approvalPath,"PREPARE",candidates.ToArray()));
+            });
+            Add("Publish separately approved read-only revision",async()=>{
+                if(!loaded||plan is null||approval is null||approvalPath is null)return;
+                var candidate=new Microsoft.Win32.OpenFileDialog{Title="Exact encrypted read-only candidate",Filter="Encrypted candidate (*.enc)|*.enc",CheckFileExists=true,Multiselect=false};
+                if(candidate.ShowDialog(this)!=true)return;
+                var evidence=new Microsoft.Win32.OpenFileDialog{Title="Independent scoped read-only approval",Filter="Approval (*.json)|*.json",CheckFileExists=true,Multiselect=false};
+                if(evidence.ShowDialog(this)!=true)return;
+                if(MessageBox.Show(this,"Publish the separately approved status-only revision for this exact installation? The next approved START can accept authorized local Teams traffic. No public tunnel or mutations.","Confirm publication",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+                status.Text=await Task.Run(()=>WindowsManagerRoleBootstrap.ReadOnlyRevision(plan,approval,approvalPath,"APPLY",candidatePath:candidate.FileName,approvalPath:evidence.FileName));loaded=false;
+            });
+            Add("Revoke published read-only revision",async()=>{
+                if(!loaded||plan is null||approval is null||approvalPath is null)return;
+                if(MessageBox.Show(this,"Revoke ALL active status operators, preserve prior revision and return to closed mode. Requires stopped/disabled service.","Confirm revocation",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+                status.Text=await Task.Run(()=>WindowsManagerRoleBootstrap.ReadOnlyRevision(plan,approval,approvalPath,"REVOKE"));loaded=false;
+            });
         }
         else
         {
@@ -46,7 +65,7 @@ internal sealed class ManagerControlsWindow:Window
             });
             foreach(string a in new[]{"START","STOP","RESTART"})
             Add(a,async()=>{if(!loaded||plan is null||approval is null||approvalPath is null)return;
-                if(MessageBox.Show(this,"Execute "+a+" for the verified write-disabled service? No live AD features will be enabled.","Confirm SCM control",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+                if(MessageBox.Show(this,"Execute "+a+" for the verified write-disabled service? Current separately approved read-only revision may be used; no mutation features enabled.","Confirm SCM control",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
                 status.Text="Verified SCM action receipt: "+await Task.Run(()=>WindowsManagerRoleBootstrap.ControlService(plan,approval,approvalPath,a));});
         }
         panel.Children.Add(status);Content=new ScrollViewer{Content=panel,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
@@ -60,7 +79,7 @@ internal sealed class ManagerControlsWindow:Window
             catch{status.Text="BLOCKED or uncertain: check current approvals, SCM, protected storage and audit. Do not retry blindly.";loaded=false;}
             finally{panel.IsEnabled=true;busy=false;}};
     }
-    private void Refresh(){list.ItemsSource=null;list.ItemsSource=candidates.Select(x=>x.Upn+" — "+x.Oid+" (inactive)").ToArray();}
+    private void Refresh(){list.ItemsSource=null;list.ItemsSource=candidates.Select(x=>x.Upn+" — "+x.Oid+" (review roster)").ToArray();}
     private async Task Review(bool engineers)
     {
         loaded=false;var selected=ServiceRegistrationPlan.Create(LocalPreflight.Layout(),account.Text,sid.Text,hash.Text);

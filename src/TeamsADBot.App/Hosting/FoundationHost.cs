@@ -44,7 +44,7 @@ internal static class FoundationHost
         if(installedService)
         {
             readOnly=WindowsReadOnlyRuntime.TryOpen(layout);
-            if(!WindowsDisabledServiceStartup.TryVerify(layout,readOnly:readOnly is not null))return 1;
+            if(!WindowsDisabledServiceStartup.TryVerify(layout))return 1;
         }
         else
         {
@@ -113,7 +113,7 @@ internal static class FoundationHost
         await using(app)
         {
             await app.StartAsync();
-            if(!WindowsDisabledServiceStartup.TryVerify(layout,recordReady:true,readOnly:readOnly is not null))
+            if(!WindowsDisabledServiceStartup.TryVerify(layout,recordReady:true))
             {
                 await app.StopAsync();
                 return 1;
@@ -124,8 +124,9 @@ internal static class FoundationHost
             var exportTask=Task.Run(()=>WindowsDailyAuditExport.RunAsync(layout,exportStop.Token));
             var managerTask=Task.Run(()=>WindowsManagerRuntime.RunAsync(layout,exportStop.Token));
             // A closed-endpoint approval is NEVER reused for a read-only bot.
-            var tunnelTask=readOnly is null?Task.Run(()=>WindowsTunnelRuntime.RunAsync(layout,endpointProbe,exportStop.Token)):
-                Task.Run(()=>readOnly.InitializeAsync(exportStop.Token));
+            var tunnelTask=readOnly is not null?Task.Run(()=>readOnly.InitializeAsync(exportStop.Token)):
+                WindowsReadOnlyRevision.Footprint(layout)?Task.CompletedTask:
+                Task.Run(()=>WindowsTunnelRuntime.RunAsync(layout,endpointProbe,exportStop.Token));
             using var stopRegistration=exportStop.Token.Register(()=>readOnly?.Stop());
             try{await app.WaitForShutdownAsync();}
             finally

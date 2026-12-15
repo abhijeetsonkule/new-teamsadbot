@@ -19,20 +19,20 @@ namespace TeamsADBot.App.Hosting;
 [SupportedOSPlatform("windows")]
 internal sealed class WindowsReadOnlyRuntime
 {
-    internal const string ApprovalName="read-only-pilot-approval.json";
+    internal const string ApprovalName=ReadOnlyRuntimeRevision.FileName;
     private readonly ServiceRegistrationPlan plan;
     private readonly LocalRoleApproval local;
     private readonly ReadOnlyPilotPolicy policy;
-    private readonly string configHash,approvalHash,secret;
+    private readonly string baselineEnvelopeHash,packageHash,secret;
     private readonly DateTimeOffset secretExpiry;
     private readonly ApprovedReadScope scope;
     private readonly OperationLedger ledger;
     private volatile bool ready;
     internal Guid BotAppId=>policy.BotAppId;
     private WindowsReadOnlyRuntime(ServiceRegistrationPlan plan,LocalRoleApproval local,ReadOnlyPilotPolicy policy,
-        string configHash,string approvalHash,string secret,DateTimeOffset expiry,ApprovedReadScope scope)
+        string baselineEnvelopeHash,string packageHash,string secret,DateTimeOffset expiry,ApprovedReadScope scope)
     {
-        this.plan=plan;this.local=local;this.policy=policy;this.configHash=configHash;this.approvalHash=approvalHash;
+        this.plan=plan;this.local=local;this.policy=policy;this.baselineEnvelopeHash=baselineEnvelopeHash;this.packageHash=packageHash;
         this.secret=secret;secretExpiry=expiry;this.scope=scope;
         ledger=OperationLedger.ForRetainedStorage(plan.Layout.AuditDatabase,Storage);
     }
@@ -73,8 +73,9 @@ internal sealed class WindowsReadOnlyRuntime
             byte[] encoded=Read(layout.Config,512*1024);
             try
             {
-                return Convert.ToHexString(SHA256.HashData(encoded))==configHash&&
-                    Convert.ToHexString(SHA256.HashData(Read(approval,32768)))==approvalHash&&
+                return ReadOnlyRuntimeRevision.Digest(encoded)==baselineEnvelopeHash&&
+                    ReadOnlyRuntimeRevision.Digest(Read(approval,ReadOnlyRuntimeRevision.MaxBytes))==packageHash&&
+                    ledger.IsCurrentReadOnlyRevision(packageHash)&&
                     Read(layout.EmergencyMarker,1).SequenceEqual(new byte[]{1});
             }
             finally{CryptographicOperations.ZeroMemory(encoded);}
@@ -94,7 +95,7 @@ internal sealed class WindowsReadOnlyRuntime
     internal bool Current()=>ready&&Ownership();
     internal static WindowsReadOnlyRuntime? TryOpen(InstallLayoutPlan layout)
     {
-        byte[]? encoded=null,plain=null;
+        byte[]? encoded=null,plain=null,baseline=null;
         try
         {
             var plan=WindowsLocalRoleApproval.ReadServicePlan(layout);
@@ -105,11 +106,17 @@ internal sealed class WindowsReadOnlyRuntime
             bool Protected(string path)=>paths.IsApproved(layout.DataRoot,true)&&paths.IsApproved(path,false)&&
                 WindowsLocalRoleRecordStore.ExactFileAcl(path,plan.AccountSid);
             if(!Protected(layout.Config)||!Protected(approval))return null;
-            encoded=Read(layout.Config,512*1024);plain=ProtectedConfigurationEnvelope.Decrypt(encoded);
-            string hash=Convert.ToHexString(SHA256.HashData(encoded));
-            byte[] bytes=Read(approval,32768);
-            var policy=ReadOnlyPilotPolicy.Parse(bytes,plain,Environment.MachineName,plan.AccountSid,local.InstallationReference,
-                plan.ExecutableSha256.ToUpperInvariant(),hash,DateTimeOffset.UtcNow);
+            encoded=Read(layout.Config,512*1024);baseline=ProtectedConfigurationEnvelope.Decrypt(encoded);
+            FreshInstallConfiguration.Validate(baseline,plan.AccountSid);
+            string baselineHash=ReadOnlyRuntimeRevision.Digest(encoded);
+            byte[] bytes=Read(approval,ReadOnlyRuntimeRevision.MaxBytes);
+            string packageHash=ReadOnlyRuntimeRevision.Digest(bytes);
+            var package=ReadOnlyRuntimeRevision.Parse(bytes);
+            if(package.Revoked||package.BaselineSha256!=ReadOnlyRuntimeRevision.Digest(baseline))return null;
+            plain=ProtectedConfigurationEnvelope.Decrypt(package.ConfigEnvelope!);
+            ReadOnlyRuntimeRevision.ValidateAgainst(baseline,plain,package.Revision);
+            var policy=ReadOnlyPilotPolicy.Parse(package.Approval!,plain,Environment.MachineName,plan.AccountSid,local.InstallationReference,
+                plan.ExecutableSha256.ToUpperInvariant(),ReadOnlyRuntimeRevision.Digest(package.ConfigEnvelope!),DateTimeOffset.UtcNow);
             using var doc=JsonDocument.Parse(plain);
             var ad=doc.RootElement.GetProperty("activeDirectory");var bot=doc.RootElement.GetProperty("azureBot");
             string secret=bot.GetProperty("appSecret").GetString()??"";
@@ -121,11 +128,11 @@ internal sealed class WindowsReadOnlyRuntime
                 ad.GetProperty("approvedUserOus").EnumerateArray().Select(x=>x.GetString()!).ToArray(),policy.ProtectedGroups,true,true);
             // Construct now so OU/domain validation is performed before binding.
             _=new NativeDirectoryReader(scope);
-            var runtime=new WindowsReadOnlyRuntime(plan,local,policy,hash,Convert.ToHexString(SHA256.HashData(bytes)),secret,expiry,scope);
+            var runtime=new WindowsReadOnlyRuntime(plan,local,policy,baselineHash,packageHash,secret,expiry,scope);
             return runtime.BaseCurrent()?runtime:null;
         }
         catch(Exception ex) when(ex is not OutOfMemoryException){return null;}
-        finally{if(encoded is not null)CryptographicOperations.ZeroMemory(encoded);if(plain is not null)CryptographicOperations.ZeroMemory(plain);}
+        finally{if(encoded is not null)CryptographicOperations.ZeroMemory(encoded);if(plain is not null)CryptographicOperations.ZeroMemory(plain);if(baseline is not null)CryptographicOperations.ZeroMemory(baseline);}
     }
     internal async Task InitializeAsync(CancellationToken stop)
     {

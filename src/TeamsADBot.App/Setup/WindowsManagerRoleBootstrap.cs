@@ -62,6 +62,10 @@ internal static class WindowsManagerRoleBootstrap
     internal static string ProvisionManagerQuery(ServiceRegistrationPlan plan,LocalRoleApproval expected,string installationApprovalPath)=>
         WithApprovedDraft(plan,expected,installationApprovalPath,(approval,draft)=>approval.ProvisionManagerQuery(plan,draft,expected));
 
+    internal static string ReadOnlyRevision(ServiceRegistrationPlan plan,LocalRoleApproval expected,string installationApprovalPath,
+        string action,IReadOnlyList<EngineerCandidate>? candidates=null,string? candidatePath=null,string? approvalPath=null)=>
+        WithApprovedDraft(plan,expected,installationApprovalPath,(approval,draft)=>approval.ReadOnlyRevision(plan,draft,expected,action,candidates,candidatePath,approvalPath));
+
     private static T WithApprovedDraft<T>(ServiceRegistrationPlan plan,LocalRoleApproval expected,string installationApprovalPath,
         Func<WindowsLocalInstallApproval,ReadOnlyMemory<byte>,T> action,bool allowRunning=false)
     {

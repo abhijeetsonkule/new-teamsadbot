@@ -81,3 +81,6 @@ Native activation transaction/rollback candidate compiled (691 tests). Service-o
 
 ## Subsequent recovery checkpoint — CI #113 verified
 Service-owned acknowledgement compiled (703 tests). Bounded authenticated local administrator IPC server candidate and wire codec authored, awaiting CI. Native elevated client and installed registration, independent runtime/tunnel readiness, native unlock and browser reset remain blocked. Original P4 exit and 79 acceptance IDs unchanged.
+
+## Subsequent recovery checkpoint — CI #114 verified
+Bounded administrator IPC server compiled (712 tests). Elevated local client and activation/acknowledgement recovery candidate authored; CI pending. Installed registration, independent runtime/tunnel readiness, native unlock, browser reset and actual acceptance remain blocked. Original P4 exit and 79 acceptance IDs unchanged.

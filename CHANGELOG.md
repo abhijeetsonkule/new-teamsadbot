@@ -364,3 +364,6 @@
 
 ## 2026-12-16 IST — bounded local administrator unlock IPC candidate
 - Verified #113 (703/703), inactive smoke; #112 superseded. Add opt-in fixed issue/ack frames, elevated mapped admin/same SID, current role rechecks and revocation on observed response failure; preserve overview-only default. Nine synthetic cases await CI; native client/host registration absent.
+
+## 2026-12-16 IST — elevated unlock client orchestration candidate
+- #114 verified 712/712. Add fixed-frame elevated local client, pinned process/role/ACL checks, exact challenge/receipt orchestration and STOP recovery on uncertain acknowledgement. Nine synthetic cases await CI; no live registration.

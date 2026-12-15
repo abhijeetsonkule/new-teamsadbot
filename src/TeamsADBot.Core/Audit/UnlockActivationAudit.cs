@@ -88,7 +88,7 @@ AND NOT EXISTS(SELECT 1 FROM audit_events n WHERE n.correlation_id=$key AND n.ev
             (appliedReceiptId is not null&&(!Guid.TryParseExact(appliedReceiptId,"N",out var receipt)||receipt==Guid.Empty)))return false;
         try
         {
-            using var db=Open();using var tx=db.BeginTransaction();
+            using var db=Open();using var tx=db.BeginTransaction(deferred:true);
             bool matched=Count(db,tx,"""
 SELECT count(*) FROM audit_events p
 JOIN audit_events a ON p.correlation_id=a.correlation_id
@@ -115,7 +115,7 @@ AND (SELECT count(*) FROM audit_export_outbox WHERE exported_utc IS NULL)<10000;
         if(retainedStorageApproved is null)return null;
         try
         {
-            using var db=Open();using var tx=db.BeginTransaction();
+            using var db=Open();using var tx=db.BeginTransaction(deferred:true);
             long sequence=Count(db,tx,"SELECT coalesce(max(event_id),0) FROM audit_events WHERE event_type='EMERGENCY_DISABLE';");
             RequireOperationalRetainedStorage();return sequence;
         }
@@ -130,7 +130,7 @@ AND (SELECT count(*) FROM audit_export_outbox WHERE exported_utc IS NULL)<10000;
         if(!ValidUnlockBinding(b)||now<b.IssuedUtc||now>=b.ExpiresUtc||retainedStorageApproved is null)return false;
         try
         {
-            using var db=Open();using var tx=db.BeginTransaction();
+            using var db=Open();using var tx=db.BeginTransaction(deferred:true);
             bool matched=Count(db,tx,"""
 SELECT count(*) FROM audit_events p JOIN audit_export_outbox po ON po.event_guid=p.event_guid
 WHERE p.correlation_id=$key AND p.event_type='MANAGER_CHANGE' AND p.outcome='PREPARED' AND p.details_json=$details

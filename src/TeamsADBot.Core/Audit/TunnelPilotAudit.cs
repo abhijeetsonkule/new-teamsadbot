@@ -53,7 +53,7 @@ AND a.outcome IN ('BLOCKED','FAILED','NO_OP','OUTCOME_UNKNOWN'));
         if(retainedStorageApproved is null||approvalId==Guid.Empty||SearchSid(serviceSid)!=serviceSid)return false;
         try
         {
-            using var db=Open();using var tx=db.BeginTransaction();
+            using var db=Open();using var tx=db.BeginTransaction(deferred:true);
             bool matched=Count(db,tx,"""
 SELECT count(*) FROM audit_events p
 JOIN audit_events a ON a.correlation_id=p.correlation_id

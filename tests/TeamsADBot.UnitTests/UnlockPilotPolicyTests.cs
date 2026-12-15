@@ -283,4 +283,19 @@ public sealed class UnlockPilotPolicyTests
         Assert.False(s.TransportAllowed());Assert.Null(s.Current());
     }
 
+    [Fact]
+    public void ReadOnlyProofsCanRunInsideDurableAuditWriterRecheck()
+    {
+        using var f=new ActivationFixture();var s=f.Service();var c=f.Issue(s);
+        var l=f.Ledger();var tunnel=Guid.NewGuid();
+        l.RecordTunnelPilot(tunnel,Service,"PREPARED",Now,()=>true,true);
+        l.RecordTunnelPilot(tunnel,Service,"SUCCESS_VERIFIED",Now,()=>true,true);
+        bool Current()=>l.UnlockEmergencyFence()==0&&l.IsCurrentReadOnlyTunnelProof(tunnel,Service);
+        l.RecordUnlockActivation(c.Binding,"PREPARED",()=>Operator,Current,()=>true,Now);
+        File.WriteAllBytes(f.MarkerPath,[0]);
+        string receipt=l.RecordUnlockActivation(c.Binding,"APPLIED",()=>Operator,
+            ()=>Current()&&l.HasCurrentUnlockPreparation(c.Binding,Now),()=>true,Now);
+        Assert.True(s.Acknowledge(c,receipt,()=>true));
+    }
+
 }

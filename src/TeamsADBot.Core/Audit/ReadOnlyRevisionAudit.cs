@@ -4,7 +4,7 @@ public sealed partial class OperationLedger
 {
     public bool HasReadOnlyRevisionHistory()
     {
-        using var db=Open();using var tx=db.BeginTransaction();
+        using var db=Open();using var tx=db.BeginTransaction(deferred:true);
         return Count(db,tx,"SELECT count(*) FROM audit_events WHERE event_type='MANAGER_CHANGE' AND json_extract(details_json,'$.action')='READ_ONLY_CONFIG';")!=0;
     }
     // A new/pending/uncertain intent invalidates every previous runtime
@@ -12,7 +12,7 @@ public sealed partial class OperationLedger
     public bool IsCurrentReadOnlyRevision(string packageSha256)
     {
         if(packageSha256.Length!=64||!packageSha256.All(c=>c is >= '0' and <= '9' or >= 'A' and <= 'F'))return false;
-        using var db=Open();using var tx=db.BeginTransaction();
+        using var db=Open();using var tx=db.BeginTransaction(deferred:true);
         return Count(db,tx,"""
 SELECT count(*) FROM audit_events a
 JOIN audit_events p ON p.correlation_id=a.correlation_id

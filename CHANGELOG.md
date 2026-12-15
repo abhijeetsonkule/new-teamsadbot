@@ -343,3 +343,6 @@
 
 ## 2026-12-16 IST — recovery checkpoint revalidation (tracking only)
 - Revalidated authoritative remote and in-progress #105 job; preserved verified #104 baseline. Reconciled historical P4 blockers with #100, #103, #104 and unverified #105 source changes. No application source, dependency, workflow or release change. Original P4 exit and external gates remain blocked.
+
+## 2026-12-16 IST — separate read-only public endpoint candidate
+- Verified #105, 649/649, inactive smoke. Bind independent tunnel approval to published read-only runtime and exact tenant/revision; compose owned supervisor, deny reads until durable denied-route probe and current approval, clear proof on child disposal. Six new scope cases await CI. No live activation or native acceptance.

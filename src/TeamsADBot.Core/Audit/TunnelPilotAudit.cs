@@ -7,14 +7,14 @@ public sealed partial class OperationLedger
     // One durable intent per approval ID, across process restarts. A repeated
     // or uncertain intent is not retried. No credentials, endpoint, domain or
     // raw child output in either receipt or its outbox projection.
-    public string RecordTunnelPilot(Guid approvalId,string serviceSid,string outcome,DateTimeOffset now,Func<bool> current)
+    public string RecordTunnelPilot(Guid approvalId,string serviceSid,string outcome,DateTimeOffset now,Func<bool> current,bool readOnly=false)
     {
         if(retainedStorageApproved is null||approvalId==Guid.Empty||SearchSid(serviceSid)!=serviceSid||
             outcome is not ("PREPARED" or "SUCCESS_VERIFIED" or "BLOCKED" or "FAILED" or "NO_OP" or "OUTCOME_UNKNOWN")||!current())
             throw new UnauthorizedAccessException("TUNNEL_PILOT_AUDIT_DENIED");
         RequireOperationalRetainedStorage();
         string key=approvalId.ToString("N"),id=outcome=="PREPARED"?key:Guid.NewGuid().ToString("N");
-        const string details="{\"mode\":\"CLOSED_ENDPOINT_TEST\"}";
+        string details=readOnly?"{\"mode\":\"READ_ONLY_TEAMS_ENDPOINT\"}":"{\"mode\":\"CLOSED_ENDPOINT_TEST\"}";
         using(var db=Open())
         using(var tx=db.BeginTransaction(deferred:false))
         {

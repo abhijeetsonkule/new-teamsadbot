@@ -91,8 +91,8 @@ internal static class FoundationHost
         }
         var app = builder.Build();
         using var endpointProbe=new ClosedEndpointProbe();
-        // Closed-route connectivity pilot only; no new public route or auth bypass.
-        if(installedService&&readOnly is null)app.Use((HttpContext context,RequestDelegate next)=>endpointProbe.ObserveRequest(context,()=>next(context)));
+        // Denied-route connectivity probe only; no new public route or auth bypass.
+        if(installedService)app.Use((HttpContext context,RequestDelegate next)=>endpointProbe.ObserveRequest(context,()=>next(context)));
         app.UseAuthentication();
         app.UseAuthorization();
         app.MapPost("/api/messages", async (HttpRequest request, HttpResponse response,
@@ -124,7 +124,10 @@ internal static class FoundationHost
             var exportTask=Task.Run(()=>WindowsDailyAuditExport.RunAsync(layout,exportStop.Token));
             var managerTask=Task.Run(()=>WindowsManagerRuntime.RunAsync(layout,exportStop.Token));
             // A closed-endpoint approval is NEVER reused for a read-only bot.
-            var tunnelTask=readOnly is not null?Task.Run(()=>readOnly.InitializeAsync(exportStop.Token)):
+            var tunnelTask=readOnly is not null?Task.Run(async ()=>{
+                await readOnly.InitializeAsync(exportStop.Token).ConfigureAwait(false);
+                await WindowsTunnelRuntime.RunAsync(layout,endpointProbe,exportStop.Token,readOnly).ConfigureAwait(false);
+            }):
                 WindowsReadOnlyRevision.Footprint(layout)?Task.CompletedTask:
                 Task.Run(()=>WindowsTunnelRuntime.RunAsync(layout,endpointProbe,exportStop.Token));
             using var stopRegistration=exportStop.Token.Register(()=>readOnly?.Stop());

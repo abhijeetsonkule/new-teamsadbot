@@ -36,7 +36,7 @@ internal sealed class WindowsNgrokFactory(AgentRelease release,Uri origin,string
                 {lease.ConfirmClean();lease.Dispose();return Task.FromResult<IOwnedTunnel?>(null);}
                 attempted=true;
                 child=WindowsOwnedJob.Start(spec,ProbeAsync);
-                return Task.FromResult<IOwnedTunnel?>(new LeasedChild(child,lease));
+                return Task.FromResult<IOwnedTunnel?>(new LeasedChild(child,lease,invalidateChildProof));
             }
             finally{spec.Environment.Remove("NGROK_AUTHTOKEN");}
         }
@@ -63,7 +63,7 @@ internal sealed class WindowsNgrokFactory(AgentRelease release,Uri origin,string
     private static bool InspectorListening()=>IPGlobalProperties.GetIPGlobalProperties()
         .GetActiveTcpListeners().Any(ep=>ep.Port==4040);
 
-    private sealed class LeasedChild(WindowsOwnedJob child,TunnelOwnershipLease lease):IOwnedTunnel
+    private sealed class LeasedChild(WindowsOwnedJob child,TunnelOwnershipLease lease,Action? invalidate):IOwnedTunnel
     {
         private int disposed;
         public Task<TunnelObservation> ObserveAsync(CancellationToken ct)=>child.ObserveAsync(ct);
@@ -72,6 +72,7 @@ internal sealed class WindowsNgrokFactory(AgentRelease release,Uri origin,string
             if(Interlocked.Exchange(ref disposed,1)!=0)return;
             try
             {
+                invalidate?.Invoke();
                 await child.DisposeAsync().ConfigureAwait(false);
                 if(!child.CleanupVerified)throw new InvalidOperationException("TUNNEL_JOB_CLEANUP_UNCERTAIN");
                 lease.ConfirmClean();

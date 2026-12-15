@@ -39,6 +39,42 @@ public sealed class TunnelPilotApprovalTests
         var record=Record();record[field]=value;
         Assert.Throws<UnauthorizedAccessException>(()=>Parse(record));
     }
+    private static ReadOnlyTunnelBinding Binding()=>new(new string('D',64),Guid.NewGuid(),2,Guid.NewGuid(),Guid.NewGuid(),Now.AddMinutes(35));
+    private static JsonObject PublicRecord(ReadOnlyTunnelBinding b)
+    {
+        var r=Record();r["mode"]="READ_ONLY_TEAMS_ENDPOINT";r["runtimePackageSha256"]=b.PackageSha256;
+        r["runtimeApprovalId"]=b.RuntimeApprovalId.ToString("D");r["revision"]=b.Revision;
+        r["tenantId"]=b.TenantId.ToString("D");r["botAppId"]=b.BotAppId.ToString("D");
+        foreach(string name in new[]{"G04","G08","dataPath","runtimeRevision"})r["references"]![name]=Ref();
+        return r;
+    }
+    private static TunnelPilotApproval ParsePublic(JsonObject r,ReadOnlyTunnelBinding b)=>TunnelPilotApproval.Parse(
+        JsonSerializer.SerializeToUtf8Bytes(r),Host,Sid,Install,Hash,Config,Origin,Path,"3.1.2",Agent,Now,b);
+    [Fact]
+    public void PublicApprovalRequiresExactPublishedRuntimeAndCannotBeReusedAsClosed()
+    {
+        var b=Binding();var r=PublicRecord(b);Assert.True(ParsePublic(r,b).Current(Now));
+        Assert.Throws<InvalidDataException>(()=>Parse(r));
+        Assert.Throws<InvalidDataException>(()=>ParsePublic(Record(),b));
+    }
+    [Theory]
+    [InlineData("runtimePackageSha256")]
+    [InlineData("runtimeApprovalId")]
+    [InlineData("tenantId")]
+    [InlineData("botAppId")]
+    public void PublicApprovalRejectsChangedBinding(string field)
+    {
+        var b=Binding();var r=PublicRecord(b);r[field]=field=="runtimePackageSha256"?new string('E',64):Ref();
+        Assert.Throws<UnauthorizedAccessException>(()=>ParsePublic(r,b));
+    }
+    [Fact]
+    public void PublicApprovalCannotOutliveRuntimeOrOmitDataPathReview()
+    {
+        var b=Binding();var r=PublicRecord(b);
+        Assert.Throws<UnauthorizedAccessException>(()=>ParsePublic(r,b with{ExpiresUtc=Now.AddMinutes(1)}));
+        r["references"]!.AsObject().Remove("dataPath");
+        Assert.Throws<InvalidDataException>(()=>ParsePublic(r,b));
+    }
     [Fact]
     public void MissingReferenceOrUnsignedExecutionDenied()
     {

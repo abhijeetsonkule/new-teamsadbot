@@ -13,26 +13,28 @@ using TeamsADBot.Core.Tunnel;
 
 namespace TeamsADBot.App.Hosting;
 
-// Explicit short-lived CLOSED endpoint connectivity test only. No active
-// Teams operator, reset route or AD write. No automatic approval creation,
+// Separate short-lived closed or approved read-only endpoint. No reset route
+// or AD write. The read-only runtime independently enforces actor authorization. No automatic approval creation,
 // agent acquisition, lease reset or provider spend. Missing evidence = no launch.
 [SupportedOSPlatform("windows")]
 internal static class WindowsTunnelRuntime
 {
     internal const string ApprovalName="tunnel-pilot-approval.json";
-    internal static async Task RunAsync(InstallLayoutPlan layout,ClosedEndpointProbe probe,CancellationToken stop)
+    internal const string ReadOnlyApprovalName="read-only-tunnel-approval.json";
+    internal static async Task RunAsync(InstallLayoutPlan layout,ClosedEndpointProbe probe,CancellationToken stop,WindowsReadOnlyRuntime? readOnly=null)
     {
         try
         {
             // Wait for SCM to report Running after the host's ready receipt.
             for(int n=0;n<10&&LocalPreflight.ReadServiceState()!=ObservedServiceState.Running;n++)
                 await Task.Delay(TimeSpan.FromSeconds(1),stop).ConfigureAwait(false);
-            if(stop.IsCancellationRequested||!WindowsDisabledServiceStartup.TryVerify(layout))return;
+            if(stop.IsCancellationRequested||!WindowsDisabledServiceStartup.TryVerify(layout)||
+                readOnly is not null&&!readOnly.ReadyForTunnel())return;
             var plan=WindowsLocalRoleApproval.ReadServicePlan(layout);
             if(plan is null)return;
             var role=WindowsLocalRoleApproval.Read(plan);
             if(role is null)return;
-            string sid=plan.AccountSid,approvalFile=Path.Combine(layout.DataRoot,ApprovalName);
+            string sid=plan.AccountSid,approvalFile=Path.Combine(layout.DataRoot,readOnly is null?ApprovalName:ReadOnlyApprovalName);
             string yaml=Path.Combine(layout.DataRoot,"ngrok.yml"),state=Path.GetDirectoryName(layout.TunnelLease)!;
             var paths=new WindowsConfigPathVerifier(layout.DataRoot,sid);
             var audit=new AuditStorageFilePolicy(sid);
@@ -98,13 +100,14 @@ internal static class WindowsTunnelRuntime
                 }
                 byte[] approvalBytes=ReadApproval();
                 var approval=TunnelPilotApproval.Parse(approvalBytes,Environment.MachineName,sid,role.InstallationReference,
-                    plan.ExecutableSha256.ToUpperInvariant(),configHash,origin,agent,version,hash,DateTimeOffset.UtcNow);
+                    plan.ExecutableSha256.ToUpperInvariant(),configHash,origin,agent,version,hash,DateTimeOffset.UtcNow,readOnly?.TunnelBinding);
                 byte[] approvalDigest=SHA256.HashData(approvalBytes);
                 bool BaseCurrent()
                 {
                     try
                     {
                         return !stop.IsCancellationRequested&&Storage()&&approval.Current(DateTimeOffset.UtcNow)&&
+                            (readOnly is null?!WindowsReadOnlyRevision.Footprint(layout):readOnly.ReadyForTunnel())&&
                             role.SameAs(WindowsLocalRoleApproval.Read(plan))&&Protected(layout.Config)&&Protected(layout.EmergencyMarker)&&
                             Protected(yaml)&&input.IsApproved(agent,false)&&leasePaths.IsApproved(layout.TunnelLease,false)&&
                             CryptographicOperations.FixedTimeEquals(approvalDigest,SHA256.HashData(ReadApproval()));
@@ -121,7 +124,12 @@ internal static class WindowsTunnelRuntime
                 // before consuming the single-use test approval.
                 using(var verified=TunnelInputGuard.Open(approval.Acquisition.Release,approval.Origin,agent,yaml,input)){}
                 var ledger=OperationLedger.ForRetainedStorage(layout.AuditDatabase,Storage);
-                ledger.RecordTunnelPilot(approval.ApprovalId,sid,"PREPARED",DateTimeOffset.UtcNow,Current);
+                int endpointProven=0;
+                // Never allow read requests just because the child was started.
+                // The separate proof stays false until a denied public probe and
+                // its durable receipt succeed; revocation and cleanup deny reads.
+                if(readOnly is not null)readOnly.BindPublicGate(()=>Volatile.Read(ref endpointProven)==1&&Current());
+                ledger.RecordTunnelPilot(approval.ApprovalId,sid,"PREPARED",DateTimeOffset.UtcNow,Current,readOnly is not null);
                 string outcome="OUTCOME_UNKNOWN";
                 try
                 {
@@ -139,8 +147,12 @@ internal static class WindowsTunnelRuntime
                     // and external TLS probe are also enforced by native adapters.
                     TunnelLaunchEvidence Evidence()=>new(Current(),true,true,true,true,true,true,true);
                     var factory=new WindowsNgrokFactory(approval.Acquisition.Release,approval.Origin,agent,yaml,layout.TunnelLease,
-                        input,leasePaths,Evidence,()=>token,(target,ct)=>probe.CheckAsync(target,Current,
-                            ()=>ledger.RecordTunnelPilot(approval.ApprovalId,sid,"SUCCESS_VERIFIED",DateTimeOffset.UtcNow,Current),ct),probe.InvalidateChildProof);
+                        input,leasePaths,Evidence,()=>token,async (target,ct)=>{
+                            bool passed=await probe.CheckAsync(target,Current,
+                                ()=>ledger.RecordTunnelPilot(approval.ApprovalId,sid,"SUCCESS_VERIFIED",DateTimeOffset.UtcNow,Current,readOnly is not null),ct).ConfigureAwait(false);
+                            Volatile.Write(ref endpointProven,passed&&Current()?1:0);
+                            return passed;
+                        },()=>{Volatile.Write(ref endpointProven,0);probe.InvalidateChildProof();});
                     var supervisor=new TunnelSupervisor(factory,Evidence,initialGrace:TimeSpan.FromSeconds(15));
                     var result=await supervisor.RunAsync(stop).ConfigureAwait(false);
                     outcome=result switch
@@ -156,7 +168,8 @@ internal static class WindowsTunnelRuntime
                 {
                     // Shutdown/revocation does not prevent recording an outcome
                     // if the retained service-owned audit storage is still safe.
-                    try{ledger.RecordTunnelPilot(approval.ApprovalId,sid,outcome,DateTimeOffset.UtcNow,Storage);}catch{}
+                    Volatile.Write(ref endpointProven,0);
+                    try{ledger.RecordTunnelPilot(approval.ApprovalId,sid,outcome,DateTimeOffset.UtcNow,Storage,readOnly is not null);}catch{}
                 }
             }
             finally{CryptographicOperations.ZeroMemory(encrypted);if(plain is not null)CryptographicOperations.ZeroMemory(plain);}

@@ -11,11 +11,12 @@ using TeamsADBot.Core.Configuration;
 using TeamsADBot.Core.Directory;
 using TeamsADBot.Core.Management;
 using TeamsADBot.Core.Teams;
+using TeamsADBot.Core.Tunnel;
 
 namespace TeamsADBot.App.Hosting;
 
 // Installed, separately approved read-only candidate. No config mutation,
-// no native mutation session, no OIDC/reset route, no public tunnel in this mode.
+// no native mutation session or OIDC/reset route; public reads need an independent current tunnel proof.
 [SupportedOSPlatform("windows")]
 internal sealed class WindowsReadOnlyRuntime
 {
@@ -28,7 +29,15 @@ internal sealed class WindowsReadOnlyRuntime
     private readonly ApprovedReadScope scope;
     private readonly OperationLedger ledger;
     private volatile bool ready;
+    private Func<bool>? publicGate;
     internal Guid BotAppId=>policy.BotAppId;
+    internal ReadOnlyTunnelBinding TunnelBinding=>new(packageHash,policy.ApprovalId,policy.Revision,policy.TenantId,policy.BotAppId,policy.ExpiresUtc);
+    internal bool ReadyForTunnel()=>ready&&Ownership();
+    internal void BindPublicGate(Func<bool> gate)
+    {
+        if(Interlocked.CompareExchange(ref publicGate,gate,null) is not null)
+            throw new InvalidOperationException("READ_ONLY_PUBLIC_GATE_ALREADY_BOUND");
+    }
     private WindowsReadOnlyRuntime(ServiceRegistrationPlan plan,LocalRoleApproval local,ReadOnlyPilotPolicy policy,
         string baselineEnvelopeHash,string packageHash,string secret,DateTimeOffset expiry,ApprovedReadScope scope)
     {
@@ -92,7 +101,11 @@ internal sealed class WindowsReadOnlyRuntime
         }
         catch(Exception ex) when(ex is not OutOfMemoryException){return false;}
     }
-    internal bool Current()=>ready&&Ownership();
+    internal bool Current()
+    {
+        try{return ReadyForTunnel()&&Volatile.Read(ref publicGate)?.Invoke()==true;}
+        catch(Exception ex) when(ex is not OutOfMemoryException){return false;}
+    }
     internal static WindowsReadOnlyRuntime? TryOpen(InstallLayoutPlan layout)
     {
         byte[]? encoded=null,plain=null,baseline=null;

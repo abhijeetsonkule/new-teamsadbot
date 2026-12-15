@@ -60,3 +60,6 @@ The above table is the historical #97 assessment, not a current assertion that t
 | B6–B8 | Approved joined Windows 11 host, actual delegation and Kerberos, genuine Teams/OIDC/ngrok and exact artifact approval remain external blockers. All applicable SOT gates and acceptance IDs stay open. |
 
 Next implementation dependency: verify #105 build/test/smoke result. If green, address B3/B1 by designing the approved read-only public data path with exact origin, independent approval binding, current role/config/SCM evidence and owned-agent cleanup. No activation or implicit acceptance. If red, fix the specific build/test failure first. Preserve independent action-specific gates for unlock and reset and do not substitute a connectivity probe for real Teams authorization.
+
+## Subsequent recovery checkpoint — CI #105 verified
+B4: revision publication/offline revocation compiled and passed 649 tests in #105; native and actual role acceptance pending. B3/B1: separately approved read-only endpoint composition now authored, not yet compiled; exact runtime-bound approval and public proof gate required. B5–B8 remain open. Original P4 exit remains BLOCKED; no acceptance status promoted.

@@ -1,0 +1,6 @@
+# CI #105 — approved read-only revision publication
+
+- Run: https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49642062868 ; source `b6bd3da103d21d0408b09e80dc5db7762b99235d`; job 152891378058; completed success 2026-12-15T20:43:25Z.
+- Windows 2025, exact SDK 10.0.404 installed via conditional pinned setup action; locked restore. Build succeeded 0 warnings/errors at 20:42:22Z; 649 passed, 0 failed/skipped at 20:42:57Z. Inactive loopback smoke passed 20:43:14Z (native SQLite, denied unauthenticated/invalid bearer, unapproved routes absent).
+- EXE SHA-256 reported in job log: `2E15AFCE761E4FE80862D52D1C1B0C615BBBB4732BDE98349BB3712A23D33BC5`. Artifact https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49642062868/artifacts/16928421269 ; archive SHA-256 reported `2a0f0a296c963be9d9964cdfd6cafda0043bb04c995608798a41585179fec70b`. Build evidence artifact 16926299537. Expiry 2026-12-22. No independent binary download or hash in this checkpoint.
+- CI logs include Node.js action deprecation warnings (checkout/upload); zero compiler warnings is not zero CI platform warnings. Action maintenance review remains pending. No live Windows SCM, AD, Teams, ngrok or OIDC acceptance; no production approval.

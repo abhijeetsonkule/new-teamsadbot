@@ -45,7 +45,7 @@ internal sealed class TeamsRoutingAgent : AgentApplication
         else await context.SendActivityAsync(rendered.Text,cancellationToken:ct);
     }
 
-    private static AuthenticatedTeamsContext? TryContext(IActivity a)
+    internal static AuthenticatedTeamsContext? TryContext(IActivity a)
     {
         if(a.From is null||a.Conversation is null||a.Recipient is null||
             !Guid.TryParse(Convert.ToString(a.From.AadObjectId),out var actor)||actor==Guid.Empty)

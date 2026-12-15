@@ -11,6 +11,15 @@ public static class FreshInstallConfiguration
     {
         if(ConfigurationDraftValidator.Validate(draft)!=1)
             throw new InvalidDataException("INSTALL_CONFIG_REVISION_INVALID");
+        return ValidateIdentity(draft,approvedServiceSid);
+    }
+    public static string ValidateReadOnly(ReadOnlyMemory<byte> draft,string approvedServiceSid)
+    {
+        ConfigurationDraftValidator.ValidateReadOnly(draft);
+        return ValidateIdentity(draft,approvedServiceSid);
+    }
+    private static string ValidateIdentity(ReadOnlyMemory<byte> draft,string approvedServiceSid)
+    {
         using var doc=JsonDocument.Parse(draft);
         var ad=doc.RootElement.GetProperty("activeDirectory");
         string? sid=ad.GetProperty("serviceAccountSid").GetString();

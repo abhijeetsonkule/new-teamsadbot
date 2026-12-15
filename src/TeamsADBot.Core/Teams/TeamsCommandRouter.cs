@@ -46,8 +46,11 @@ public sealed class TeamsCommandRouter(OperationLedger ledger,IDirectoryReader r
                     return new(TeamsReplyKind.Help,id,Permissions:engineer.Permissions);
                 }
                 var a=await reader.FindExactAsync(command.Target!,ct).ConfigureAwait(false);
-                var actor=p.ResolveOperator(engineer);
-                bool allowed=a is not null&&TargetGuard.Allows(a,actor,p.TargetPolicy,DirectoryAction.Status,clock.GetUtcNow());
+                var latest=current();
+                var refreshed=EngineerAuthorization.Resolve(context,latest.TenantId,latest.Engineers,latest.Revision);
+                bool allowed=a is not null&&latest.Revision==p.Revision&&latest.StatusEnabled&&refreshed is not null&&
+                    EngineerAuthorization.Allows(refreshed,CommandKind.Status)&&TargetGuard.Allows(a,latest.ResolveOperator(refreshed),
+                        latest.TargetPolicy,DirectoryAction.Status,clock.GetUtcNow());
                 ledger.FinishTeamsRead(id,allowed,clock.GetUtcNow(),allowed?AuditStatusSnapshot.From(a!,clock.GetUtcNow()):null);
                 return allowed?new(TeamsReplyKind.Status,id,a!.SamAccountName,AccountStatus.From(a,clock.GetUtcNow()),ObservedUtc:clock.GetUtcNow()):Denied();
             }

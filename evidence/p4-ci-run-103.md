@@ -1,0 +1,4 @@
+# Windows CI run #103 — verified corrected closed-only tunnel candidate
+- Run https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49636385889 ; job 152871079736 ; source 530aee4871cde2ef5dfba883882a66535e4f9388.
+- Build succeeded 2026-12-15T20:12:18Z, 0 warnings/errors; 638 tests passed 20:13:14Z, zero failures/skips. Inactive single EXE smoke passed 20:13:29Z (native SQLite, loopback only, missing/invalid bearer denied, unapproved routes unavailable).
+- Exact SDK availability check passed; installation fallback skipped because preinstalled SDK present. CI SHA-256 68CE9E5794A465E7D7D63B7D4906B68CACCFA11ACFDFB4B5F78CB12EBE863C6D; EXE artifact 16926115518; evidence 16925745774. Logs/metadata verified, actual binary not independently downloaded/hashed. No native installed service, tunnel, or AD/Teams execution.

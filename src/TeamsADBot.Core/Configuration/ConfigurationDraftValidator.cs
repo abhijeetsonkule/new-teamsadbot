@@ -44,7 +44,11 @@ public static class ConfigurationDraftValidator
   "audit": {"retentionDays":90, "backupEnabled":true, "backupPath":"", "timeZoneId":"India Standard Time"}
 }
 """;
-    public static long Validate(ReadOnlyMemory<byte> utf8)
+    public static long Validate(ReadOnlyMemory<byte> utf8)=>ValidateMode(utf8,false);
+    // Separate runtime validator: setup and fresh installation still accept
+    // disabled drafts only. No mutation or browser handover activation.
+    public static long ValidateReadOnly(ReadOnlyMemory<byte> utf8)=>ValidateMode(utf8,true);
+    private static long ValidateMode(ReadOnlyMemory<byte> utf8,bool readOnly)
     {
         try
         {
@@ -55,7 +59,7 @@ public static class ConfigurationDraftValidator
             CheckShape(root,template.RootElement);
             Fixed(root,"schemaVersion",3);
             long revision=root.GetProperty("revision").GetInt64();
-            if(revision<1)throw Invalid();
+            if(revision<(readOnly?2:1))throw Invalid();
             var ad=root.GetProperty("activeDirectory");
             Fixed(ad,"port",389);Fixed(ad,"authentication","KerberosOnly");
             Fixed(ad,"signingRequired",true);Fixed(ad,"sealingRequired",true);
@@ -76,7 +80,7 @@ public static class ConfigurationDraftValidator
             string hash=Str(tunnel,"agentSha256");
             if(hash.Length!=0&&(hash.Length!=64||!hash.All(Uri.IsHexDigit)))throw Invalid();
             var security=root.GetProperty("security");
-            Fixed(security,"readOnlyEnabled",false);Fixed(security,"unlockEnabled",false);Fixed(security,"resetEnabled",false);
+            Fixed(security,"readOnlyEnabled",readOnly);Fixed(security,"unlockEnabled",false);Fixed(security,"resetEnabled",false);
             Range(security,"generatedPasswordLength",16,64);Range(security,"confirmationSeconds",1,300);
             Range(security,"browserSessionMinutes",1,15);
             if(security.GetProperty("forceChangeDefault").GetBoolean()&&!security.GetProperty("forceChangeAllowed").GetBoolean())throw Invalid();
@@ -91,7 +95,7 @@ public static class ConfigurationDraftValidator
             var rates=security.GetProperty("rateLimits");
             Range(rates,"statusPerMinutePerEngineer",1,30);Range(rates,"confirmPerMinutePerEngineer",1,5);
             Range(rates,"resetPerHourPerEngineer",1,10);Range(rates,"writesPerHour",1,30);
-            ValidateCandidates(root.GetProperty("authorizedEngineers"),Str(bot,"tenantId"));
+            ValidateCandidates(root.GetProperty("authorizedEngineers"),Str(bot,"tenantId"),readOnly);
             var handover=root.GetProperty("handover");
             Fixed(handover,"mode","AuthenticatedBrowser");Fixed(handover,"approved",false);
             Fixed(handover,"providerDataPathApproved",false);GuidOrBlank(handover,"webAppClientId");
@@ -135,17 +139,19 @@ public static class ConfigurationDraftValidator
                 break;
         }
     }
-    private static void ValidateCandidates(JsonElement array,string expectedTenant)
+    private static void ValidateCandidates(JsonElement array,string expectedTenant,bool readOnly)
     {
         if(array.GetArrayLength()>256)throw Invalid();
         using var shape=JsonDocument.Parse("""
 {"tenantId":"","oid":"","upn":"","mappedAdSid":"","role":"","verificationReference":"","notes":"",
  "active":false,"verifiedMember":false,"permittedActions":[]}
 """);
-        var seen=new HashSet<Guid>();
+        var seen=new HashSet<Guid>();int activeCount=0;
         foreach(var e in array.EnumerateArray())
         {
-            CheckShape(e,shape.RootElement);Fixed(e,"active",false);Fixed(e,"verifiedMember",false);
+            CheckShape(e,shape.RootElement);
+            bool active=e.GetProperty("active").GetBoolean(),member=e.GetProperty("verifiedMember").GetBoolean();
+            if(!readOnly&&(active||member)||readOnly&&active!=member)throw Invalid();
             if(!Guid.TryParseExact(expectedTenant,"D",out var tenant)||tenant==Guid.Empty||
                 !Guid.TryParseExact(Str(e,"tenantId"),"D",out var actual)||actual!=tenant||
                 !Guid.TryParseExact(Str(e,"oid"),"D",out var oid)||oid==Guid.Empty||!seen.Add(oid))throw Invalid();
@@ -155,8 +161,17 @@ public static class ConfigurationDraftValidator
                 Str(e,"verificationReference").Length>256||Str(e,"notes").Length>512||
                 (sid.Length!=0&&(sid.Length>184||!sid.StartsWith("S-1-",StringComparison.Ordinal)||
                 sid.Skip(1).Any(c=>c!='-'&&!char.IsAsciiDigit(c)))))throw Invalid();
-            if(Strings(e,"permittedActions",3).Any(a=>a is not ("status" or "unlock" or "reset")))throw Invalid();
+            var actions=Strings(e,"permittedActions",3);
+            if(actions.Any(a=>a is not ("status" or "unlock" or "reset")))throw Invalid();
+            if(active)
+            {
+                if(!readOnly||actions.Length!=1||actions[0]!="status"||string.IsNullOrWhiteSpace(sid)||
+                    !Guid.TryParseExact(Str(e,"verificationReference"),"D",out var memberRef)||memberRef==Guid.Empty)
+                    throw Invalid();
+                activeCount++;
+            }
         }
+        if(readOnly&&activeCount==0)throw Invalid();
     }
     private static string Str(JsonElement e,string n)=>e.GetProperty(n).GetString()??throw Invalid();
     private static string[] Strings(JsonElement e,string n,int max)

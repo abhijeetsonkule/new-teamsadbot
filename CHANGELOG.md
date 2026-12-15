@@ -334,3 +334,6 @@
 
 ## 2026-12-16 — mandatory runtime recovery: pinned CI SDK availability
 - Verify #101 (638 tests), record #102 runner missing exact SDK failure. Add conditional commit-pinned official SDK setup and exact selected version validation without changing locks or application source. Corrected per-child pilot still requires CI; no native or live activation.
+
+## 2026-12-16 — installed read-only Teams/AD runtime candidate
+- Verify #103 (638 tests). Add separately approved read-only schema/roster and installed SDK/guarded native status composition; no mutation session and no tunnel in read-only mode. Six fixture cases await CI. Approved atomic provisioning, lifecycle compatibility, real Teams/AD/tunnel acceptance remain blocked.

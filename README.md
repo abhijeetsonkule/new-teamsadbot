@@ -6,8 +6,8 @@ Authoritative requirements: [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md), v2.1. Phas
 
 ## Current verified Windows build
 
-- [Run #101](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49621496023): 638 passing tests, zero warnings/errors, locked restore and inactive smoke. Initial closed-only tunnel connectivity pilot compiled. #102 (per-child proof correction) blocked before compilation by missing .NET SDK 10.0.404; exact SDK setup correction awaits CI. Native Windows acceptance pending.
-- [Run #101 EXE artifact](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49621496023/artifacts/16918084879) (CI retention applies); SHA-256 reported by CI: `58031AE385EF121A57292B6500B5415780E8EF0C4B744EAC850BA2C887B7F8ED`. Historical/superseded development build, not recommended for tunnel pilot because the later per-child proof fix is absent. Use [#100 inactive artifact](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49603934710/artifacts/16910372441) for previously verified pre-pilot baseline; #97 historical handoff was independently downloaded/hashed. #101 hash not independently recalculated here.
+- [Run #103](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49636385889): 638 passing tests, zero warnings/errors, locked restore and inactive smoke. Corrected closed-only tunnel pilot compiled; SDK installation fallback skipped. Installed read-only Teams/AD candidate awaits CI; no live data path.
+- [Run #103 EXE artifact](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49636385889/artifacts/16926115518) (CI retention applies); SHA-256 reported by CI: `68CE9E5794A465E7D7D63B7D4906B68CACCFA11ACFDFB4B5F78CB12EBE863C6D`. Actual binary not independently downloaded in this checkpoint. Inactive development artifact only.
 
 ## Locked development build
 
@@ -27,6 +27,7 @@ Do not initialize new locks unless intentionally reviewing a dependency change. 
 - [P6 final development artifact handoff](docs/P6_DEVELOPMENT_HANDOFF.md)
 - [Recovery runbook](docs/RECOVERY_RUNBOOK.md)
 - [Closed-endpoint connectivity pilot](docs/TUNNEL_CONNECTIVITY_PILOT.md)
+- [Installed read-only runtime candidate](docs/READ_ONLY_RUNTIME_PILOT.md)
 
 ## Safety and remaining work
 

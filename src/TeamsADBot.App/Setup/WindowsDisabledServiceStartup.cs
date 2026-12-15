@@ -15,7 +15,7 @@ namespace TeamsADBot.App.Setup;
 [SupportedOSPlatform("windows")]
 internal static class WindowsDisabledServiceStartup
 {
-    internal static bool TryVerify(InstallLayoutPlan layout,bool recordReady=false)
+    internal static bool TryVerify(InstallLayoutPlan layout,bool recordReady=false,bool readOnly=false)
     {
         try
         {
@@ -61,7 +61,8 @@ internal static class WindowsDisabledServiceStartup
             {
                 config.ReadExactly(encoded);
                 plain=ProtectedConfigurationEnvelope.Decrypt(encoded);
-                FreshInstallConfiguration.Validate(plain,sid);
+                if(readOnly)FreshInstallConfiguration.ValidateReadOnly(plain,sid);
+                else FreshInstallConfiguration.Validate(plain,sid);
                 var ledger=OperationLedger.ForRetainedStorage(layout.AuditDatabase,CurrentStorage);
                 ledger.VerifyRetainedStartupAccess();
                 if(!CurrentStorage())return false;

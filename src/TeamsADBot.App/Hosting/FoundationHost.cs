@@ -8,6 +8,8 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Configuration;
+using System.Net.Http;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Hosting.WindowsServices;
 using TeamsADBot.App.Setup;
@@ -38,9 +40,11 @@ internal static class FoundationHost
         var layout=LocalPreflight.Layout();
         bool installedImage=string.Equals(Environment.ProcessPath,layout.Executable,StringComparison.OrdinalIgnoreCase);
         bool installedService=WindowsServiceHelpers.IsWindowsService();
+        WindowsReadOnlyRuntime? readOnly=null;
         if(installedService)
         {
-            if(!WindowsDisabledServiceStartup.TryVerify(layout))return 1;
+            readOnly=WindowsReadOnlyRuntime.TryOpen(layout);
+            if(!WindowsDisabledServiceStartup.TryVerify(layout,readOnly:readOnly is not null))return 1;
         }
         else
         {
@@ -63,25 +67,41 @@ internal static class FoundationHost
         builder.Services.AddHttpClient();
         builder.Services.AddSingleton<IStorage, MemoryStorage>();
         builder.AddAgentApplicationOptions();
-        builder.AddAgent<FoundationAgent>();
-        builder.Services.AddAuthentication("FoundationClosed")
-            .AddScheme<AuthenticationSchemeOptions, ClosedAuthenticationHandler>("FoundationClosed", _ => { });
-        builder.Services.AddAuthorization(o => o.AddPolicy("FoundationClosed", p =>
+        if(readOnly is not null)
         {
-            p.AddAuthenticationSchemes("FoundationClosed");
-            p.RequireAuthenticatedUser();
-            p.RequireAssertion(_ => false);
-        }));
+            builder.Configuration.AddInMemoryCollection(readOnly.SdkSettings());
+            builder.Services.ConfigureHttpClientDefaults(b=>b.ConfigurePrimaryHttpMessageHandler(()=>
+                new HttpClientHandler{AllowAutoRedirect=false,UseCookies=false,UseDefaultCredentials=false}));
+            builder.Services.AddSingleton(readOnly);
+            builder.AddAgent<ReadOnlyTeamsAgent>();
+            builder.Services.AddPublicChannelJwt(readOnly.BotAppId);
+            builder.Services.AddAuthorization(o=>o.AddPolicy("ReadOnlyChannel",p=>p.RequireAuthenticatedUser()));
+        }
+        else
+        {
+            builder.AddAgent<FoundationAgent>();
+            builder.Services.AddAuthentication("FoundationClosed")
+                .AddScheme<AuthenticationSchemeOptions, ClosedAuthenticationHandler>("FoundationClosed", _ => { });
+            builder.Services.AddAuthorization(o => o.AddPolicy("FoundationClosed", p =>
+            {
+                p.AddAuthenticationSchemes("FoundationClosed");
+                p.RequireAuthenticatedUser();
+                p.RequireAssertion(_ => false);
+            }));
+        }
         var app = builder.Build();
         using var endpointProbe=new ClosedEndpointProbe();
         // Closed-route connectivity pilot only; no new public route or auth bypass.
-        if(installedService)app.Use((HttpContext context,RequestDelegate next)=>endpointProbe.ObserveRequest(context,()=>next(context)));
+        if(installedService&&readOnly is null)app.Use((HttpContext context,RequestDelegate next)=>endpointProbe.ObserveRequest(context,()=>next(context)));
         app.UseAuthentication();
         app.UseAuthorization();
         app.MapPost("/api/messages", async (HttpRequest request, HttpResponse response,
             IAgentHttpAdapter adapter, IAgent agent, CancellationToken cancellationToken) =>
-            await adapter.ProcessAsync(request, response, agent, cancellationToken))
-            .RequireAuthorization("FoundationClosed");
+        {
+            if(readOnly is not null&&!await readOnly.AllowRequestAsync(request,cancellationToken).ConfigureAwait(false))
+            {response.StatusCode=StatusCodes.Status403Forbidden;return;}
+            await adapter.ProcessAsync(request,response,agent,cancellationToken);
+        }).RequireAuthorization(readOnly is null?"FoundationClosed":"ReadOnlyChannel");
         if(!installedService)
         {
             await app.RunAsync();
@@ -93,7 +113,7 @@ internal static class FoundationHost
         await using(app)
         {
             await app.StartAsync();
-            if(!WindowsDisabledServiceStartup.TryVerify(layout,recordReady:true))
+            if(!WindowsDisabledServiceStartup.TryVerify(layout,recordReady:true,readOnly:readOnly is not null))
             {
                 await app.StopAsync();
                 return 1;
@@ -103,11 +123,14 @@ internal static class FoundationHost
             using var exportStop=CancellationTokenSource.CreateLinkedTokenSource(app.Lifetime.ApplicationStopping);
             var exportTask=Task.Run(()=>WindowsDailyAuditExport.RunAsync(layout,exportStop.Token));
             var managerTask=Task.Run(()=>WindowsManagerRuntime.RunAsync(layout,exportStop.Token));
-            var tunnelTask=Task.Run(()=>WindowsTunnelRuntime.RunAsync(layout,endpointProbe,exportStop.Token));
+            // A closed-endpoint approval is NEVER reused for a read-only bot.
+            var tunnelTask=readOnly is null?Task.Run(()=>WindowsTunnelRuntime.RunAsync(layout,endpointProbe,exportStop.Token)):
+                Task.Run(()=>readOnly.InitializeAsync(exportStop.Token));
+            using var stopRegistration=exportStop.Token.Register(()=>readOnly?.Stop());
             try{await app.WaitForShutdownAsync();}
             finally
             {
-                exportStop.Cancel();
+                readOnly?.Stop();exportStop.Cancel();
                 await Task.WhenAll(exportTask,managerTask,tunnelTask);
             }
             return 0;

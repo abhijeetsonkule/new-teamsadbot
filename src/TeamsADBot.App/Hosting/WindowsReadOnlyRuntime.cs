@@ -1,0 +1,220 @@
+using System.IO;
+using System.Security.Cryptography;
+using System.Security.Principal;
+using System.Runtime.Versioning;
+using System.Text.Json;
+using Microsoft.AspNetCore.Http;
+using TeamsADBot.App.Directory;
+using TeamsADBot.App.Setup;
+using TeamsADBot.Core.Audit;
+using TeamsADBot.Core.Configuration;
+using TeamsADBot.Core.Directory;
+using TeamsADBot.Core.Management;
+using TeamsADBot.Core.Teams;
+
+namespace TeamsADBot.App.Hosting;
+
+// Installed, separately approved read-only candidate. No config mutation,
+// no native mutation session, no OIDC/reset route, no public tunnel in this mode.
+[SupportedOSPlatform("windows")]
+internal sealed class WindowsReadOnlyRuntime
+{
+    internal const string ApprovalName="read-only-pilot-approval.json";
+    private readonly ServiceRegistrationPlan plan;
+    private readonly LocalRoleApproval local;
+    private readonly ReadOnlyPilotPolicy policy;
+    private readonly string configHash,approvalHash,secret;
+    private readonly DateTimeOffset secretExpiry;
+    private readonly ApprovedReadScope scope;
+    private readonly OperationLedger ledger;
+    private volatile bool ready;
+    internal Guid BotAppId=>policy.BotAppId;
+    private WindowsReadOnlyRuntime(ServiceRegistrationPlan plan,LocalRoleApproval local,ReadOnlyPilotPolicy policy,
+        string configHash,string approvalHash,string secret,DateTimeOffset expiry,ApprovedReadScope scope)
+    {
+        this.plan=plan;this.local=local;this.policy=policy;this.configHash=configHash;this.approvalHash=approvalHash;
+        this.secret=secret;secretExpiry=expiry;this.scope=scope;
+        ledger=OperationLedger.ForRetainedStorage(plan.Layout.AuditDatabase,Storage);
+    }
+    private bool Protected(string path)
+    {
+        var verifier=new WindowsConfigPathVerifier(plan.Layout.DataRoot,plan.AccountSid);
+        return verifier.IsApproved(plan.Layout.DataRoot,true)&&verifier.IsApproved(path,false)&&
+            WindowsLocalRoleRecordStore.ExactFileAcl(path,plan.AccountSid);
+    }
+    private static byte[] Read(string path,int max)
+    {
+        using var f=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read);
+        if(f.Length<1||f.Length>max)throw new InvalidDataException("READ_ONLY_PILOT_SIZE");
+        byte[] b=new byte[(int)f.Length];f.ReadExactly(b);return b;
+    }
+    private bool Storage()
+    {
+        try
+        {
+            using var impersonated=WindowsIdentity.GetCurrent(true);
+            using var identity=WindowsIdentity.GetCurrent();
+            var principal=new WindowsPrincipal(identity);
+            var group=(SecurityIdentifier)new NTAccount("NT SERVICE",ServiceRegistrationPlan.Name).Translate(typeof(SecurityIdentifier));
+            return impersonated is null&&identity.IsAuthenticated&&identity.User?.Value==plan.AccountSid&&
+                !principal.IsInRole(WindowsBuiltInRole.Administrator)&&principal.IsInRole(group)&&
+                new AuditStorageFilePolicy(plan.AccountSid).VerifyExisting(plan.Layout);
+        }
+        catch(Exception ex) when(ex is not OutOfMemoryException){return false;}
+    }
+    private bool BaseCurrent()
+    {
+        try
+        {
+            var layout=plan.Layout;var approval=Path.Combine(layout.DataRoot,ApprovalName);
+            if(!Storage()||DateTimeOffset.UtcNow>=policy.ExpiresUtc||DateTimeOffset.UtcNow>=secretExpiry||
+                !local.SameAs(WindowsLocalRoleApproval.Read(plan))||
+                !Protected(layout.Config)||!Protected(approval)||!Protected(layout.EmergencyMarker))return false;
+            byte[] encoded=Read(layout.Config,512*1024);
+            try
+            {
+                return Convert.ToHexString(SHA256.HashData(encoded))==configHash&&
+                    Convert.ToHexString(SHA256.HashData(Read(approval,32768)))==approvalHash&&
+                    Read(layout.EmergencyMarker,1).SequenceEqual(new byte[]{1});
+            }
+            finally{CryptographicOperations.ZeroMemory(encoded);}
+        }
+        catch(Exception ex) when(ex is not OutOfMemoryException){return false;}
+    }
+    private bool Ownership()
+    {
+        try
+        {
+            if(!BaseCurrent())return false;
+            using var proof=WindowsInstalledServiceProof.Open(plan,BaseCurrent);
+            return proof.Verify((uint)Environment.ProcessId);
+        }
+        catch(Exception ex) when(ex is not OutOfMemoryException){return false;}
+    }
+    internal bool Current()=>ready&&Ownership();
+    internal static WindowsReadOnlyRuntime? TryOpen(InstallLayoutPlan layout)
+    {
+        byte[]? encoded=null,plain=null;
+        try
+        {
+            var plan=WindowsLocalRoleApproval.ReadServicePlan(layout);
+            if(plan is null)return null;
+            var local=WindowsLocalRoleApproval.Read(plan);if(local is null)return null;
+            var paths=new WindowsConfigPathVerifier(layout.DataRoot,plan.AccountSid);
+            string approval=Path.Combine(layout.DataRoot,ApprovalName);
+            bool Protected(string path)=>paths.IsApproved(layout.DataRoot,true)&&paths.IsApproved(path,false)&&
+                WindowsLocalRoleRecordStore.ExactFileAcl(path,plan.AccountSid);
+            if(!Protected(layout.Config)||!Protected(approval))return null;
+            encoded=Read(layout.Config,512*1024);plain=ProtectedConfigurationEnvelope.Decrypt(encoded);
+            string hash=Convert.ToHexString(SHA256.HashData(encoded));
+            byte[] bytes=Read(approval,32768);
+            var policy=ReadOnlyPilotPolicy.Parse(bytes,plain,Environment.MachineName,plan.AccountSid,local.InstallationReference,
+                plan.ExecutableSha256.ToUpperInvariant(),hash,DateTimeOffset.UtcNow);
+            using var doc=JsonDocument.Parse(plain);
+            var ad=doc.RootElement.GetProperty("activeDirectory");var bot=doc.RootElement.GetProperty("azureBot");
+            string secret=bot.GetProperty("appSecret").GetString()??"";
+            if(string.IsNullOrWhiteSpace(secret)||!bot.GetProperty("secretExpiryUtc").TryGetDateTimeOffset(out var expiry)||
+                expiry<=DateTimeOffset.UtcNow)return null;
+            var endpoint=new ApprovedDirectoryEndpoint(policy.TargetPolicy.ApprovedDcFqdn,ad.GetProperty("baseDn").GetString()!,
+                plan.AccountSid,true,true);
+            var scope=new ApprovedReadScope(endpoint,policy.DomainSid,
+                ad.GetProperty("approvedUserOus").EnumerateArray().Select(x=>x.GetString()!).ToArray(),policy.ProtectedGroups,true,true);
+            // Construct now so OU/domain validation is performed before binding.
+            _=new NativeDirectoryReader(scope);
+            var runtime=new WindowsReadOnlyRuntime(plan,local,policy,hash,Convert.ToHexString(SHA256.HashData(bytes)),secret,expiry,scope);
+            return runtime.BaseCurrent()?runtime:null;
+        }
+        catch(Exception ex) when(ex is not OutOfMemoryException){return null;}
+        finally{if(encoded is not null)CryptographicOperations.ZeroMemory(encoded);if(plain is not null)CryptographicOperations.ZeroMemory(plain);}
+    }
+    internal async Task InitializeAsync(CancellationToken stop)
+    {
+        try
+        {
+            for(int i=0;i<10&&!stop.IsCancellationRequested&&!Ownership();i++)
+                await Task.Delay(TimeSpan.FromSeconds(1),stop).ConfigureAwait(false);
+            if(stop.IsCancellationRequested||!Ownership())return;
+            using(var ldap=KerberosConnectionFactory.OpenReadOnlySession(scope.Endpoint)){}
+            ready=!stop.IsCancellationRequested&&Ownership();
+        }
+        catch(Exception ex) when(ex is not OutOfMemoryException){ready=false;}
+    }
+    internal void Stop()=>ready=false;
+    // Pinned SDK 1.6.150 connection configuration shape from its official
+    // EmptyAgent sample. No environment/appsettings override or disk secret.
+    internal Dictionary<string,string?> SdkSettings()=>new()
+    {
+        ["AgentApplication:StartTypingTimer"]="false",["AgentApplication:RemoveRecipientMention"]="false",
+        ["AgentApplication:NormalizeMentions"]="false",
+        ["Connections:ServiceConnection:Settings:AuthType"]="ClientSecret",
+        ["Connections:ServiceConnection:Settings:AuthorityEndpoint"]="https://login.microsoftonline.com/"+policy.TenantId.ToString("D"),
+        ["Connections:ServiceConnection:Settings:ClientId"]=policy.BotAppId.ToString("D"),
+        ["Connections:ServiceConnection:Settings:ClientSecret"]=secret,
+        ["Connections:ServiceConnection:Settings:Scopes:0"]="https://api.botframework.com/.default",
+        ["ConnectionsMap:0:ServiceUrl"]="^"+System.Text.RegularExpressions.Regex.Escape(policy.ServiceUrl)+"$",
+        ["ConnectionsMap:0:Connection"]="ServiceConnection"
+    };
+    internal TeamsCommandRouter Router()=>new(ledger,new GuardedReader(this),new NoMutation(),()=>{
+        if(!Current())throw new UnauthorizedAccessException("READ_ONLY_PILOT_REVOKED");
+        return new(policy.TenantId,policy.Revision,policy.Engineers,policy.TargetPolicy,policy.Resolve,true,false);
+    },TimeProvider.System);
+    internal async Task<bool> AllowRequestAsync(HttpRequest request,CancellationToken ct)
+    {
+        try
+        {
+            if(!Current()||request.HttpContext.User.Identity?.IsAuthenticated!=true)return false;
+            var claims=request.HttpContext.User.FindAll("serviceurl").Select(x=>x.Value).ToArray();
+            if(claims.Length!=1||claims[0]!=policy.ServiceUrl)return false;
+            // No disk buffering; Kestrel already caps body at 256 KiB.
+            request.EnableBuffering(256*1024,256*1024);
+            using var doc=await JsonDocument.ParseAsync(request.Body,new JsonDocumentOptions{MaxDepth=24},ct).ConfigureAwait(false);
+            request.Body.Position=0;
+            var e=doc.RootElement;
+            if(!Unique(e)||e.ValueKind!=JsonValueKind.Object||Get(e,"type")!="message"||Get(e,"channelId")!="msteams"||
+                Get(e,"serviceUrl")!=policy.ServiceUrl||e.TryGetProperty("value",out _)||
+                e.TryGetProperty("attachments",out var attachments)&&
+                    (attachments.ValueKind!=JsonValueKind.Array||attachments.GetArrayLength()!=0)||
+                !e.TryGetProperty("from",out var from)||!e.TryGetProperty("conversation",out var conv)||
+                !e.TryGetProperty("recipient",out var recipient)||Get(recipient,"id")!=policy.BotRecipientId||
+                !Guid.TryParse(Get(from,"aadObjectId"),out var actor)||Get(conv,"conversationType")!="personal")return false;
+            string? tenant=Get(conv,"tenantId");
+            if(e.TryGetProperty("channelData",out var data)&&data.TryGetProperty("tenant",out var t))
+            {
+                string? channelTenant=Get(t,"id");
+                if(channelTenant is null||tenant is not null&&!string.Equals(tenant,channelTenant,StringComparison.OrdinalIgnoreCase))return false;
+                tenant=channelTenant;
+            }
+            return Guid.TryParse(tenant,out var tenantId)&&policy.Allows(new(true,"msteams","personal",tenantId,actor,
+                Get(conv,"id")??"",Get(e,"id")??""))&&Current();
+        }
+        catch(Exception ex) when(ex is not OutOfMemoryException){return false;}
+    }
+    private static string? Get(JsonElement e,string k)=>e.ValueKind==JsonValueKind.Object&&e.TryGetProperty(k,out var v)&&
+        v.ValueKind==JsonValueKind.String?v.GetString():null;
+    private static bool Unique(JsonElement e)
+    {
+        if(e.ValueKind==JsonValueKind.Object)
+        {
+            var names=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach(var p in e.EnumerateObject())if(!names.Add(p.Name)||!Unique(p.Value))return false;
+        }
+        else if(e.ValueKind==JsonValueKind.Array)
+            foreach(var p in e.EnumerateArray())if(!Unique(p))return false;
+        return true;
+    }
+    private sealed class GuardedReader(WindowsReadOnlyRuntime runtime):IDirectoryReader
+    {
+        public async Task<DirectoryAccount?> FindExactAsync(string name,CancellationToken ct)
+        {
+            if(!runtime.Current())return null;
+            var result=await new NativeDirectoryReader(runtime.scope).FindExactAsync(name,ct).ConfigureAwait(false);
+            return runtime.Current()?result:null;
+        }
+    }
+    private sealed class NoMutation:IDirectoryMutationSession
+    {
+        public DirectoryAccount? ReadById(Guid id)=>null;
+        public DispatchResult Unlock(DirectoryAccount current)=>throw new UnauthorizedAccessException("READ_ONLY_ONLY");
+        public DispatchResult ResetPassword(DirectoryAccount current,ReadOnlySpan<char> password)=>throw new UnauthorizedAccessException("READ_ONLY_ONLY");
+    }
+}

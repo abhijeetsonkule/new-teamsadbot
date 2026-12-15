@@ -313,3 +313,6 @@
 
 ## 2026-12-15 — P4 consolidated batch 3
 - Verify run #96 (631 tests). Add approved offline exact-artifact repair and retained-data uninstall, command-line/manager entry points, lifecycle audit and recovery runbook. Native acceptance, full restore and upgrade remain pending.
+
+## 2026-12-15 — P4 consolidated batch 4 closure assessment
+- Verify #97 (631 tests, clean build and inactive single EXE). Record complete original P4 checklist, distinguish implementation blockers from external gates, freeze optional P4 expansion, and map P5 baseline evidence. Original P4 exit BLOCKED; no production readiness claim. Documentation-only checkpoint; no new CI run.

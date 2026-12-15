@@ -1,4 +1,4 @@
-# PROJECT_STATUS — P0–P3 DEVELOPMENT PASS; P4 IN DEVELOPMENT
+# PROJECT_STATUS — P0–P3 DEVELOPMENT PASS; P4 CLOSURE ASSESSED / EXIT BLOCKED
 
 Specification: v2.1. Time-box limit: 300 minutes; no claim that 300 minutes were spent. Execution ends in this conversation turn, not a background job.
 
@@ -8,13 +8,13 @@ Specification: v2.1. Time-box limit: 300 minutes; no claim that 300 minutes were
 | P1 | PASS — development gate | Run #15: 110 tests, locked Windows compile and inactive EXE; core status/unlock/reset primitives and synthetic workflows pass. Native execution remains unregistered; actual AD lab acceptance and P3 secure handover pending. |
 | P2 | PASS — development gate | Run #19: 144 tests, signed synthetic SDK HTTP help/status/unlock/reset initiation and cards pass. Actual tenant/client acceptance pending. |
 | P3 | PASS — development gate | Run #29: 174 tests; joined signed SDK/HTTPS synthetic reset, one-time reveal, sanitized handover result, scheme isolation and replay denial passed. Real OIDC, AD and G09 pending. |
-| P4 | IN PROGRESS — 631 tests verified; consolidated installation lifecycle batch | Run #96 passed; offline repair/uninstall candidate awaits CI. Live tunnel, operator activation, full restore/upgrade and Windows acceptance remain incomplete. |
-| P5 | PENDING | Development CI includes 631 passing tests; integration, clean Windows 11 and approved lab acceptance pending. |
-| P6 | BLOCKED — release incomplete | Run #96 inactive development EXE exists; final application and production acceptance incomplete. |
+| P4 | CLOSURE ASSESSED — original exit BLOCKED | Run #97 passed 631 tests. All four consolidated checkpoints recorded; 11 candidate / 5 partial checklist items. See docs/P4_CLOSURE_ASSESSMENT.md. No optional P4 expansion. |
+| P5 | BASELINE RECORDED — integrated acceptance BLOCKED | Existing 631-test regression evidence mapped in docs/P5_ACCEPTANCE_CHECKLIST.md; remaining native/live verification pending. |
+| P6 | BLOCKED — release incomplete | Run #97 inactive development EXE exists; final application and production acceptance incomplete. |
 
-Current evidence: Run #96 passed 631 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p4-ci-run-96.md. No live AD or production approval.
+Current evidence: Run #97 passed 631 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p4-ci-run-97.md. No live AD or production approval.
 
-Remote: designated private repository on main. P0–P3 development gates passed; P4 in progress. Historical observations below are not current.
+Remote: designated private repository on main. P0–P3 development gates passed; P4 closure assessed, original functional exit blocked. Historical observations below are not current.
 
 Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt. Later Windows builds supersede the initial missing-EXE observation.
 
@@ -869,3 +869,7 @@ Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt.
 
 ### Consolidated installation lifecycle — CI run #97
 - [Run 49593797712](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49593797712), source `4694b14a787c9b2a29eb0599e1a226fc14ddd2be`; observed `in_progress`, conclusion pending. Existing 631-case regression suite expected; latest verified run #96 (631/631), EXE artifact 16815862381, CI SHA-256 A679AD555AF266EF0A8C595C92A0AB72355A3C430ACDE693CD493559E7B4DFE7. Actual native repair/uninstall and recovery acceptance pending; no new native lifecycle tests in this batch. Batch 4 combined closure/gap assessment is next. No background task.
+
+## P4 consolidated closure batch 4 — completed assessment, original exit blocked
+- Verified #97 against actual logs and artifact metadata. 631/631, 0 warnings/errors, locked Release build, single EXE and inactive smoke. No extra CI triggered because this checkpoint changes documentation only. No new feature/test expansion.
+- Reopened supplied plan §§6–12 and SOT §§5,9,16–28. [P4 closure assessment](docs/P4_CLOSURE_ASSESSMENT.md) retains all 16 original checklist items (11 candidate, 5 partial; no clean-host acceptance PASS), lists code blockers separately from external evidence and owners, and records all four consolidated batches. P4 original exit not met; not an indefinite incremental loop. [P5 checklist](docs/P5_ACCEPTANCE_CHECKLIST.md) records current baseline without claiming new case execution or waiving acceptance. P5 native/live cases blocked; P6 inactive handoff possible, production release blocked. Source of Truth unchanged. No host operations, credentials, live AD changes or spending. No background work scheduled.

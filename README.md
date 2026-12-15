@@ -2,12 +2,12 @@
 
 **Not a production release. No live AD operations are enabled.**
 
-Authoritative requirements: [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md), v2.1. Phase tracking and actual evidence: [PROJECT_STATUS.md](PROJECT_STATUS.md). P0–P3 development gates have passed with synthetic fixtures; P4 installer, management and maintenance integration is in progress. P5 acceptance and P6 final release are incomplete. The source includes the single Windows x64 WPF/SCM entry, inactive loopback host, Kerberos LDAP candidates, SQLite ledger, Teams and browser reset fixture workflows, and installer/manager candidates. Actual production host wiring, approvals and lab tests remain pending; the development host remains inactive.
+Authoritative requirements: [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md), v2.1. Phase tracking and actual evidence: [PROJECT_STATUS.md](PROJECT_STATUS.md). P0–P3 development gates have passed with synthetic fixtures; P4 consolidated closure assessment is complete but the original functional exit is blocked. P5 baseline evidence is recorded; integrated acceptance and P6 production release remain incomplete. The source includes the single Windows x64 WPF/SCM entry, inactive loopback host, Kerberos LDAP candidates, SQLite ledger, Teams and browser reset fixture workflows, and installer/manager candidates. Actual production host wiring, approvals and lab tests remain pending; the development host remains inactive.
 
 ## Current verified Windows build
 
-- [Run #96](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49405936834): 631 passing tests, zero warnings/errors, locked restore, inactive EXE and smoke passed. Consolidated service controls and inactive engineer proposal compiled. Offline repair/uninstall candidate awaits CI.
-- [Run #96 EXE artifact](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49405936834/artifacts/16815862381) (CI retention applies); SHA-256 reported by CI: `A679AD555AF266EF0A8C595C92A0AB72355A3C430ACDE693CD493559E7B4DFE7`. Inactive development artifact only.
+- [Run #97](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49593797712): 631 passing tests, zero warnings/errors, locked restore, inactive EXE and smoke passed. Consolidated repair/uninstall compiled. Native Windows acceptance remains pending.
+- [Run #97 EXE artifact](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49593797712/artifacts/16905942571) (CI retention applies); SHA-256 reported by CI: `93BBC8CE7938788D07EA004283DDD1F4F79C8B9A8E8373025A4E5CBD1CF32229`. Inactive development artifact only.
 
 ## Locked development build
 
@@ -19,6 +19,12 @@ powershell -NoProfile -File .\packaging\smoke-p0.ps1
 ```
 
 Do not initialize new locks unless intentionally reviewing a dependency change. Do not run smoke on a host already using port 3978. The private GitHub Windows workflow supports manual dispatch and push of its own workflow file on main; it has no deployment job or corporate credentials. Check runner availability and quota. Exact build/test evidence and artifacts are linked in PROJECT_STATUS. Do not treat a successful CI run as clean Windows 11 installation, actual Teams authentication, AD permission or production approval.
+
+## Closure and acceptance
+
+- [P4 original checklist, closure decision and blockers](docs/P4_CLOSURE_ASSESSMENT.md)
+- [P5 acceptance checklist and baseline evidence](docs/P5_ACCEPTANCE_CHECKLIST.md)
+- [Recovery runbook](docs/RECOVERY_RUNBOOK.md)
 
 ## Safety and remaining work
 

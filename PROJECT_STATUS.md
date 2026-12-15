@@ -1,4 +1,4 @@
-# PROJECT_STATUS — P0–P3 DEVELOPMENT PASS; P4 CLOSURE ASSESSED / EXIT BLOCKED
+# PROJECT_STATUS — FINAL DEVELOPMENT HANDOFF / PRODUCTION RELEASE BLOCKED
 
 Specification: v2.1. Time-box limit: 300 minutes; no claim that 300 minutes were spent. Execution ends in this conversation turn, not a background job.
 
@@ -9,10 +9,10 @@ Specification: v2.1. Time-box limit: 300 minutes; no claim that 300 minutes were
 | P2 | PASS — development gate | Run #19: 144 tests, signed synthetic SDK HTTP help/status/unlock/reset initiation and cards pass. Actual tenant/client acceptance pending. |
 | P3 | PASS — development gate | Run #29: 174 tests; joined signed SDK/HTTPS synthetic reset, one-time reveal, sanitized handover result, scheme isolation and replay denial passed. Real OIDC, AD and G09 pending. |
 | P4 | CLOSURE ASSESSED — original exit BLOCKED | Run #97 passed 631 tests. All four consolidated checkpoints recorded; 11 candidate / 5 partial checklist items. See docs/P4_CLOSURE_ASSESSMENT.md. No optional P4 expansion. |
-| P5 | BASELINE RECORDED — integrated acceptance BLOCKED | Existing 631-test regression evidence mapped in docs/P5_ACCEPTANCE_CHECKLIST.md; remaining native/live verification pending. |
-| P6 | BLOCKED — release incomplete | Run #97 inactive development EXE exists; final application and production acceptance incomplete. |
+| P5 | AVAILABLE-ENVIRONMENT VALIDATION COMPLETE; integrated acceptance BLOCKED | Independently downloaded and parsed #97 TRX: 631/631, 71 classes; all 79 full SOT acceptance IDs retained as blocked. See docs/P5_TEST_RESULTS.md and docs/P5_ACCEPTANCE_STATUS.md. |
+| P6 | DEVELOPMENT ARTIFACT HANDOFF COMPLETE; production release BLOCKED | Downloaded actual EXE, single archive member, independently verified SHA-256 and PE x64. Source frozen; docs/P6_DEVELOPMENT_HANDOFF.md. Mandatory runtime and native lab gaps remain. |
 
-Current evidence: Run #97 passed 631 tests, zero warnings/errors, locked restore and inactive EXE smoke. See evidence/p4-ci-run-97.md. No live AD or production approval.
+Current evidence: Run #97 passed 631 tests, zero warnings/errors, locked restore and inactive EXE smoke. Both actual ZIP artifacts and extracted EXE independently hashed; TRX independently parsed. See evidence/p4-ci-run-97.md and docs/P5_TEST_RESULTS.md. No live AD or production approval.
 
 Remote: designated private repository on main. P0–P3 development gates passed; P4 closure assessed, original functional exit blocked. Historical observations below are not current.
 
@@ -873,3 +873,6 @@ Historical initial handoff (2026-12-13T00:53:10Z): see evidence/build-probe.txt.
 ## P4 consolidated closure batch 4 — completed assessment, original exit blocked
 - Verified #97 against actual logs and artifact metadata. 631/631, 0 warnings/errors, locked Release build, single EXE and inactive smoke. No extra CI triggered because this checkpoint changes documentation only. No new feature/test expansion.
 - Reopened supplied plan §§6–12 and SOT §§5,9,16–28. [P4 closure assessment](docs/P4_CLOSURE_ASSESSMENT.md) retains all 16 original checklist items (11 candidate, 5 partial; no clean-host acceptance PASS), lists code blockers separately from external evidence and owners, and records all four consolidated batches. P4 original exit not met; not an indefinite incremental loop. [P5 checklist](docs/P5_ACCEPTANCE_CHECKLIST.md) records current baseline without claiming new case execution or waiving acceptance. P5 native/live cases blocked; P6 inactive handoff possible, production release blocked. Source of Truth unchanged. No host operations, credentials, live AD changes or spending. No background work scheduled.
+
+## Final P5/P6 development handoff — 2026-12-15
+- Directly reopened supplied implementation plan §§7–12 and SOT §§27–28. Corrected prior P5 textual item count (17). Verified CI #97 result from job logs, downloaded both actual artifacts, checked archive digests, extracted exactly one TeamsADBot.exe (81,074,349 bytes), independently confirmed SHA-256 93BBC8CE7938788D07EA004283DDD1F4F79C8B9A8E8373025A4E5CBD1CF32229 and AMD64 PE32+. Parsed actual TRX: 631 passed/0 failed/0 skipped across 71 classes; test UTC start/end and source in docs/P5_TEST_RESULTS.md. All 79 SOT full acceptance IDs preserved as BLOCKED, no blanket acceptance PASS or N/A; G01–G12 action-specific approvals unresolved. No additional test execution or new CI: complete Git tree comparison confirms only docs changed since #97 source. No new feature work; latest verified artifact delivered as inactive development copy with checksum and evidence. No native host or live operations, signing or production readiness. P6 development handoff complete, not full application completion. Original 300-minute deadline elapsed; stop repeated optional checkpoints. No background execution. See docs/P6_DEVELOPMENT_HANDOFF.md for exact final delivery, known issues, and the remaining mandatory integration and acceptance work.

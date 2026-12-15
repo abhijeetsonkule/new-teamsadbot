@@ -72,3 +72,6 @@ Confirmation-bound unlock prerequisite compiled (659 tests) after #107 naming co
 
 ## Subsequent recovery checkpoint — CI #109 verified
 Independent unlock-only approval policy compiled (673 tests). Protected Windows approval reader and durable activation receipts candidate authored, pending CI. Actual native activation/revocation orchestration, STOP release/rollback, process binding, authenticated installed unlock and browser reset remain blocked. No native acceptance or change to original P4 exit.
+
+## Subsequent recovery checkpoint — CI #110 verified
+Protected unlock approval reader/durable receipts compiled (682 tests). Native activation transaction and marker rollback candidate authored, awaiting CI. Service-owned challenge, service-side fail-closed acknowledgement and crash recovery, installed native unlock, browser reset and actual native lab acceptance remain blocked. Original P4 exit and 79 acceptance IDs unchanged.

@@ -355,3 +355,6 @@
 
 ## 2026-12-16 IST — protected unlock approval and durable activation receipts
 - Verified #109 (673/673), inactive smoke. Add protected native reader candidate and exact approval/revision/process-instance activation receipt binding; retained SQLite PREPARED/APPLIED and terminal receipts, no reuse/rollback, invalidate after stop/new revision/audit failure. Nine synthetic cases await CI. No installed activation or marker release.
+
+## 2026-12-16 IST — native unlock activation transaction candidate
+- Verified #110 (682/682), inactive smoke. Add protected marker transition, durable activation sequencing, best-effort STOP rollback with explicit uncertainty, and inactive native administrator adapter. Nine synthetic cases await CI. No installed registration or actual activation.

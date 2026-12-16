@@ -96,3 +96,6 @@ Guarded installed unlock and deferred reads compiled (736 tests). Elevated admin
 
 ## Subsequent checkpoint — #119 validation passed, publication blocked
 Elevated approval review compiled and 737/737 tests passed; artifact quota prevented publication. Browser boundary and explicit CSRF identity/revocation checks authored; awaiting validation-only CI. Native SCM/AD/Teams/provider, G09, installed reset policy/keyring and 79 acceptance cases remain blocked. No live activation.
+
+## Subsequent checkpoint — CI #121 verified
+Browser proxy/CSRF correction compiled (747 tests) and inactive smoke passed. Validation-only workflow successful, no artifact publication. Optional protected OIDC key-ring candidate added, not provisioned or registered. Durable receipt/current scope, native SCM user-profile DPAPI, Microsoft.Identity.Web, independent reset approval, real Entra/provider and AD acceptance remain blocked; 79 cases unchanged.

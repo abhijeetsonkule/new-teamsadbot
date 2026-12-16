@@ -109,4 +109,37 @@ public sealed class EntraBrowserRegistrationTests
         Assert.False(EntraBrowserRegistration.TryPrepareProxyRequest(Proxy(),Origin,()=>throw new IOException("fixture")));
     }
 
+    private sealed class KeyRepository:Microsoft.AspNetCore.DataProtection.Repositories.IXmlRepository
+    {
+        public List<System.Xml.Linq.XElement> Items{get;}=[];
+        public IReadOnlyCollection<System.Xml.Linq.XElement> GetAllElements()=>Items;
+        public void StoreElement(System.Xml.Linq.XElement element,string name)=>Items.Add(element);
+    }
+    private static System.Xml.Linq.XElement EncryptedKey()=>System.Xml.Linq.XElement.Parse("""
+<key><descriptor><encryptedSecret xmlns="http://schemas.asp.net/2015/03/dataProtection" decryptorType="Microsoft.AspNetCore.DataProtection.XmlEncryption.DpapiXmlDecryptor, Microsoft.AspNetCore.DataProtection, Version=10.0.0.0"><encryptedKey>fixture</encryptedKey></encryptedSecret></descriptor></key>
+""");
+    [Fact]
+    public void GuardedKeyRepositoryRejectsPlaintextAndRevokedStorage()
+    {
+        var inner=new KeyRepository();bool current=true;
+        var repo=new GuardedBrowserKeyRepository(inner,()=>current);
+        repo.StoreElement(EncryptedKey(),"key-fixture");Assert.Single(repo.GetAllElements());
+        Assert.Throws<InvalidDataException>(()=>repo.StoreElement(System.Xml.Linq.XElement.Parse("<key><masterKey>fixture</masterKey></key>"),"plain"));
+        Assert.Single(inner.Items);
+        inner.Items.Add(System.Xml.Linq.XElement.Parse("<key><masterKey>fixture</masterKey></key>"));
+        Assert.Throws<InvalidDataException>(()=>repo.GetAllElements());inner.Items.RemoveAt(1);
+        current=false;Assert.Throws<UnauthorizedAccessException>(()=>repo.GetAllElements());
+        Assert.Throws<UnauthorizedAccessException>(()=>repo.StoreElement(EncryptedKey(),"denied"));
+        Assert.Single(inner.Items);
+    }
+    [Fact]
+    public void GuardedKeyRepositoryRejectsForeignDecryptorAndApprovalException()
+    {
+        var inner=new KeyRepository();var repo=new GuardedBrowserKeyRepository(inner,()=>true);
+        var bad=EncryptedKey();bad.Descendants().Single(e=>e.Name.LocalName=="encryptedSecret").SetAttributeValue("decryptorType","Other.Type, Other");
+        Assert.Throws<InvalidDataException>(()=>repo.StoreElement(bad,"bad"));Assert.Empty(inner.Items);
+        repo=new GuardedBrowserKeyRepository(inner,()=>throw new IOException("fixture"));
+        Assert.Throws<UnauthorizedAccessException>(()=>repo.GetAllElements());
+    }
+
 }

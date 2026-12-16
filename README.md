@@ -39,3 +39,6 @@ Independent designated-account unlock pilot approval candidate: [scope and activ
 
 ### Latest development validation / artifact quota
 [CI #119](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49895201712) compiled, 737 tests and inactive smoke passed, but workflow failed at artifact storage quota (no artifact uploaded). [CI #118 EXE](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49660703291/artifacts/16935582997) remains the latest downloadable inactive artifact. Routine pushes now validate without uploading; explicit manual workflow input `publish_artifacts=true` requests publication only with available quota. No deletion/billing change. Browser boundary candidate pending CI; installed reset remains OFF.
+
+### CI #121 and protected key-ring checkpoint
+[CI #121](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49899675368) passed 747 tests, zero compiler warnings/errors, locked restore and inactive smoke. Validation-only (no downloadable artifact); #118 remains the latest published inactive EXE. Optional G09 key-ring provisioning/DPAPI repository guard awaits CI. Reset remains OFF.

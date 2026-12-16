@@ -43,19 +43,26 @@ internal static class WindowsInstallDirectories
             else if(!approvedExistingParent(parent))throw new InvalidOperationException("INSTALL_PARENT_UNAPPROVED");
             // Native create returns failure if the path already exists. Supply
             // the protected descriptor at creation, not in a later ACL update.
-            byte[] bytes=acl.Build(entry.Access).GetSecurityDescriptorBinaryForm();
-            var pin=GCHandle.Alloc(bytes,GCHandleType.Pinned);
-            try
-            {
-                var attributes=new SecurityAttributes{Length=(uint)Marshal.SizeOf<SecurityAttributes>(),
-                    Descriptor=pin.AddrOfPinnedObject(),InheritHandle=0};
-                if(!CreateDirectoryW(entry.Path,ref attributes))throw new InvalidOperationException("INSTALL_DIRECTORY_CREATE_FAILED");
-            }
-            finally{pin.Free();}
-            if(!acl.VerifyDirectory(entry.Path,entry.Access))throw new InvalidOperationException("INSTALL_DIRECTORY_ACL_MISMATCH");
+            CreateProtectedNew(entry.Path,acl,entry.Access);
         }
         // Failure may leave empty protected directories for administrator
         // reconciliation. No deletion/recursive rollback of unknown paths.
+    }
+    // Caller owns the installer mutex and has independently approved parent
+    // access. CreateDirectoryW fails on existing paths, including junctions.
+    internal static void CreateProtectedNew(string path,InstallDirectoryAcl acl,InstallDirectoryAccess access)
+    {
+        RequireLocalParent(Path.GetDirectoryName(path)!);
+        byte[] bytes=acl.Build(access).GetSecurityDescriptorBinaryForm();
+        var pin=GCHandle.Alloc(bytes,GCHandleType.Pinned);
+        try
+        {
+            var attributes=new SecurityAttributes{Length=(uint)Marshal.SizeOf<SecurityAttributes>(),
+                Descriptor=pin.AddrOfPinnedObject(),InheritHandle=0};
+            if(!CreateDirectoryW(path,ref attributes))throw new InvalidOperationException("INSTALL_DIRECTORY_CREATE_FAILED");
+        }
+        finally{pin.Free();}
+        if(!acl.VerifyDirectory(path,access))throw new InvalidOperationException("INSTALL_DIRECTORY_ACL_MISMATCH");
     }
     private static void RequireLocalParent(string parent)
     {

@@ -7,6 +7,10 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.DataProtection.KeyManagement;
+using Microsoft.AspNetCore.DataProtection.Repositories;
+using Microsoft.Extensions.Logging;
+using System.Xml.Linq;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
@@ -195,7 +199,55 @@ internal static class EntraBrowserRegistration
     {
         if(!Path.IsPathFullyQualified(path)||!System.IO.Directory.Exists(path)||!verified(path))
             throw new InvalidOperationException("KEY_RING_NOT_APPROVED");
-        return services.AddDataProtection().SetApplicationName("TeamsADBot.EngineerBrowser.v1")
-            .PersistKeysToFileSystem(new DirectoryInfo(path)).ProtectKeysWithDpapi();
+        var builder=services.AddDataProtection().SetApplicationName("TeamsADBot.EngineerBrowser.v1")
+            .PersistKeysToFileSystem(new DirectoryInfo(path)).ProtectKeysWithDpapi(protectToLocalMachine:false);
+        services.AddOptions<KeyManagementOptions>().Configure<ILoggerFactory>((options,logs)=>
+            options.XmlRepository=new GuardedBrowserKeyRepository(new FileSystemXmlRepository(new DirectoryInfo(path),logs),
+                ()=>verified(path)));
+        return builder;
+    }
+}
+
+
+// Framework repository and DPAPI encryptor remain responsible for key
+// generation/encryption/persistence. Reject plaintext or foreign decryptor
+// XML and revoked path approval rather than accepting fallback storage.
+internal sealed class GuardedBrowserKeyRepository(IXmlRepository inner,Func<bool> current):IXmlRepository
+{
+    private readonly object sync=new();
+    private static readonly XNamespace Encryption="http://schemas.asp.net/2015/03/dataProtection";
+    private void Check()
+    {
+        if(!EntraBrowserRegistration.ApprovalCurrent(current))throw new UnauthorizedAccessException("BROWSER_KEY_RING_REVOKED");
+    }
+    private static void Validate(XElement e)
+    {
+        if(e.Name=="revocation")
+        {
+            if(e.Descendants().Any(n=>n.Name.LocalName is "masterKey" or "encryptedSecret" or "descriptor"))
+                throw new InvalidDataException("BROWSER_KEY_RING_XML");
+            return;
+        }
+        var encrypted=e.Descendants(Encryption+"encryptedSecret").ToArray();
+        if(e.Name!="key"||encrypted.Length!=1||e.Descendants().Any(n=>n.Name.LocalName=="masterKey")||
+            (string?)encrypted[0].Attribute("decryptorType") is not { } type||
+            !type.StartsWith("Microsoft.AspNetCore.DataProtection.XmlEncryption.DpapiXmlDecryptor, Microsoft.AspNetCore.DataProtection,",StringComparison.Ordinal))
+            throw new InvalidDataException("BROWSER_KEY_RING_XML");
+    }
+    public IReadOnlyCollection<XElement> GetAllElements()
+    {
+        lock(sync)
+        {
+            Check();var elements=inner.GetAllElements();
+            foreach(var element in elements)Validate(element);
+            Check();return elements;
+        }
+    }
+    public void StoreElement(XElement element,string friendlyName)
+    {
+        lock(sync)
+        {
+            Check();Validate(element);inner.StoreElement(element,friendlyName);Check();
+        }
     }
 }

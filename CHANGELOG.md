@@ -379,3 +379,6 @@
 
 ## 2026-12-17 IST — browser boundary and quota-aware CI
 - #119 passed 737 tests/build/smoke; workflow failed due artifact quota. Separate validation-only push from explicitly requested artifact upload. Tighten candidate browser forwarding boundary and live approval rechecks, bind CSRF to authenticated browser identity. Ten synthetic cases pending CI. No installed reset registration.
+
+## 2026-12-17 IST — protected browser key-ring candidate
+- #121 passed 747/747 and inactive smoke without uploading. Add optional fixed protected key-ring directory/file policy, elevated stopped/disabled audit-bound provisioning candidate, explicit user-scope DPAPI and guarded framework XML repository. Twelve synthetic cases pending CI. No installed browser registration.

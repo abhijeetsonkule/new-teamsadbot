@@ -14,6 +14,7 @@ public sealed class InstallLayoutPlan
     public string AuditDatabase=>Path.Combine(DataRoot,"audit.db");
     public string ServiceCache=>Path.Combine(DataRoot,"runtime-cache","service");
     public string ServiceTemp=>Path.Combine(DataRoot,"runtime-cache","temp");
+    public string BrowserKeyRing=>Path.Combine(DataRoot,"oidc-keys");
     public string TunnelLease=>Path.Combine(DataRoot,"state","tunnel.lease");
     public IReadOnlyList<InstallDirectory> Directories {get;}
     private InstallLayoutPlan(string program,string data)

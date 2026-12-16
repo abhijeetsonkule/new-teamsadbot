@@ -90,3 +90,6 @@ Elevated client candidate compiled (721 tests). Actual installed tunnel STOP han
 
 ## Subsequent recovery checkpoint — CI #116 verified
 STOP handle and exact scope correction compiled (729 tests). Guarded installed unlock composition (manager pipe, tunnel transition, native unlock router, sticky revoke) authored, awaiting CI. Elevated admin UI/independent admin-side proof, browser reset, remaining installer UX and actual native lab acceptance still blocked. Original P4 exit and 79 acceptance IDs unchanged.
+
+## Subsequent recovery checkpoint — CI #118 verified
+Guarded installed unlock and deferred reads compiled (736 tests). Elevated admin-side protected scope and WPF confirmation authored; CI pending. Actual live UI/SCM/IPC/AD/tunnel verification, reset/OIDC and remaining installer acceptance still blocked; original P4 exit and 79 acceptance IDs unchanged.

@@ -298,4 +298,17 @@ public sealed class UnlockPilotPolicyTests
         Assert.True(s.Acknowledge(c,receipt,()=>true));
     }
 
+    [Fact]
+    public void LocalReviewSummarizesExactScopeWithoutComposingWriteAuthority()
+    {
+        var p=Parse(Record());var r=p.Review();
+        Assert.Equal(p.ApprovalId,r.ApprovalId);Assert.Equal(p.ApprovalSha256,r.ApprovalSha256);
+        Assert.Equal(p.Revision,r.Revision);Assert.Equal(p.ExpiresUtc,r.ExpiresUtc);
+        Assert.Equal(Scope.InstallationId,r.InstallationId);Assert.Equal(Scope.RuntimePackageSha256,r.RuntimePackageSha256);
+        Assert.Equal(Scope.TunnelApprovalId,r.TunnelApprovalId);Assert.Equal(Scope.TunnelApprovalSha256,r.TunnelApprovalSha256);
+        Assert.Equal(Tenant,r.TenantId);Assert.Equal("dc01.example.invalid",r.DcFqdn);
+        Assert.Equal(1,r.OperatorCount);Assert.Equal(1,r.TargetCount);
+        Assert.Null(p.Compose(Proof(p) with{DurableActivationCurrent=false},Now));
+    }
+
 }

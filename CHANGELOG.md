@@ -373,3 +373,6 @@
 
 ## 2026-12-16 IST — guarded installed unlock composition
 - Verified #116 (729/729). Wire installed administrator issue/ack handler, bounded transport transition, exact current receipt/marker/scope, emergency receipt fence, poll and child-loss revoke, authenticated unlock-only command and scoped native factory. Six synthetic tests await CI. No live activation or reset; elevated UI/admin-side proof and native acceptance remain blocked.
+
+## 2026-12-17 IST — elevated unlock review UI and independent admin scope
+- Verified #118 (736/736). Add protected administrator scope reader and explicit elevated WPF unlock-only review/confirmation, using existing verified SCM/IPC transaction and STOP recovery. No approval generation, reset or activation by default. One synthetic review test pending CI; native acceptance remains blocked.

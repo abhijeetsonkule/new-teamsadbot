@@ -22,7 +22,7 @@ internal sealed class ManagerWindow:Window
         var panel=new DockPanel{Margin=new Thickness(24)};
         var top=new StackPanel();
         top.Children.Add(new TextBlock{Text="Teams AD Bot — local management",FontSize=24,FontWeight=FontWeights.SemiBold});
-        top.Children.Add(new TextBlock{Text="Inactive development build. No live operations enabled. Local checks are not deployment approvals.",
+        top.Children.Add(new TextBlock{Text="Development build. Local checks are not deployment approvals. No implicit enablement; separately approved pilot only.",
             TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,6,0,6)});
         top.Children.Add(refresh);
         if(!WindowsManagerRoleBootstrap.IsElevated())
@@ -38,7 +38,7 @@ internal sealed class ManagerWindow:Window
                 try
                 {
                     var value=await Task.Run(()=>WindowsManagerOverviewReader.ReadAsync(dialog.FileName,closeStop.Token));
-                    if(!closed)runtime.Text=$"Verified service response: {value.Service}; role {value.Role}. UTC {value.ObservedUtc:O}; IST {value.ObservedUtc.ToOffset(TimeSpan.FromMinutes(330)):O}. AD and tunnel activation blocked.";
+                    if(!closed)runtime.Text=$"Verified service response: {value.Service}; role {value.Role}. UTC {value.ObservedUtc:O}; IST {value.ObservedUtc.ToOffset(TimeSpan.FromMinutes(330)):O}. AD/tunnel health and action flags not established by this overview.";
                 }
                 catch{if(!closed)runtime.Text="Service overview unavailable: current policy, service, pipe or independent SCM PID/pipe identity proof not verified. Ask the host administrator to check access; no fallback.";
                 }
@@ -60,6 +60,8 @@ internal sealed class ManagerWindow:Window
                 HorizontalAlignment=HorizontalAlignment.Left,Margin=new Thickness(0,6,0,0)};
             emergency.Click+=(_,_)=>new EmergencyDisableWindow(this).ShowDialog();
             top.Children.Add(emergency);
+            var unlock=new Button{Content="Review approved unlock-only pilot",Margin=new Thickness(0,6,0,0),HorizontalAlignment=HorizontalAlignment.Left};
+            unlock.Click+=(_,_)=>new UnlockActivationWindow(this).ShowDialog();top.Children.Add(unlock);
             var audit=new Button{Content="Audit search / CSV or JSONL export",Padding=new Thickness(12,6,12,6),
                 HorizontalAlignment=HorizontalAlignment.Left,Margin=new Thickness(0,6,0,0)};
             audit.Click+=(_,_)=>new AuditReviewWindow(this).ShowDialog();
@@ -92,7 +94,7 @@ internal sealed class ManagerWindow:Window
             var report=await Task.Run(LocalPreflight.Collect);
             if(closed)return;
             summary.Text=$"Diagnostic v{LocalPreflightReport.DiagnosticVersion} | UTC {report.ObservedUtc:yyyy-MM-dd HH:mm:ss} | IST {report.ObservedIst:yyyy-MM-dd HH:mm:ss}\n"+
-                report.IdentityScope+"\nActivation: BLOCKED. Read-only runtime IPC requires current approvals and verified service access. Elevated service controls require current approval; active operator management and live tunnel integration pending.";
+                report.IdentityScope+"\nActivation: not established by preflight. Separate current role, service, runtime and action-specific approval required. Reset remains disabled.";
             Header("Local observations");foreach(var check in report.Checks)Show(check);
             Header("Readiness gates G01–G12 — approval not established");foreach(var gate in report.Gates)Show(gate);
         }

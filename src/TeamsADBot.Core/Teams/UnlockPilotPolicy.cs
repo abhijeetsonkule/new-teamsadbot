@@ -20,6 +20,10 @@ public sealed record UnlockActivationEvidence(string ApprovalSha256,string Runti
 
 // Narrow, separately approved designated-account unlock pilot. Parsing does
 // not activate writes or clear STOP. Reset is never enabled by this policy.
+public sealed record UnlockPilotReview(Guid ApprovalId,long Revision,string ApprovalSha256,DateTimeOffset ExpiresUtc,
+    Guid InstallationId,string RuntimePackageSha256,Guid TunnelApprovalId,string TunnelApprovalSha256,
+    Guid TenantId,string DcFqdn,int OperatorCount,int TargetCount);
+
 public sealed class UnlockPilotPolicy
 {
     public const int MaxBytes=32768;
@@ -96,6 +100,11 @@ public sealed class UnlockPilotPolicy
             readOnly.TargetPolicy.PilotAllowlist is { } prior&&!targets.IsSubsetOf(prior))throw Invalid();
         return new(id,revision,issued,expires,ReadOnlyRuntimeRevision.Digest(bytes.Span),scope,readOnly,operators,targets);
     }
+
+    // Sanitized local review only; never supplies dispatch authority or secrets.
+    public UnlockPilotReview Review()=>new(ApprovalId,Revision,ApprovalSha256,ExpiresUtc,scope.InstallationId,
+        scope.RuntimePackageSha256,scope.TunnelApprovalId,scope.TunnelApprovalSha256,tenant,target.ApprovedDcFqdn,
+        engineers.Count(e=>(e.Permissions&EngineerPermissions.Unlock)!=0),target.PilotAllowlist!.Count);
 
     // The service instance must be generated once per service process, never
     // restored from disk or accepted from a local/public request.

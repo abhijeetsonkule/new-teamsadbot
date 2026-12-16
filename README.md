@@ -36,3 +36,6 @@ Keep live status/unlock/reset disabled pending applicable gates. Do not commit c
 See [CHANGELOG.md](CHANGELOG.md), [DECISION_LOG.md](DECISION_LOG.md) and [PROJECT_STATUS.md](PROJECT_STATUS.md).
 
 Independent designated-account unlock pilot approval candidate: [scope and activation requirements](docs/UNLOCK_PILOT.md). Not registered in the installed host.
+
+### Latest development validation / artifact quota
+[CI #119](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49895201712) compiled, 737 tests and inactive smoke passed, but workflow failed at artifact storage quota (no artifact uploaded). [CI #118 EXE](https://github.com/r8898278453-coder/new-teamsadbot/actions/runs/49660703291/artifacts/16935582997) remains the latest downloadable inactive artifact. Routine pushes now validate without uploading; explicit manual workflow input `publish_artifacts=true` requests publication only with available quota. No deletion/billing change. Browser boundary candidate pending CI; installed reset remains OFF.

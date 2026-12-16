@@ -1,4 +1,6 @@
 using System.IO;
+using System.Net;
+using Microsoft.AspNetCore.Builder;
 using System.Runtime.Versioning;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
@@ -17,15 +19,17 @@ namespace TeamsADBot.App.Handover;
 internal static class EntraBrowserRegistration
 {
     internal static IServiceCollection AddEngineerBrowser(this IServiceCollection services,
-        Guid tenant,Guid webApp,Guid botApp,string clientSecret,Uri origin,int sessionMinutes,bool approved)
+        Guid tenant,Guid webApp,Guid botApp,string clientSecret,Uri origin,int sessionMinutes,bool approved,
+        Func<bool>? currentApproval=null)
     {
         if(!approved||tenant==Guid.Empty||webApp==Guid.Empty||botApp==Guid.Empty||webApp==botApp||
             string.IsNullOrWhiteSpace(clientSecret)||clientSecret.Length>8192||
-            !origin.IsAbsoluteUri||origin.Scheme!="https"||origin.HostNameType!=UriHostNameType.Dns||
+            !origin.IsAbsoluteUri||origin.Scheme!="https"||!origin.IsDefaultPort||origin.HostNameType!=UriHostNameType.Dns||
             origin.UserInfo.Length!=0||origin.AbsolutePath!="/"||origin.Query.Length!=0||origin.Fragment.Length!=0||
             sessionMinutes is <1 or >15)
             throw new InvalidOperationException("BROWSER_AUTH_CONFIGURATION_NOT_APPROVED");
 
+        bool Current()=>ApprovalCurrent(currentApproval);
         string authority="https://login.microsoftonline.com/"+tenant.ToString("D")+"/v2.0";
         string callback=new Uri(origin,"/signin-oidc").AbsoluteUri;
         var lifetime=TimeSpan.FromMinutes(sessionMinutes);
@@ -36,6 +40,11 @@ internal static class EntraBrowserRegistration
                 o.Cookie.Name="__Host-TeamsADBotEngineer";
                 o.Cookie.Path="/";o.Cookie.HttpOnly=true;o.Cookie.SecurePolicy=CookieSecurePolicy.Always;
                 o.Cookie.SameSite=SameSiteMode.Lax;o.SlidingExpiration=false;o.ExpireTimeSpan=lifetime;
+                o.Events.OnValidatePrincipal=c=>
+                {
+                    if(!Current()||!TryIdentity(c.Principal,tenant,out _))c.RejectPrincipal();
+                    return Task.CompletedTask;
+                };
                 o.Events.OnRedirectToLogin=c=>{c.Response.StatusCode=403;return Task.CompletedTask;};
                 o.Events.OnRedirectToAccessDenied=c=>{c.Response.StatusCode=403;return Task.CompletedTask;};
             })
@@ -62,24 +71,24 @@ internal static class EntraBrowserRegistration
                 };
                 o.Events.OnRedirectToIdentityProvider=c=>
                 {
-                    if(!TrustedOrigin(c.Request,origin)||!IsResetReturn(c.Properties.RedirectUri))
+                    if(!Current()||!TrustedOrigin(c.Request,origin)||!IsResetReturn(c.Properties.RedirectUri))
                     {c.HandleResponse();c.Response.StatusCode=403;return Task.CompletedTask;}
                     c.ProtocolMessage.RedirectUri=callback;return Task.CompletedTask;
                 };
                 o.Events.OnMessageReceived=c=>
                 {
-                    if(!TrustedOrigin(c.Request,origin)||c.Request.Path!="/signin-oidc")
+                    if(!Current()||!TrustedOrigin(c.Request,origin)||c.Request.Path!="/signin-oidc")
                         c.Fail("BROWSER_CALLBACK_DENIED");
                     return Task.CompletedTask;
                 };
                 o.Events.OnTokenValidated=c=>
                 {
-                    if(!TryIdentity(c.Principal,tenant,out _))c.Fail("BROWSER_IDENTITY_DENIED");
+                    if(!Current()||!TryIdentity(c.Principal,tenant,out _))c.Fail("BROWSER_IDENTITY_DENIED");
                     return Task.CompletedTask;
                 };
                 o.Events.OnTicketReceived=c=>
                 {
-                    if(!IsResetReturn(c.ReturnUri)||!TryIdentity(c.Principal,tenant,out var oid))
+                    if(!Current()||!IsResetReturn(c.ReturnUri)||!TryIdentity(c.Principal,tenant,out var oid))
                     {c.Fail("BROWSER_TICKET_DENIED");return Task.CompletedTask;}
                     // Keep only stable validated claims. No access/refresh/ID token
                     // is saved in the cookie. Antiforgery uses the stable name ID.
@@ -109,6 +118,59 @@ internal static class EntraBrowserRegistration
             o.Cookie.SecurePolicy=CookieSecurePolicy.Always;o.Cookie.SameSite=SameSiteMode.Strict;
         });
         return services;
+    }
+
+    internal static bool ApprovalCurrent(Func<bool>? current)
+    {
+        try{return current?.Invoke()??true;}
+        catch(Exception ex) when(ex is not OutOfMemoryException){return false;}
+    }
+
+    // Candidate installed composition only. Register BEFORE authentication
+    // and routing, and only after independent provider review establishes
+    // that the local ngrok agent overwrites these forwarding headers and
+    // that its public HTTPS origin is exact. Loopback alone is NOT a
+    // cryptographic proxy identity; local processes are not browser actors.
+    // Never install generic forwarded-headers middleware for this feature.
+    internal static void UseApprovedBrowserBoundary(this IApplicationBuilder app,Uri origin,Func<bool> current)
+    {
+        ArgumentNullException.ThrowIfNull(current);
+        app.Use(async (context,next)=>{
+            var path=context.Request.Path.Value??"";
+            if(!path.StartsWith("/reset",StringComparison.OrdinalIgnoreCase)&&
+                !path.StartsWith("/signin-oidc",StringComparison.OrdinalIgnoreCase))
+            {await next(context);return;}
+            context.Response.Headers.CacheControl="no-store, max-age=0";
+            context.Response.Headers["Referrer-Policy"]="no-referrer";
+            if(!TryPrepareProxyRequest(context,origin,current))
+            {context.Response.StatusCode=403;return;}
+            await next(context);
+        });
+    }
+
+    internal static bool TryPrepareProxyRequest(HttpContext context,Uri origin,Func<bool> current)
+    {
+        var r=context.Request;
+        if(!ApprovalCurrent(current)||!origin.IsAbsoluteUri||origin.Scheme!="https"||!origin.IsDefaultPort||
+            origin.HostNameType!=UriHostNameType.Dns||origin.UserInfo.Length!=0||origin.AbsolutePath!="/"||
+            origin.Query.Length!=0||origin.Fragment.Length!=0||context.Connection.RemoteIpAddress is not { } ip||
+            !IPAddress.IsLoopback(ip)||r.Scheme!="http"||r.PathBase.HasValue||r.QueryString.HasValue||
+            !string.Equals(r.Host.Value,origin.Authority,StringComparison.OrdinalIgnoreCase))return false;
+        bool Single(string header,string expected)=>r.Headers.TryGetValue(header,out var v)&&v.Count==1&&
+            string.Equals(v[0],expected,StringComparison.OrdinalIgnoreCase);
+        if(!Single("X-Forwarded-Proto","https")||!Single("X-Forwarded-Host",origin.Authority)||
+            r.Headers.ContainsKey("Forwarded")||r.Headers.ContainsKey("X-Forwarded-Prefix"))return false;
+        bool Form(int max)=>r.ContentLength is >0&&r.ContentLength<=max&&
+            r.ContentType is { } type&&string.Equals(type.Split(';')[0].Trim(),"application/x-www-form-urlencoded",StringComparison.OrdinalIgnoreCase);
+        string path=r.Path.Value??"";
+        if(path=="/signin-oidc")
+        {
+            if(!HttpMethods.IsPost(r.Method)||!Form(32*1024))return false;
+        }
+        else if(!IsResetReturn(path)||!(HttpMethods.IsGet(r.Method)&&r.ContentLength is null or 0||
+            HttpMethods.IsPost(r.Method)&&Form(8192)))return false;
+        if(!ApprovalCurrent(current))return false;
+        r.Scheme="https";return true;
     }
 
     internal static bool IsResetReturn(string? path)=>path is {Length:39}&&

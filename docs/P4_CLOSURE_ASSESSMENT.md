@@ -93,3 +93,6 @@ STOP handle and exact scope correction compiled (729 tests). Guarded installed u
 
 ## Subsequent recovery checkpoint — CI #118 verified
 Guarded installed unlock and deferred reads compiled (736 tests). Elevated admin-side protected scope and WPF confirmation authored; CI pending. Actual live UI/SCM/IPC/AD/tunnel verification, reset/OIDC and remaining installer acceptance still blocked; original P4 exit and 79 acceptance IDs unchanged.
+
+## Subsequent checkpoint — #119 validation passed, publication blocked
+Elevated approval review compiled and 737/737 tests passed; artifact quota prevented publication. Browser boundary and explicit CSRF identity/revocation checks authored; awaiting validation-only CI. Native SCM/AD/Teams/provider, G09, installed reset policy/keyring and 79 acceptance cases remain blocked. No live activation.

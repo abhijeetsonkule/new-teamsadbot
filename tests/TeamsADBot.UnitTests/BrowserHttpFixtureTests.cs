@@ -127,7 +127,8 @@ public sealed class BrowserHttpFixtureTests
                     new AuthenticationProperties{ExpiresUtc=DateTimeOffset.UtcNow.AddMinutes(10)});
             });
             // Use a fixed trusted host in this fixture; requests carry the same Host.
-            app.MapBrowserReset(new Uri("https://localhost/"));
+            bool browserApproved=true;
+            app.MapBrowserReset(new Uri("https://localhost/"),()=>browserApproved);
             await app.StartAsync(ct);
             try
             {
@@ -181,6 +182,9 @@ public sealed class BrowserHttpFixtureTests
                 Assert.Equal(HttpStatusCode.BadRequest,bad.StatusCode);Assert.Equal(0,session.Writes);
                 async Task<HttpResponseMessage> Send()=>await client.PostAsync("/reset/"+id,
                     new FormUrlEncodedContent(new Dictionary<string,string>{{"__RequestVerificationToken",token}}),ct);
+                browserApproved=false;
+                using(var revoked=await Send())Assert.Equal(HttpStatusCode.Forbidden,revoked.StatusCode);
+                Assert.Equal(0,session.Writes);browserApproved=true;
                 using var valid=await Send();Assert.Equal(HttpStatusCode.OK,valid.StatusCode);
                 Assert.True(valid.Headers.CacheControl?.NoStore==true);
                 Assert.Contains("frame-ancestors 'none'",valid.Headers.GetValues("Content-Security-Policy").Single());

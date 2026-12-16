@@ -61,4 +61,52 @@ public sealed class EntraBrowserRegistrationTests
         Assert.False(EntraBrowserRegistration.TryIdentity(P(tid),Tenant,out _));
         Assert.False(EntraBrowserRegistration.TryIdentity(P(tid,oid),Guid.NewGuid(),out _));
     }
+    private static DefaultHttpContext Proxy(string path="/reset/0123456789ABCDEF0123456789ABCDEF",string method="GET")
+    {
+        var c=new DefaultHttpContext();c.Connection.RemoteIpAddress=System.Net.IPAddress.Loopback;
+        c.Request.Scheme="http";c.Request.Host=new HostString("example.invalid");c.Request.Path=path;c.Request.Method=method;
+        c.Request.Headers["X-Forwarded-Proto"]="https";c.Request.Headers["X-Forwarded-Host"]="example.invalid";
+        if(method=="POST"){c.Request.ContentLength=200;c.Request.ContentType="application/x-www-form-urlencoded";}
+        return c;
+    }
+    [Theory]
+    [InlineData("remote")]
+    [InlineData("host")]
+    [InlineData("proto")]
+    [InlineData("duplicate")]
+    [InlineData("forwarded")]
+    [InlineData("prefix")]
+    [InlineData("query")]
+    [InlineData("revoked")]
+    [InlineData("bad-path")]
+    public void ProxyBoundaryRejectsUntrustedForwardingAndRevocation(string mode)
+    {
+        var c=Proxy();
+        switch(mode)
+        {
+            case "remote":c.Connection.RemoteIpAddress=System.Net.IPAddress.Parse("192.0.2.1");break;
+            case "host":c.Request.Host=new HostString("other.invalid");break;
+            case "proto":c.Request.Headers["X-Forwarded-Proto"]="http";break;
+            case "duplicate":c.Request.Headers["X-Forwarded-Host"]=new Microsoft.Extensions.Primitives.StringValues(new[]{"example.invalid","other.invalid"});break;
+            case "forwarded":c.Request.Headers["Forwarded"]="proto=https";break;
+            case "prefix":c.Request.Headers["X-Forwarded-Prefix"]="/other";break;
+            case "query":c.Request.QueryString=new QueryString("?x=1");break;
+            case "bad-path":c.Request.Path="/reset/invalid";break;
+        }
+        Assert.False(EntraBrowserRegistration.TryPrepareProxyRequest(c,Origin,()=>mode!="revoked"));
+        Assert.Equal("http",c.Request.Scheme);
+    }
+    [Fact]
+    public void ExactApprovedProxyRoutesAndBounds()
+    {
+        Assert.True(EntraBrowserRegistration.TryPrepareProxyRequest(Proxy(),Origin,()=>true));
+        var post=Proxy(method:"POST");Assert.True(EntraBrowserRegistration.TryPrepareProxyRequest(post,Origin,()=>true));
+        Assert.True(post.Request.IsHttps);
+        Assert.True(EntraBrowserRegistration.TryPrepareProxyRequest(Proxy("/signin-oidc","POST"),Origin,()=>true));
+        Assert.False(EntraBrowserRegistration.TryPrepareProxyRequest(Proxy("/signin-oidc"),Origin,()=>true));
+        post=Proxy(method:"POST");post.Request.ContentLength=8193;Assert.False(EntraBrowserRegistration.TryPrepareProxyRequest(post,Origin,()=>true));
+        post=Proxy("/signin-oidc","POST");post.Request.ContentType="multipart/form-data";Assert.False(EntraBrowserRegistration.TryPrepareProxyRequest(post,Origin,()=>true));
+        Assert.False(EntraBrowserRegistration.TryPrepareProxyRequest(Proxy(),Origin,()=>throw new IOException("fixture")));
+    }
+
 }

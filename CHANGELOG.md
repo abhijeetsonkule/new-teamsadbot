@@ -376,3 +376,6 @@
 
 ## 2026-12-17 IST — elevated unlock review UI and independent admin scope
 - Verified #118 (736/736). Add protected administrator scope reader and explicit elevated WPF unlock-only review/confirmation, using existing verified SCM/IPC transaction and STOP recovery. No approval generation, reset or activation by default. One synthetic review test pending CI; native acceptance remains blocked.
+
+## 2026-12-17 IST — browser boundary and quota-aware CI
+- #119 passed 737 tests/build/smoke; workflow failed due artifact quota. Separate validation-only push from explicitly requested artifact upload. Tighten candidate browser forwarding boundary and live approval rechecks, bind CSRF to authenticated browser identity. Ten synthetic cases pending CI. No installed reset registration.

@@ -20,15 +20,15 @@ internal static class BrowserResetEndpoints
     internal const string OidcScheme="EngineerEntra";
     internal const string FormToken="__RequestVerificationToken";
 
-    internal static void MapBrowserReset(this IEndpointRouteBuilder routes,Uri approvedOrigin)
+    internal static void MapBrowserReset(this IEndpointRouteBuilder routes,Uri approvedOrigin,Func<bool>? currentApproval=null)
     {
         if(!approvedOrigin.IsAbsoluteUri||approvedOrigin.Scheme!="https"||approvedOrigin.UserInfo.Length!=0||
             approvedOrigin.AbsolutePath!="/"||approvedOrigin.Query.Length!=0||approvedOrigin.Fragment.Length!=0)
             throw new ArgumentException("RESET_ORIGIN_INVALID");
         routes.MapGet("/reset/{operationId}",(HttpContext c,string operationId,BrowserResetCoordinator coordinator,IAntiforgery csrf)=>
-            Get(c,operationId,coordinator,csrf,approvedOrigin));
+            Get(c,operationId,coordinator,csrf,approvedOrigin,currentApproval));
         routes.MapPost("/reset/{operationId}",(HttpContext c,string operationId,BrowserResetCoordinator coordinator,IAntiforgery csrf)=>
-            Post(c,operationId,coordinator,csrf,approvedOrigin));
+            Post(c,operationId,coordinator,csrf,approvedOrigin,currentApproval));
     }
     private static bool Boundary(HttpContext c,string id,Uri origin)=>
         c.Request.IsHttps&&string.Equals(c.Request.Host.Value,origin.Authority,StringComparison.OrdinalIgnoreCase)&&
@@ -47,12 +47,18 @@ internal static class BrowserResetEndpoints
     private static async Task<BrowserIdentity?> Identity(HttpContext c)
     {
         var a=await c.AuthenticateAsync(CookieScheme);
-        if(!a.Succeeded||a.Principal is null||a.Properties?.ExpiresUtc is not DateTimeOffset expires||
+        if(!a.Succeeded||a.Principal?.Identity?.IsAuthenticated!=true||a.Properties?.ExpiresUtc is not DateTimeOffset expires||
             expires<=DateTimeOffset.UtcNow)return null;
         var tid=a.Principal.FindAll("tid").Select(x=>x.Value).ToArray();
         var oid=a.Principal.FindAll("oid").Select(x=>x.Value).ToArray();
         if(tid.Length!=1||oid.Length!=1||!Guid.TryParse(tid[0],out var tenant)||!Guid.TryParse(oid[0],out var actor)||
             tenant==Guid.Empty||actor==Guid.Empty)return null;
+        // Antiforgery binds tokens to HttpContext.User. The default channel
+        // bearer principal must never be the identity used for browser CSRF.
+        c.User=new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity(
+            [new System.Security.Claims.Claim("tid",tenant.ToString("D")),
+             new System.Security.Claims.Claim("oid",actor.ToString("D")),
+             new System.Security.Claims.Claim(System.Security.Claims.ClaimTypes.NameIdentifier,tenant.ToString("D")+":"+actor.ToString("D"))],CookieScheme));
         return new(true,tenant,actor,expires);
     }
     private static async Task Deny(HttpContext c,int status=403)
@@ -61,10 +67,10 @@ internal static class BrowserResetEndpoints
         await c.Response.WriteAsync("<!doctype html><html lang=\"en\"><title>Reset unavailable</title><p>Reset unavailable. Contact support if needed.</p></html>",c.RequestAborted);
     }
     private static string E(string s)=>HtmlEncoder.Default.Encode(s);
-    private static async Task Get(HttpContext c,string operationId,BrowserResetCoordinator coordinator,IAntiforgery csrf,Uri origin)
+    private static async Task Get(HttpContext c,string operationId,BrowserResetCoordinator coordinator,IAntiforgery csrf,Uri origin,Func<bool>? currentApproval)
     {
         string nonce=Nonce();Headers(c,nonce);
-        if(!Boundary(c,operationId,origin)){await Deny(c);return;}
+        if(!EntraBrowserRegistration.ApprovalCurrent(currentApproval)||!Boundary(c,operationId,origin)){await Deny(c);return;}
         var identity=await Identity(c);
         if(identity is null)
         {
@@ -72,7 +78,7 @@ internal static class BrowserResetEndpoints
             return;
         }
         var preview=coordinator.Preview(operationId,identity);
-        if(preview is null){await Deny(c);return;}
+        if(preview is null||!EntraBrowserRegistration.ApprovalCurrent(currentApproval)){await Deny(c);return;}
         var token=csrf.GetAndStoreTokens(c).RequestToken;
         if(string.IsNullOrEmpty(token)){await Deny(c);return;}
         string options=(preview.AutoUnlockAllowed?"<label><input type=\"checkbox\" name=\"autoUnlock\" value=\"true\" checked> Unlock if locked</label><br>":"")+
@@ -83,10 +89,11 @@ internal static class BrowserResetEndpoints
             "\"><input type=\"hidden\" name=\""+FormToken+"\" value=\""+E(token)+"\">"+options+
             "<button type=\"submit\">Confirm reset &amp; reveal</button></form></html>",c.RequestAborted);
     }
-    private static async Task Post(HttpContext c,string operationId,BrowserResetCoordinator coordinator,IAntiforgery csrf,Uri origin)
+    private static async Task Post(HttpContext c,string operationId,BrowserResetCoordinator coordinator,IAntiforgery csrf,Uri origin,Func<bool>? currentApproval)
     {
         string nonce=Nonce();Headers(c,nonce);
-        if(!Boundary(c,operationId,origin)||!c.Request.HasFormContentType||
+        if(!EntraBrowserRegistration.ApprovalCurrent(currentApproval)||!Boundary(c,operationId,origin)||
+            c.Request.ContentType is not { } contentType||!string.Equals(contentType.Split(';')[0].Trim(),"application/x-www-form-urlencoded",StringComparison.OrdinalIgnoreCase)||
             c.Request.ContentLength is null or <1 or >8192){await Deny(c,400);return;}
         var identity=await Identity(c);
         if(identity is null){await Deny(c);return;}
@@ -101,8 +108,10 @@ internal static class BrowserResetEndpoints
             var values=form[key];selected=values.Count==1&&values[0]=="true";
             return values.Count==0||selected;
         }
+        if(!EntraBrowserRegistration.ApprovalCurrent(currentApproval)){await Deny(c);return;}
         var result=await coordinator.ExecuteAsync(operationId,identity,true,unlock,force,
-            (password,ct)=>Reveal(c,password,nonce,ct),c.RequestAborted);
+            (password,ct)=>EntraBrowserRegistration.ApprovalCurrent(currentApproval)?Reveal(c,password,nonce,ct):
+                Task.FromException(new UnauthorizedAccessException("BROWSER_APPROVAL_REVOKED")),c.RequestAborted);
         if(!c.Response.HasStarted)
         {
             c.Response.StatusCode=result==BrowserResetResult.Denied?403:409;

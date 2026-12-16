@@ -1,6 +1,11 @@
 name: P0 Windows development build (not a release)
 'on':
   workflow_dispatch:
+    inputs:
+      publish_artifacts:
+        description: 'Explicitly publish evidence and inactive EXE (requires available artifact quota)'
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths:
@@ -30,7 +35,7 @@ jobs:
           global-json-file: global.json
           architecture: x64
           cache: false
-      - name: 'Restore, compile, test and publish (Mandatory runtime recovery - elevated unlock review UI and independent protected admin scope, locked dependencies)'
+      - name: 'Restore, compile, test and publish (Mandatory runtime recovery - browser boundary hardening and quota-aware validation, locked dependencies)'
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -71,8 +76,16 @@ jobs:
         run: |
           ./packaging/smoke-p0.ps1 | Tee-Object -FilePath artifacts/smoke.txt
           Get-FileHash artifacts/publish/win-x64/TeamsADBot.exe -Algorithm SHA256 | Format-List | Out-File artifacts/exe-sha256.txt
-      - name: Upload build and lock review evidence
+      - name: Record validation scope in job summary
         if: always()
+        shell: pwsh
+        run: |
+          'Development validation only; no production approval.' >> $env:GITHUB_STEP_SUMMARY
+          if (Test-Path artifacts/smoke.txt) { Get-Content artifacts/smoke.txt | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY }
+          if (Test-Path artifacts/exe-sha256.txt) { Get-Content artifacts/exe-sha256.txt | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY }
+          'Artifact publication requires explicit workflow_dispatch publish_artifacts=true and available quota. A validation-only run does not publish a downloadable EXE.' >> $env:GITHUB_STEP_SUMMARY
+      - name: Upload build and lock review evidence
+        if: always() && github.event_name == 'workflow_dispatch' && inputs.publish_artifacts == true
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2, review before use
         with:
           name: p0-build-evidence
@@ -86,7 +99,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
       - name: Upload inactive EXE only after all build and smoke checks succeed
-        if: success()
+        if: success() && github.event_name == 'workflow_dispatch' && inputs.publish_artifacts == true
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: p0-inactive-development-exe

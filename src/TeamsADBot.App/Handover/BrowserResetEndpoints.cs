@@ -74,6 +74,7 @@ internal static class BrowserResetEndpoints
         var identity=await Identity(c);
         if(identity is null)
         {
+            if(!EntraBrowserRegistration.ApprovalCurrent(currentApproval)){await Deny(c);return;}
             await c.ChallengeAsync(OidcScheme,new AuthenticationProperties{RedirectUri="/reset/"+operationId});
             return;
         }
@@ -92,7 +93,8 @@ internal static class BrowserResetEndpoints
     private static async Task Post(HttpContext c,string operationId,BrowserResetCoordinator coordinator,IAntiforgery csrf,Uri origin,Func<bool>? currentApproval)
     {
         string nonce=Nonce();Headers(c,nonce);
-        if(!EntraBrowserRegistration.ApprovalCurrent(currentApproval)||!Boundary(c,operationId,origin)||
+        if(!EntraBrowserRegistration.ApprovalCurrent(currentApproval)){await Deny(c);return;}
+        if(!Boundary(c,operationId,origin)||
             c.Request.ContentType is not { } contentType||!string.Equals(contentType.Split(';')[0].Trim(),"application/x-www-form-urlencoded",StringComparison.OrdinalIgnoreCase)||
             c.Request.ContentLength is null or <1 or >8192){await Deny(c,400);return;}
         var identity=await Identity(c);

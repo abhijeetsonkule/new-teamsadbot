@@ -35,7 +35,7 @@ jobs:
           global-json-file: global.json
           architecture: x64
           cache: false
-      - name: 'Restore, compile, test and publish (Mandatory runtime recovery - browser boundary hardening and quota-aware validation, locked dependencies)'
+      - name: 'Restore, compile, test and publish (Mandatory runtime recovery - browser actor-bound CSRF and revoked POST correction, quota-aware validation, locked dependencies)'
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'

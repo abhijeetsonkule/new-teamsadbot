@@ -121,7 +121,8 @@ public sealed class BrowserHttpFixtureTests
             // Test-only sign-in; no such route exists in application source.
             app.MapPost("/fixture-login",async(HttpContext c)=>
             {
-                var identity=new ClaimsIdentity([new Claim("tid",tenant.ToString("D")),new Claim("oid",actor.ToString("D"))],
+                var selected=c.Request.Query.ContainsKey("other")?Guid.NewGuid():actor;
+                var identity=new ClaimsIdentity([new Claim("tid",tenant.ToString("D")),new Claim("oid",selected.ToString("D"))],
                     BrowserResetEndpoints.CookieScheme);
                 await c.SignInAsync(BrowserResetEndpoints.CookieScheme,new ClaimsPrincipal(identity),
                     new AuthenticationProperties{ExpiresUtc=DateTimeOffset.UtcNow.AddMinutes(10)});
@@ -182,6 +183,17 @@ public sealed class BrowserHttpFixtureTests
                 Assert.Equal(HttpStatusCode.BadRequest,bad.StatusCode);Assert.Equal(0,session.Writes);
                 async Task<HttpResponseMessage> Send()=>await client.PostAsync("/reset/"+id,
                     new FormUrlEncodedContent(new Dictionary<string,string>{{"__RequestVerificationToken",token}}),ct);
+                using(var otherLogin=await client.PostAsync("/fixture-login?other=1",null,ct))
+                {
+                    Assert.Equal(HttpStatusCode.OK,otherLogin.StatusCode);
+                    string otherCookie=otherLogin.Headers.GetValues("Set-Cookie").Single().Split(';')[0];
+                    client.DefaultRequestHeaders.Remove("Cookie");
+                    client.DefaultRequestHeaders.TryAddWithoutValidation("Cookie",otherCookie+"; "+csrfCookie);
+                    using var wrongActor=await Send();Assert.Equal(HttpStatusCode.BadRequest,wrongActor.StatusCode);
+                    Assert.Equal(0,session.Writes);
+                    client.DefaultRequestHeaders.Remove("Cookie");
+                    client.DefaultRequestHeaders.TryAddWithoutValidation("Cookie",authCookie+"; "+csrfCookie);
+                }
                 browserApproved=false;
                 using(var revoked=await Send())Assert.Equal(HttpStatusCode.Forbidden,revoked.StatusCode);
                 Assert.Equal(0,session.Writes);browserApproved=true;
